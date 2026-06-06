@@ -1,0 +1,122 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import styles from './ProductDetailsModal.module.css';
+import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { Product } from '@/data/mockProducts';
+import { Heart, X } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+
+interface ProductDetailsModalProps {
+  product: Product | null;
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({ product, isOpen, onClose }) => {
+  const { isAuthenticated, openLoginModal, favorites, toggleFavorite } = useAuth();
+  const { lang } = useLanguage();
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+
+  // Reset image index when product changes
+  useEffect(() => {
+    setActiveImageIndex(0);
+  }, [product]);
+
+  if (!isOpen || !product) return null;
+
+  const isFavorite = favorites.includes(product.id);
+
+  const getTranslation = (key: string) => {
+    const translations: Record<string, Record<string, string>> = {
+      'en': { addToCart: 'Add to Cart', likes: 'Likes' },
+      'ru': { addToCart: 'В корзину', likes: 'Нравится' },
+      'arm': { addToCart: 'Ավելացնել զամբյուղ', likes: 'Հավանել են' }
+    };
+    return translations[lang]?.[key] || translations['en'][key];
+  };
+
+  const handleLikeClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!isAuthenticated) {
+      openLoginModal();
+    } else {
+      toggleFavorite(product.id);
+    }
+  };
+
+  return (
+    <AnimatePresence>
+      <div className={styles.overlay} onClick={onClose}>
+        <motion.div
+          className={styles.modal}
+          onClick={(e) => e.stopPropagation()}
+          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 20 }}
+          transition={{ duration: 0.3 }}
+        >
+          <button className={styles.closeBtn} onClick={onClose}>
+            <X size={20} />
+          </button>
+
+          <div className={styles.imageSection}>
+            <div className={styles.mainImage}>
+              {product.images[activeImageIndex]}
+            </div>
+
+            {product.images.length > 1 && (
+              <div className={styles.carousel}>
+                {product.images.map((img, index) => (
+                  <div
+                    key={index}
+                    className={`${styles.thumbnail} ${index === activeImageIndex ? styles.active : ''}`}
+                    onClick={() => setActiveImageIndex(index)}
+                  >
+                    {img}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className={styles.infoSection}>
+            <span className={styles.category}>{product.category}</span>
+            <h2 className={styles.title}>
+              {product.name[lang as keyof typeof product.name] || product.name.en}
+            </h2>
+            <div className={styles.price}>{product.price.toLocaleString()} AMD</div>
+
+            <p className={styles.description}>
+              {product.description[lang as keyof typeof product.description] || product.description.en}
+            </p>
+
+            <div className={styles.actions}>
+              <button className={styles.addBtn}>
+                {getTranslation('addToCart')}
+              </button>
+
+              <button className={styles.likeBtn} onClick={handleLikeClick}>
+                <motion.div
+                  animate={{
+                    scale: isFavorite ? 1.2 : 1,
+                    color: isFavorite ? '#FA8072' : '#999',
+                  }}
+                  transition={{ duration: 0.3, ease: 'easeInOut' }}
+                >
+                  <Heart size={24} fill={isFavorite ? '#FA8072' : 'none'} />
+                </motion.div>
+                <span className={styles.likesCount}>
+                  {isFavorite ? product.likesCount + 1 : product.likesCount}
+                </span>
+              </button>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </AnimatePresence>
+  );
+};
+
+export default ProductDetailsModal;

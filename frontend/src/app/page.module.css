@@ -1,0 +1,62 @@
+.main {
+  padding: 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  min-height: calc(100vh - 4rem);
+  text-align: center;
+}
+
+.heroContent {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.sloganBox {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 2rem 4rem;
+  border-radius: 20px;
+  display: inline-block;
+  margin-top: 60vh;
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+}
+
+.sloganMain {
+  font-size: 3rem;
+  background: linear-gradient(135deg, var(--salmon) 0%, var(--cyan) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.sloganSub {
+  font-size: 1.2rem;
+  color: var(--foreground);
+  opacity: 0.8;
+}
+
+.sectionTitle {
+  font-size: 2rem;
+  margin: 4rem 0 2rem;
+  text-align: center;
+  color: var(--foreground);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 2rem;
+}

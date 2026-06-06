@@ -1,0 +1,9 @@
+{
+  "name": "onegashop-monorepo",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "services/*",
+    "libs/*"
+  ]
+}
