@@ -11,6 +11,7 @@
 [![Prisma 6](https://img.shields.io/badge/Prisma-6.x-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io/)
 [![Redis 7](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)](https://redis.io/)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![License: All Rights Reserved](https://img.shields.io/badge/License-All%20Rights%20Reserved-B91C1C)](./LICENSE)
 
 A full-stack, trilingual (**EN / RU / ARM**) cosmetics & fragrance commerce platform pairing an interactive **Matter.js physics & adaptive glassmorphic storefront** with a hardened **NestJS microservices backend** and an all-in-one **Admin Atelier** featuring live retail Excel/CSV stock sync.
 
@@ -262,4 +263,6 @@ make autostart
 
 ## License & Copyright
 
-**Copyright © 2026 OnegaShop / Gor Sargsyan. All Rights Reserved.**
+**Copyright © 2026 Gor Sargsyan (OnegaShop / Onega Beauty Atelier). All Rights Reserved.**
+
+This project is **proprietary and confidential**. All source code, UI/UX designs, visual assets, branding, animations, and documentation are strictly protected under [LICENSE](./LICENSE). No part of this website or repository may be copied, reproduced, modified, distributed, hosted, or used for any commercial or non-commercial purpose without prior express written permission from the copyright holder.
