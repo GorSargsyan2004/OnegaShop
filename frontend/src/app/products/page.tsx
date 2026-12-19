@@ -9,6 +9,7 @@ import ProductCard from '@/components/ProductCard/ProductCard';
 import { useLanguage } from '@/context/LanguageContext';
 import { MOCK_PRODUCTS, Product } from '@/data/mockProducts';
 import ProductDetailsModal from '@/components/ProductDetailsModal/ProductDetailsModal';
+import ProductsBackgroundVideo from '@/components/ProductsBackgroundVideo/ProductsBackgroundVideo';
 import CategorySidebar, {
   CatalogFilterState,
   FilterCounts,
@@ -467,14 +468,7 @@ function ProductsPageContent() {
 
   return (
     <>
-      <video
-        autoPlay
-        loop
-        muted
-        playsInline
-        className="background-video"
-        src="/background.mp4"
-      />
+      <ProductsBackgroundVideo />
       <div className={styles.pageOverlay} />
 
       <div className={styles.container}>
