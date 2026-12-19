@@ -4,9 +4,9 @@
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(43, 33, 31, 0.28);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -14,22 +14,25 @@
 }
 
 .modal {
-  background: rgba(255, 255, 255, 0.85);
+  position: relative;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 249, 245, 0.56) 100%);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
   padding: 2.5rem;
-  border-radius: 20px;
-  width: 400px;
-  max-width: 90%;
-  border: 2px solid var(--salmon);
-  animation: edge-glow 4s infinite ease-in-out;
-  box-shadow: var(--shadow);
+  border-radius: 26px;
+  width: 420px;
+  max-width: 92%;
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 28px 60px rgba(108, 66, 54, 0.18), var(--glass-inset);
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
 }
 
 .title {
-  font-size: 1.8rem;
-  color: var(--salmon);
+  font-family: var(--font-display), var(--font-display-arm), Georgia, serif;
+  font-size: 2rem;
+  color: var(--foreground);
   text-align: center;
   font-weight: 600;
 }
@@ -50,8 +53,8 @@
 }
 
 .activeTab {
-  color: var(--cyan);
-  border-bottom: 2px solid var(--cyan);
+  color: var(--salmon);
+  border-bottom: 2px solid var(--salmon);
 }
 
 .form {
@@ -73,32 +76,35 @@
 
 .inputGroup input {
   padding: 0.8rem 1rem;
-  border-radius: 10px;
-  border: 1px solid #ddd;
-  background: white;
+  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 140, 0.4);
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(10px);
   outline: none;
-  transition: border-color 0.3s ease;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .inputGroup input:focus {
-  border-color: var(--cyan);
+  border-color: var(--salmon);
+  box-shadow: 0 0 0 3px rgba(232, 122, 106, 0.16);
 }
 
 .submitBtn {
-  background: var(--salmon);
+  background: linear-gradient(135deg, rgba(232, 122, 106, 0.92) 0%, rgba(212, 101, 92, 0.96) 100%);
   color: white;
   padding: 0.9rem;
-  border-radius: 12px;
-  border: none;
-  font-weight: bold;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s ease;
-  margin-top: 1rem;
+  transition: all 0.25s ease;
+  margin-top: 0.5rem;
+  box-shadow: var(--glow-salmon);
 }
 
 .submitBtn:hover {
-  background: var(--cyan);
-  box-shadow: var(--glow-cyan);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(232, 122, 106, 0.36);
 }
 
 .closeBtn {

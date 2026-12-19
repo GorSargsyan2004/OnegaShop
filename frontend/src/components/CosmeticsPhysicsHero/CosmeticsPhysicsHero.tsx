@@ -64,7 +64,6 @@ export default function CosmeticsPhysicsHero() {
         return {
           eyebrow: 'ONEGA BEAUTY ATELIER',
           slogan: 'Գեղեցիկը մեր աչքերով',
-          subtitle: 'Ընտրված դիմահարդարման և մաշկի խնամքի հավաքածու՝ ոգեշնչված ժամանակակից նրբագեղությամբ։',
           cta: 'Դիտել տեսականին',
           hint: 'Բռնեք և նետեք',
           dropMore: 'Ավելացնել',
@@ -74,7 +73,6 @@ export default function CosmeticsPhysicsHero() {
         return {
           eyebrow: 'ONEGA BEAUTY ATELIER',
           slogan: 'Красота нашими глазами',
-          subtitle: 'Кураторская коллекция макияжа и ухода за кожей для повседневного сияния.',
           cta: 'Перейти в каталог',
           hint: 'Хватайте и бросайте',
           dropMore: 'Ещё косметики',
@@ -85,7 +83,6 @@ export default function CosmeticsPhysicsHero() {
         return {
           eyebrow: 'ONEGA BEAUTY ATELIER',
           slogan: 'Beauty through our eyes',
-          subtitle: 'Curated makeup and botanical skincare crafted for effortless everyday radiance.',
           cta: 'Explore Collection',
           hint: 'Grab & toss',
           dropMore: 'Drop More',
@@ -494,6 +491,14 @@ export default function CosmeticsPhysicsHero() {
 
   return (
     <section ref={sectionRef} className={styles.heroSection}>
+      {/* Animated Ambient Luminous Glow Layer */}
+      <div className={styles.glowLayer} aria-hidden="true">
+        <div className={`${styles.glowOrb} ${styles.glowOrbRose}`} />
+        <div className={`${styles.glowOrb} ${styles.glowOrbGold}`} />
+        <div className={`${styles.glowOrb} ${styles.glowOrbBlush}`} />
+        <div className={`${styles.glowOrb} ${styles.glowOrbCenter}`} />
+      </div>
+
       <div className={styles.floorHighlight} />
       <canvas ref={canvasRef} className={styles.physicsCanvas} aria-label="Interactive falling cosmetics showcase" />
 
@@ -507,7 +512,6 @@ export default function CosmeticsPhysicsHero() {
         >
           <span className={styles.eyebrow}>{copy.eyebrow}</span>
           <h1 className={styles.sloganMain}>{copy.slogan}</h1>
-          <p className={styles.sloganSub}>{copy.subtitle}</p>
           <div className={styles.ctaRow}>
             <Link href="/products" className={styles.primaryCta}>
               <span>{copy.cta}</span>

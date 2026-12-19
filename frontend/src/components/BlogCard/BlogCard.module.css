@@ -1,19 +1,19 @@
 .card {
-  background: rgba(255, 253, 250, 0.8);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-radius: 22px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 250, 246, 0.4) 100%);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-radius: 24px;
   overflow: hidden;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow), var(--glass-inset);
   transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
   cursor: pointer;
-  border: 1px solid rgba(212, 175, 140, 0.3);
+  border: 1px solid var(--glass-border);
 }
 
 .card:hover {
   transform: translateY(-6px);
-  border-color: rgba(232, 122, 106, 0.5);
-  box-shadow: var(--glow-salmon);
+  border-color: rgba(232, 122, 106, 0.55);
+  box-shadow: var(--glow-salmon), var(--glass-inset);
 }
 
 .imageArea {

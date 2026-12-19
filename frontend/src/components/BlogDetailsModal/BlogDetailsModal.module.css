@@ -1,9 +1,9 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(43, 33, 31, 0.34);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -12,10 +12,12 @@
 }
 
 .modal {
-  background: var(--glass-bg);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 249, 245, 0.58) 100%);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
   border: 1px solid var(--glass-border);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
-  border-radius: 20px;
+  box-shadow: 0 28px 64px rgba(80, 48, 38, 0.22), var(--glass-inset);
+  border-radius: 26px;
   width: 100%;
   max-width: 800px;
   max-height: 90vh;
@@ -42,8 +44,9 @@
   position: absolute;
   top: 1rem;
   right: 1rem;
-  background: rgba(0,0,0,0.5);
-  border: none;
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
   color: var(--foreground);
   width: 36px;
   height: 36px;
@@ -93,15 +96,16 @@
 }
 
 .title {
-  font-size: 2rem;
-  font-weight: 800;
+  font-family: var(--font-display), var(--font-display-arm), Georgia, serif;
+  font-size: 2.15rem;
+  font-weight: 700;
   color: var(--foreground);
   line-height: 1.2;
 }
 
 .fullContent {
-  font-size: 1.1rem;
-  line-height: 1.7;
-  color: #ddd;
+  font-size: 1.05rem;
+  line-height: 1.75;
+  color: #4f3f3b;
   white-space: pre-wrap;
 }

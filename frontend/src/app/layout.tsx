@@ -61,6 +61,13 @@ export default function RootLayout({
       className={`${displaySerif.variable} ${armSerif.variable} ${bodySans.variable} ${armSans.variable}`}
     >
       <body>
+        {/* Site-wide ambient luminous glow backdrop for glassmorphism refraction */}
+        <div className="ambient-glow-backdrop" aria-hidden="true">
+          <div className="ambient-glow-orb ambient-glow-orb-1" />
+          <div className="ambient-glow-orb ambient-glow-orb-2" />
+          <div className="ambient-glow-orb ambient-glow-orb-3" />
+        </div>
+
         <LanguageProvider>
           <AuthProvider>
             <CartProvider>
