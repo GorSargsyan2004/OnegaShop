@@ -11,7 +11,21 @@
   align-items: center;
   padding: 0.4rem 1.4rem;
   /* Tweak this line to change the padding */
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 250, 246, 0.44) 100%);
+  background:
+    radial-gradient(
+      ellipse 170px 76px at 82px 50%,
+      rgba(232, 122, 106, 0.16) 0%,
+      transparent 75%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(43, 30, 27, 0.8) 0px,
+      rgba(56, 39, 36, 0.66) 118px,
+      rgba(94, 65, 58, 0.26) 195px,
+      rgba(150, 108, 96, 0.07) 252px,
+      rgba(255, 255, 255, 0) 305px
+    ),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 250, 246, 0.44) 100%);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-border);
@@ -22,7 +36,21 @@
 }
 
 .header:hover {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 250, 246, 0.56) 100%);
+  background:
+    radial-gradient(
+      ellipse 175px 78px at 82px 50%,
+      rgba(232, 122, 106, 0.2) 0%,
+      transparent 75%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(43, 30, 27, 0.84) 0px,
+      rgba(56, 39, 36, 0.7) 118px,
+      rgba(94, 65, 58, 0.28) 195px,
+      rgba(150, 108, 96, 0.08) 252px,
+      rgba(255, 255, 255, 0) 305px
+    ),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 250, 246, 0.56) 100%);
   box-shadow: 0 14px 36px rgba(108, 66, 54, 0.13), var(--glass-inset);
 }
 
@@ -30,7 +58,21 @@
   top: 0.75rem;
   padding: 0.22rem 1.2rem;
   min-width: 82%;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.76) 0%, rgba(255, 250, 246, 0.62) 100%);
+  background:
+    radial-gradient(
+      ellipse 145px 62px at 68px 50%,
+      rgba(232, 122, 106, 0.16) 0%,
+      transparent 75%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(43, 30, 27, 0.82) 0px,
+      rgba(56, 39, 36, 0.66) 96px,
+      rgba(94, 65, 58, 0.25) 168px,
+      rgba(150, 108, 96, 0.06) 220px,
+      rgba(255, 255, 255, 0) 265px
+    ),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.76) 0%, rgba(255, 250, 246, 0.62) 100%);
   box-shadow: 0 14px 38px rgba(108, 66, 54, 0.14), var(--glass-inset);
 }
 
@@ -63,12 +105,12 @@
   inset: -4px -8px;
   border-radius: 20px;
   background: radial-gradient(
-    ellipse at 42% 52%,
-    rgba(232, 122, 106, 0.16) 0%,
-    rgba(116, 185, 228, 0.14) 50%,
+    ellipse at 44% 52%,
+    rgba(232, 122, 106, 0.28) 0%,
+    rgba(116, 185, 228, 0.24) 50%,
     transparent 76%
   );
-  filter: blur(10px);
+  filter: blur(11px);
   opacity: 0;
   transform: scale(0.92);
   transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
@@ -80,16 +122,16 @@
 .logo::after {
   content: '';
   position: absolute;
-  left: 16%;
-  right: 16%;
+  left: 14%;
+  right: 14%;
   bottom: 0;
   height: 1.5px;
   border-radius: 9999px;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(72, 158, 212, 0.72) 32%,
-    rgba(232, 122, 106, 0.85) 68%,
+    rgba(118, 198, 246, 0.85) 32%,
+    rgba(246, 168, 146, 0.92) 68%,
     transparent 100%
   );
   transform: scaleX(0);
@@ -125,6 +167,8 @@
   position: relative;
   z-index: 1;
   opacity: 1;
+  filter: drop-shadow(0 1px 3px rgba(20, 11, 10, 0.5))
+    drop-shadow(0 0 8px rgba(43, 30, 27, 0.22));
 }
 
 .logoHover {
@@ -189,8 +233,9 @@
 
 .logo:hover .logoHover {
   opacity: 1;
-  filter: drop-shadow(0 4px 12px rgba(96, 174, 224, 0.28))
-    drop-shadow(0 2px 6px rgba(232, 122, 106, 0.16));
+  filter: drop-shadow(0 2px 5px rgba(20, 11, 10, 0.46))
+    drop-shadow(0 0 12px rgba(102, 184, 236, 0.45))
+    drop-shadow(0 0 14px rgba(242, 148, 128, 0.28));
 }
 
 .logo:hover .logoSheen::before {
@@ -568,6 +613,18 @@
 }
 
 @media (max-width: 640px) {
+  .header {
+    background:
+      linear-gradient(
+        90deg,
+        rgba(43, 30, 27, 0.8) 0px,
+        rgba(56, 39, 36, 0.64) 88px,
+        rgba(94, 65, 58, 0.22) 142px,
+        rgba(255, 255, 255, 0) 190px
+      ),
+      linear-gradient(135deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 250, 246, 0.5) 100%);
+  }
+
   .profileName {
     display: none;
   }
