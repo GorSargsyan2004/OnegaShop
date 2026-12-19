@@ -14,45 +14,56 @@
   /* Tweak this line to change the padding */
   background:
     radial-gradient(
-      ellipse 210px 76px at 104px 50%,
-      rgba(218, 115, 105, 0.18) 0%,
+      ellipse 195px 70px at 104px 50%,
+      rgba(224, 118, 148, 0.09) 0%,
       transparent 74%
     ),
     linear-gradient(
       90deg,
-      rgba(218, 115, 105, 0.38) 0px,
-      rgba(218, 115, 105, 0.27) 148px,
-      rgba(218, 115, 105, 0.13) 252px,
-      rgba(218, 115, 105, 0.04) 338px,
-      rgba(218, 115, 105, 0) 410px
+      rgba(222, 114, 144, 0.19) 0px,
+      rgba(224, 122, 150, 0.12) 142px,
+      rgba(228, 138, 162, 0.05) 242px,
+      rgba(232, 156, 178, 0.015) 318px,
+      rgba(232, 156, 178, 0) 380px
     ),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 250, 246, 0.42) 100%);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
+    linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 252, 250, 0.08) 100%);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(232, 138, 168, 0.42);
   border-radius: 9999px;
   z-index: 1000;
-  box-shadow: var(--shadow), var(--glass-inset);
+  box-shadow:
+    0 0 18px rgba(226, 118, 154, 0.22),
+    0 0 38px rgba(226, 118, 154, 0.1),
+    0 10px 28px -10px rgba(108, 66, 54, 0.08),
+    inset 0 0 14px rgba(236, 146, 174, 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.6);
   transition: all 0.3s ease;
 }
 
 .header:hover {
   background:
     radial-gradient(
-      ellipse 215px 78px at 104px 50%,
-      rgba(218, 115, 105, 0.22) 0%,
+      ellipse 200px 72px at 104px 50%,
+      rgba(224, 118, 148, 0.12) 0%,
       transparent 74%
     ),
     linear-gradient(
       90deg,
-      rgba(218, 115, 105, 0.42) 0px,
-      rgba(218, 115, 105, 0.3) 148px,
-      rgba(218, 115, 105, 0.15) 252px,
-      rgba(218, 115, 105, 0.05) 338px,
-      rgba(218, 115, 105, 0) 410px
+      rgba(222, 114, 144, 0.22) 0px,
+      rgba(224, 122, 150, 0.14) 142px,
+      rgba(228, 138, 162, 0.06) 242px,
+      rgba(232, 156, 178, 0.02) 318px,
+      rgba(232, 156, 178, 0) 380px
     ),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 250, 246, 0.52) 100%);
-  box-shadow: 0 14px 36px rgba(108, 66, 54, 0.13), var(--glass-inset);
+    linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 252, 250, 0.12) 100%);
+  border-color: rgba(232, 132, 164, 0.56);
+  box-shadow:
+    0 0 24px rgba(226, 118, 154, 0.3),
+    0 0 44px rgba(226, 118, 154, 0.14),
+    0 12px 32px -10px rgba(108, 66, 54, 0.1),
+    inset 0 0 16px rgba(236, 146, 174, 0.24),
+    inset 0 1px 1px rgba(255, 255, 255, 0.72);
 }
 
 .headerScrolled {
@@ -61,20 +72,26 @@
   min-width: 82%;
   background:
     radial-gradient(
-      ellipse 170px 62px at 84px 50%,
-      rgba(218, 115, 105, 0.18) 0%,
+      ellipse 160px 58px at 84px 50%,
+      rgba(224, 118, 148, 0.09) 0%,
       transparent 74%
     ),
     linear-gradient(
       90deg,
-      rgba(218, 115, 105, 0.38) 0px,
-      rgba(218, 115, 105, 0.27) 118px,
-      rgba(218, 115, 105, 0.12) 210px,
-      rgba(218, 115, 105, 0.04) 280px,
-      rgba(218, 115, 105, 0) 340px
+      rgba(222, 114, 144, 0.19) 0px,
+      rgba(224, 122, 150, 0.12) 114px,
+      rgba(228, 138, 162, 0.05) 202px,
+      rgba(232, 156, 178, 0.015) 268px,
+      rgba(232, 156, 178, 0) 325px
     ),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 250, 246, 0.58) 100%);
-  box-shadow: 0 14px 38px rgba(108, 66, 54, 0.14), var(--glass-inset);
+    linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 252, 250, 0.13) 100%);
+  border-color: rgba(232, 138, 168, 0.46);
+  box-shadow:
+    0 0 20px rgba(226, 118, 154, 0.24),
+    0 0 40px rgba(226, 118, 154, 0.11),
+    0 12px 30px -10px rgba(108, 66, 54, 0.1),
+    inset 0 0 14px rgba(236, 146, 174, 0.2),
+    inset 0 1px 1px rgba(255, 255, 255, 0.65);
 }
 
 .headerScrolled .logo {
@@ -83,10 +100,6 @@
 
 .headerScrolled .logoImage {
   height: 66px;
-}
-
-.headerScrolled .logo::after {
-  bottom: -11px;
 }
 
 .leftSection {
@@ -119,8 +132,8 @@
   border-radius: 24px;
   background: radial-gradient(
     ellipse at 44% 52%,
-    rgba(218, 115, 105, 0.26) 0%,
-    rgba(116, 185, 228, 0.2) 52%,
+    rgba(224, 118, 150, 0.22) 0%,
+    rgba(116, 185, 228, 0.18) 52%,
     transparent 76%
   );
   filter: blur(12px);
@@ -129,29 +142,6 @@
   transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
   z-index: 0;
-}
-
-/* Minimalistic terracotta-sapphire accent hairline expanding on hover */
-.logo::after {
-  content: '';
-  position: absolute;
-  left: 14%;
-  right: 14%;
-  bottom: -16px;
-  height: 1.5px;
-  border-radius: 9999px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(92, 178, 232, 0.8) 32%,
-    rgba(218, 115, 105, 0.9) 68%,
-    transparent 100%
-  );
-  transform: scaleX(0);
-  transform-origin: center;
-  opacity: 0;
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
-  pointer-events: none;
 }
 
 .logoMark {
@@ -235,11 +225,6 @@
   opacity: 1;
   transform: scale(1.04);
   animation: logoAuraPulse 2.8s ease-in-out infinite;
-}
-
-.logo:hover::after {
-  transform: scaleX(1);
-  opacity: 1;
 }
 
 .logo:hover .logoBase {
@@ -632,12 +617,12 @@
     background:
       linear-gradient(
         90deg,
-        rgba(218, 115, 105, 0.36) 0px,
-        rgba(218, 115, 105, 0.22) 105px,
-        rgba(218, 115, 105, 0.09) 170px,
-        rgba(218, 115, 105, 0) 230px
+        rgba(222, 114, 144, 0.18) 0px,
+        rgba(224, 122, 150, 0.11) 102px,
+        rgba(228, 138, 162, 0.04) 168px,
+        rgba(232, 156, 178, 0) 225px
       ),
-      linear-gradient(135deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 250, 246, 0.48) 100%);
+      linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 252, 250, 0.1) 100%);
   }
 
   .logo {
