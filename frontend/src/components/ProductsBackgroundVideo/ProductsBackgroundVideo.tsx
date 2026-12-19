@@ -43,8 +43,7 @@ export default function ProductsBackgroundVideo() {
           onError={() => setLoopAvailable(false)}
           className="background-video"
           style={{
-            opacity: isLoopActive ? 1 : 0,
-            transition: 'opacity 300ms ease',
+            opacity: 1,
             zIndex: -21,
           }}
         />
@@ -61,7 +60,7 @@ export default function ProductsBackgroundVideo() {
         className="background-video"
         style={{
           opacity: isLoopActive ? 0 : 1,
-          transition: 'opacity 300ms ease',
+          transition: 'opacity 250ms ease',
           zIndex: -20,
         }}
       />
