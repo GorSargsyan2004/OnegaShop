@@ -105,6 +105,23 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
     }
   }, [mode]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setError(null);
+        setSuccessMsg(null);
+        setOtpDigits(['', '', '', '', '', '']);
+        setPassword('');
+        setRepeatPassword('');
+        setMode('login');
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen, onClose]);
+
   const getTranslation = (key: string) => {
     const translations: Record<string, Record<string, string>> = {
       en: {
@@ -494,11 +511,13 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
     <AnimatePresence>
       {isOpen && (
         <motion.div
+          key="login-modal-overlay"
           className={styles.overlay}
+          style={{ pointerEvents: isOpen ? 'auto' : 'none' }}
           onClick={handleClose}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          exit={{ opacity: 0, pointerEvents: 'none' }}
           transition={{ duration: 0.2 }}
         >
           <motion.div

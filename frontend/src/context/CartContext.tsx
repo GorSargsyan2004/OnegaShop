@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { Product } from '@/data/mockProducts';
 
 export interface CartItem {
@@ -23,14 +23,62 @@ interface CartContextType {
   closeCartDrawer: () => void;
 }
 
+const CART_STORAGE_KEY = 'onega_cart_v1';
+
 const CartContext = createContext<CartContextType | undefined>(undefined);
+
+function getActiveUnitPrice(product: Product): number {
+  const orig = Number(product.price ?? 0);
+  const safeOrig = Number.isFinite(orig) && orig >= 0 ? orig : 0;
+  const rawDisc = product.discountPrice as unknown;
+  const disc =
+    rawDisc !== undefined && rawDisc !== null && rawDisc !== '' ? Number(rawDisc) : NaN;
+  if (Number.isFinite(disc) && disc > 0 && disc < safeOrig) {
+    return disc;
+  }
+  return safeOrig;
+}
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [hasHydrated, setHasHydrated] = useState(false);
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
   const [drawerInitialTab, setDrawerInitialTab] = useState<'cart' | 'orders'>('cart');
 
-  const addToCart = (product: Product, quantity = 1) => {
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(CART_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const valid = parsed.filter(
+            (item: any) =>
+              item &&
+              item.product &&
+              typeof item.product.id === 'number' &&
+              typeof item.quantity === 'number' &&
+              item.quantity >= 1,
+          );
+          setCartItems(valid);
+        }
+      }
+    } catch {
+      // Ignore malformed storage
+    } finally {
+      setHasHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hasHydrated) return;
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [cartItems, hasHydrated]);
+
+  const addToCart = useCallback((product: Product, quantity = 1) => {
     const safeQty = Math.max(1, Math.floor(quantity));
     setCartItems((prev) => {
       const existing = prev.find((item) => item.product.id === product.id);
@@ -43,37 +91,37 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     });
     setDrawerInitialTab('cart');
     setIsCartDrawerOpen(true);
-  };
+  }, []);
 
-  const removeFromCart = (productId: number) => {
+  const removeFromCart = useCallback((productId: number) => {
     setCartItems((prev) => prev.filter((item) => item.product.id !== productId));
-  };
+  }, []);
 
-  const updateQuantity = (productId: number, quantity: number) => {
+  const updateQuantity = useCallback((productId: number, quantity: number) => {
     if (quantity < 1) return;
     setCartItems((prev) =>
       prev.map((item) => (item.product.id === productId ? { ...item, quantity } : item)),
     );
-  };
+  }, []);
 
-  const clearCart = () => setCartItems([]);
+  const clearCart = useCallback(() => setCartItems([]), []);
 
-  const openCartDrawer = () => {
+  const openCartDrawer = useCallback(() => {
     setDrawerInitialTab('cart');
     setIsCartDrawerOpen(true);
-  };
+  }, []);
 
-  const openOrdersDrawer = () => {
+  const openOrdersDrawer = useCallback(() => {
     setDrawerInitialTab('orders');
     setIsCartDrawerOpen(true);
-  };
+  }, []);
 
-  const closeCartDrawer = () => setIsCartDrawerOpen(false);
+  const closeCartDrawer = useCallback(() => setIsCartDrawerOpen(false), []);
 
-  const totalPrice = cartItems.reduce((sum, item) => {
-    const activePrice = item.product.discountPrice ?? item.product.price;
-    return sum + activePrice * item.quantity;
-  }, 0);
+  const totalPrice = cartItems.reduce(
+    (sum, item) => sum + getActiveUnitPrice(item.product) * item.quantity,
+    0,
+  );
 
   const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 

@@ -21,6 +21,21 @@ const isImageUrl = (val: unknown): val is string =>
   typeof val === 'string' &&
   (val.startsWith('http') || val.startsWith('/') || val.startsWith('data:'));
 
+const getDiscountInfo = (priceRaw: unknown, discountRaw: unknown) => {
+  const orig = Number(priceRaw ?? 0);
+  const safeOrig = Number.isFinite(orig) && orig >= 0 ? orig : 0;
+  const disc =
+    discountRaw !== undefined && discountRaw !== null && discountRaw !== ''
+      ? Number(discountRaw)
+      : NaN;
+  const hasDiscount = Number.isFinite(disc) && disc > 0 && disc < safeOrig;
+  return {
+    origPrice: safeOrig,
+    activePrice: hasDiscount ? disc : safeOrig,
+    hasDiscount,
+  };
+};
+
 const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ isOpen, onClose }) => {
   const { favorites, toggleFavorite, getLikesCount } = useAuth();
   const { lang } = useLanguage();
@@ -79,7 +94,7 @@ const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ isOpen, onClose }) =>
         );
         if (res.ok) {
           const data = await res.json();
-          setProducts(data.length > 0 ? data : MOCK_PRODUCTS);
+          setProducts(Array.isArray(data) && data.length > 0 ? data : MOCK_PRODUCTS);
         } else {
           setProducts(MOCK_PRODUCTS);
         }
@@ -108,12 +123,8 @@ const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ isOpen, onClose }) =>
     .filter(Boolean) as Product[];
 
   const totalSavedValue = favoriteProducts.reduce((sum, p) => {
-    const orig = Number(p.price ?? 0);
-    const disc =
-      p.discountPrice !== undefined && p.discountPrice !== null
-        ? Number(p.discountPrice)
-        : orig;
-    return sum + (disc < orig ? disc : orig);
+    const { activePrice } = getDiscountInfo(p.price, p.discountPrice);
+    return sum + activePrice;
   }, 0);
 
   const handleQuickAdd = (e: React.MouseEvent, product: Product) => {
@@ -137,196 +148,193 @@ const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ isOpen, onClose }) =>
     <>
       <AnimatePresence>
         {isOpen && (
-          <>
-            <motion.div
-              className={styles.overlay}
-              onClick={onClose}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.24 }}
-            />
-            <motion.aside
-              className={styles.drawer}
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-              role="dialog"
-              aria-modal="true"
-              aria-label={getTranslation('title')}
-            >
-              {/* Header */}
-              <div className={styles.header}>
-                <div className={styles.headerTitleGroup}>
-                  <span className={styles.headerIcon}>
-                    <Heart size={18} fill="#E87A6A" color="#E87A6A" />
-                  </span>
-                  <div>
-                    <h2 className={styles.title}>{getTranslation('title')}</h2>
-                    {favoriteProducts.length > 0 && (
-                      <span className={styles.subtitleCount}>
-                        {favoriteProducts.length} {getTranslation('saved')}
-                      </span>
-                    )}
-                  </div>
-                </div>
+          <motion.div
+            key="favorites-overlay"
+            className={styles.overlay}
+            style={{ pointerEvents: isOpen ? 'auto' : 'none' }}
+            onClick={onClose}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, pointerEvents: 'none' }}
+            transition={{ duration: 0.22 }}
+          />
+        )}
 
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className={styles.closeBtn}
-                  aria-label="Close wishlist"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              {/* Content */}
-              <div className={styles.content}>
-                {isLoading && favoriteProducts.length === 0 ? (
-                  <div className={styles.emptyState}>
-                    <div className={styles.loadingSpinner} />
-                    <p className={styles.emptySub}>{getTranslation('loading')}</p>
-                  </div>
-                ) : favoriteProducts.length > 0 ? (
-                  <ul className={styles.listStack}>
-                    <AnimatePresence initial={false}>
-                      {favoriteProducts.map((product) => {
-                        const rawImg = (product as any).image;
-                        const media = rawImg || product.images?.[0] || '✨';
-                        const origPrice = Number(product.price ?? 0);
-                        const discPrice =
-                          product.discountPrice !== undefined && product.discountPrice !== null
-                            ? Number(product.discountPrice)
-                            : undefined;
-                        const hasDiscount = discPrice !== undefined && discPrice < origPrice;
-                        const activePrice = hasDiscount ? discPrice! : origPrice;
-
-                        return (
-                          <motion.li
-                            key={product.id}
-                            layout
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, x: 40, transition: { duration: 0.2 } }}
-                            className={styles.favoriteItem}
-                            onClick={() => {
-                              setSelectedProduct(product);
-                              setIsModalOpen(true);
-                            }}
-                          >
-                            <div className={styles.itemImagePlaceholder}>
-                              {isImageUrl(media) ? (
-                                <img
-                                  src={media}
-                                  alt={
-                                    product.name[lang as keyof typeof product.name] ||
-                                    product.name.en
-                                  }
-                                  className={styles.itemImg}
-                                />
-                              ) : (
-                                <span className={styles.itemEmoji}>{media}</span>
-                              )}
-                            </div>
-
-                            <div className={styles.itemBody}>
-                              <div className={styles.itemTopRow}>
-                                <div className={styles.itemTextGroup}>
-                                  <span className={styles.itemCategory}>
-                                    {translateCategory(product.category, lang)}
-                                  </span>
-                                  <span className={styles.itemName}>
-                                    {product.name[lang as keyof typeof product.name] ||
-                                      product.name.en}
-                                  </span>
-                                </div>
-
-                                <button
-                                  type="button"
-                                  className={styles.unlikeBtn}
-                                  onClick={(e) => handleRemoveFavorite(e, product)}
-                                  aria-label="Remove from wishlist"
-                                >
-                                  <Trash2 size={15} />
-                                </button>
-                              </div>
-
-                              <div className={styles.itemBottomRow}>
-                                <div className={styles.priceLikesBlock}>
-                                  <div className={styles.priceGroup}>
-                                    <span className={styles.itemPrice}>
-                                      {activePrice.toLocaleString()} AMD
-                                    </span>
-                                    {hasDiscount && (
-                                      <span className={styles.originalPrice}>
-                                        {origPrice.toLocaleString()} AMD
-                                      </span>
-                                    )}
-                                  </div>
-                                  <span className={styles.itemLikes}>
-                                    <Heart size={12} fill="#E87A6A" color="#E87A6A" />
-                                    {getLikesCount(product.id, product.likesCount)}
-                                  </span>
-                                </div>
-
-                                <button
-                                  type="button"
-                                  className={styles.quickAddBtn}
-                                  onClick={(e) => handleQuickAdd(e, product)}
-                                >
-                                  <ShoppingBag size={13} />
-                                  <span>{getTranslation('addToCart')}</span>
-                                </button>
-                              </div>
-                            </div>
-                          </motion.li>
-                        );
-                      })}
-                    </AnimatePresence>
-                  </ul>
-                ) : (
-                  <div className={styles.emptyState}>
-                    <div className={styles.emptyIconCircle}>
-                      <Heart size={28} />
-                    </div>
-                    <h3 className={styles.emptyTitle}>{getTranslation('empty')}</h3>
-                    <p className={styles.emptySub}>{getTranslation('emptySub')}</p>
-                    <Link
-                      href="/products"
-                      className={styles.emptyCtaBtn}
-                      onClick={onClose}
-                    >
-                      <span>{getTranslation('exploreBtn')}</span>
-                      <ArrowRight size={15} />
-                    </Link>
-                  </div>
-                )}
-              </div>
-
-              {/* Footer when items exist */}
-              {favoriteProducts.length > 0 && (
-                <div className={styles.footer}>
-                  <div className={styles.footerRow}>
-                    <span className={styles.footerLabel}>{getTranslation('totalValue')}</span>
-                    <span className={styles.footerValue}>
-                      {totalSavedValue.toLocaleString()} AMD
+        {isOpen && (
+          <motion.aside
+            key="favorites-panel"
+            className={styles.drawer}
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={getTranslation('title')}
+          >
+            {/* Header */}
+            <div className={styles.header}>
+              <div className={styles.headerTitleGroup}>
+                <span className={styles.headerIcon}>
+                  <Heart size={18} fill="#E87A6A" color="#E87A6A" />
+                </span>
+                <div>
+                  <h2 className={styles.title}>{getTranslation('title')}</h2>
+                  {favoriteProducts.length > 0 && (
+                    <span className={styles.subtitleCount}>
+                      {favoriteProducts.length} {getTranslation('saved')}
                     </span>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className={styles.closeBtn}
+                aria-label="Close wishlist"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className={styles.content}>
+              {isLoading && favoriteProducts.length === 0 ? (
+                <div className={styles.emptyState}>
+                  <div className={styles.loadingSpinner} />
+                  <p className={styles.emptySub}>{getTranslation('loading')}</p>
+                </div>
+              ) : favoriteProducts.length > 0 ? (
+                <ul className={styles.listStack}>
+                  {favoriteProducts.map((product) => {
+                    const rawImg = (product as any).image;
+                    const media = rawImg || product.images?.[0] || '✨';
+                    const { origPrice, activePrice, hasDiscount } = getDiscountInfo(
+                      product.price,
+                      product.discountPrice,
+                    );
+
+                    return (
+                      <li
+                        key={product.id}
+                        className={styles.favoriteItem}
+                        onClick={() => {
+                          setSelectedProduct(product);
+                          setIsModalOpen(true);
+                        }}
+                      >
+                        <div className={styles.itemImagePlaceholder}>
+                          {isImageUrl(media) ? (
+                            <img
+                              src={media}
+                              alt={
+                                product.name?.[lang as keyof typeof product.name] ||
+                                product.name?.en ||
+                                'Product'
+                              }
+                              className={styles.itemImg}
+                            />
+                          ) : (
+                            <span className={styles.itemEmoji}>{media}</span>
+                          )}
+                        </div>
+
+                        <div className={styles.itemBody}>
+                          <div className={styles.itemTopRow}>
+                            <div className={styles.itemTextGroup}>
+                              <span className={styles.itemCategory}>
+                                {translateCategory(product.category, lang)}
+                              </span>
+                              <span className={styles.itemName}>
+                                {product.name?.[lang as keyof typeof product.name] ||
+                                  product.name?.en ||
+                                  'Product'}
+                              </span>
+                            </div>
+
+                            <button
+                              type="button"
+                              className={styles.unlikeBtn}
+                              onClick={(e) => handleRemoveFavorite(e, product)}
+                              aria-label="Remove from wishlist"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+
+                          <div className={styles.itemBottomRow}>
+                            <div className={styles.priceLikesBlock}>
+                              <div className={styles.priceGroup}>
+                                <span className={styles.itemPrice}>
+                                  {activePrice.toLocaleString()} AMD
+                                </span>
+                                {hasDiscount && (
+                                  <span className={styles.originalPrice}>
+                                    {origPrice.toLocaleString()} AMD
+                                  </span>
+                                )}
+                              </div>
+                              <span className={styles.itemLikes}>
+                                <Heart size={12} fill="#E87A6A" color="#E87A6A" />
+                                {getLikesCount(product.id, product.likesCount)}
+                              </span>
+                            </div>
+
+                            <button
+                              type="button"
+                              className={styles.quickAddBtn}
+                              onClick={(e) => handleQuickAdd(e, product)}
+                            >
+                              <ShoppingBag size={13} />
+                              <span>{getTranslation('addToCart')}</span>
+                            </button>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <div className={styles.emptyState}>
+                  <div className={styles.emptyIconCircle}>
+                    <Heart size={28} />
                   </div>
-                  <motion.button
-                    type="button"
-                    className={styles.addAllBtn}
-                    onClick={handleAddAllToCart}
-                    whileTap={{ scale: 0.985 }}
+                  <h3 className={styles.emptyTitle}>{getTranslation('empty')}</h3>
+                  <p className={styles.emptySub}>{getTranslation('emptySub')}</p>
+                  <Link
+                    href="/products"
+                    className={styles.emptyCtaBtn}
+                    onClick={onClose}
                   >
-                    <ShoppingBag size={16} />
-                    <span>{getTranslation('addAll')}</span>
-                  </motion.button>
+                    <span>{getTranslation('exploreBtn')}</span>
+                    <ArrowRight size={15} />
+                  </Link>
                 </div>
               )}
-            </motion.aside>
-          </>
+            </div>
+
+            {/* Footer when items exist */}
+            {favoriteProducts.length > 0 && (
+              <div className={styles.footer}>
+                <div className={styles.footerRow}>
+                  <span className={styles.footerLabel}>{getTranslation('totalValue')}</span>
+                  <span className={styles.footerValue}>
+                    {totalSavedValue.toLocaleString()} AMD
+                  </span>
+                </div>
+                <motion.button
+                  type="button"
+                  className={styles.addAllBtn}
+                  onClick={handleAddAllToCart}
+                  whileTap={{ scale: 0.985 }}
+                >
+                  <ShoppingBag size={16} />
+                  <span>{getTranslation('addAll')}</span>
+                </motion.button>
+              </div>
+            )}
+          </motion.aside>
         )}
       </AnimatePresence>
 

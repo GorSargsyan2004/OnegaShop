@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -26,6 +26,21 @@ const isImageUrl = (val: unknown): val is string =>
   typeof val === 'string' &&
   (val.startsWith('http') || val.startsWith('/') || val.startsWith('data:'));
 
+const getDiscountInfo = (priceRaw: unknown, discountRaw: unknown) => {
+  const orig = Number(priceRaw ?? 0);
+  const safeOrig = Number.isFinite(orig) && orig >= 0 ? orig : 0;
+  const disc =
+    discountRaw !== undefined && discountRaw !== null && discountRaw !== ''
+      ? Number(discountRaw)
+      : NaN;
+  const hasDiscount = Number.isFinite(disc) && disc > 0 && disc < safeOrig;
+  return {
+    origPrice: safeOrig,
+    unitPrice: hasDiscount ? disc : safeOrig,
+    hasDiscount,
+  };
+};
+
 const CartDrawer = () => {
   const { lang } = useLanguage();
   const {
@@ -50,10 +65,18 @@ const CartDrawer = () => {
 
   const [myOrders, setMyOrders] = useState<any[]>([]);
   const [isLoadingOrders, setIsLoadingOrders] = useState(false);
+  const [ordersError, setOrdersError] = useState('');
+
+  const handleClose = useCallback(() => {
+    closeCartDrawer();
+  }, [closeCartDrawer]);
 
   useEffect(() => {
     if (isCartDrawerOpen) {
       setActiveTab(drawerInitialTab);
+      setIsSuccess(false);
+      setError('');
+      setOrdersError('');
       if (userName && !name) {
         setName(userName);
       }
@@ -67,16 +90,11 @@ const CartDrawer = () => {
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
-  }, [isCartDrawerOpen]);
+  }, [isCartDrawerOpen, handleClose]);
 
-  useEffect(() => {
-    if (isCartDrawerOpen && activeTab === 'orders' && isAuthenticated) {
-      fetchMyOrders();
-    }
-  }, [isCartDrawerOpen, activeTab, isAuthenticated]);
-
-  const fetchMyOrders = async () => {
+  const fetchMyOrders = useCallback(async () => {
     setIsLoadingOrders(true);
+    setOrdersError('');
     try {
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/orders/me`,
@@ -86,14 +104,27 @@ const CartDrawer = () => {
       );
       if (res.ok) {
         const data = await res.json();
-        setMyOrders(data);
+        setMyOrders(Array.isArray(data) ? data : []);
+      } else {
+        setMyOrders([]);
+        if (res.status !== 401) {
+          setOrdersError('Failed to load orders.');
+        }
       }
-    } catch (error) {
-      console.error('Failed to fetch orders:', error);
+    } catch (err) {
+      console.error('Failed to fetch orders:', err);
+      setMyOrders([]);
+      setOrdersError('Failed to load orders.');
     } finally {
       setIsLoadingOrders(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (isCartDrawerOpen && activeTab === 'orders' && isAuthenticated) {
+      fetchMyOrders();
+    }
+  }, [isCartDrawerOpen, activeTab, isAuthenticated, fetchMyOrders]);
 
   const getTranslation = (key: string) => {
     const translations: Record<string, Record<string, string>> = {
@@ -191,12 +222,11 @@ const CartDrawer = () => {
   };
 
   const totalSavings = cartItems.reduce((sum, item) => {
-    const orig = Number(item.product.price ?? 0);
-    const disc =
-      item.product.discountPrice !== undefined && item.product.discountPrice !== null
-        ? Number(item.product.discountPrice)
-        : orig;
-    return disc < orig ? sum + (orig - disc) * item.quantity : sum;
+    const { origPrice, unitPrice, hasDiscount } = getDiscountInfo(
+      item.product.price,
+      item.product.discountPrice,
+    );
+    return hasDiscount ? sum + (origPrice - unitPrice) * item.quantity : sum;
   }, 0);
 
   const handleCheckout = async (e: React.FormEvent) => {
@@ -253,420 +283,390 @@ const CartDrawer = () => {
     }
   };
 
-  const handleClose = () => {
-    closeCartDrawer();
-    setTimeout(() => {
-      setIsSuccess(false);
-      setActiveTab('cart');
-    }, 300);
-  };
-
   return (
-    <AnimatePresence>
+    <AnimatePresence
+      onExitComplete={() => {
+        setIsSuccess(false);
+        setActiveTab('cart');
+      }}
+    >
       {isCartDrawerOpen && (
-        <>
-          <motion.div
-            className={styles.overlay}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.24 }}
-            onClick={handleClose}
-          />
-          <motion.aside
-            className={styles.drawer}
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', damping: 28, stiffness: 260 }}
-            role="dialog"
-            aria-modal="true"
-            aria-label={getTranslation('cart')}
-          >
-            {/* Header */}
-            <div className={styles.header}>
-              <div className={styles.headerTitleGroup}>
-                <span className={styles.headerIcon}>
-                  {activeTab === 'cart' ? <ShoppingBag size={18} /> : <Package size={18} />}
-                </span>
-                <div>
-                  <h2 className={styles.title}>
-                    {activeTab === 'cart' ? getTranslation('cart') : getTranslation('orders')}
-                  </h2>
-                  {activeTab === 'cart' && totalItems > 0 && (
-                    <span className={styles.subtitleCount}>
-                      {totalItems} {totalItems === 1 ? getTranslation('item') : getTranslation('items')}
-                    </span>
-                  )}
-                </div>
+        <motion.div
+          key="cart-overlay"
+          className={styles.overlay}
+          style={{ pointerEvents: isCartDrawerOpen ? 'auto' : 'none' }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, pointerEvents: 'none' }}
+          transition={{ duration: 0.22 }}
+          onClick={handleClose}
+        />
+      )}
+
+      {isCartDrawerOpen && (
+        <motion.aside
+          key="cart-panel"
+          className={styles.drawer}
+          initial={{ x: '100%' }}
+          animate={{ x: 0 }}
+          exit={{ x: '100%' }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={getTranslation('cart')}
+        >
+          {/* Header */}
+          <div className={styles.header}>
+            <div className={styles.headerTitleGroup}>
+              <span className={styles.headerIcon}>
+                {activeTab === 'cart' ? <ShoppingBag size={18} /> : <Package size={18} />}
+              </span>
+              <div>
+                <h2 className={styles.title}>
+                  {activeTab === 'cart' ? getTranslation('cart') : getTranslation('orders')}
+                </h2>
+                {activeTab === 'cart' && totalItems > 0 && (
+                  <span className={styles.subtitleCount}>
+                    {totalItems}{' '}
+                    {totalItems === 1 ? getTranslation('item') : getTranslation('items')}
+                  </span>
+                )}
               </div>
+            </div>
+
+            <button
+              type="button"
+              className={styles.closeBtn}
+              onClick={handleClose}
+              aria-label="Close cart"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          {/* Segmented Pill Tabs (CSS transform indicator — never stalls Framer exit) */}
+          <div className={styles.tabsWrapper}>
+            <div className={styles.tabs}>
+              <span
+                className={`${styles.tabSlider} ${
+                  activeTab === 'orders' ? styles.tabSliderRight : ''
+                }`}
+                aria-hidden="true"
+              />
+              <button
+                type="button"
+                className={`${styles.tab} ${activeTab === 'cart' ? styles.activeTab : ''}`}
+                onClick={() => {
+                  setActiveTab('cart');
+                  setIsSuccess(false);
+                }}
+              >
+                <span className={styles.tabLabel}>
+                  {getTranslation('cart')}
+                  {totalItems > 0 && <span className={styles.tabBadge}>{totalItems}</span>}
+                </span>
+              </button>
 
               <button
                 type="button"
-                className={styles.closeBtn}
-                onClick={handleClose}
-                aria-label="Close cart"
+                className={`${styles.tab} ${activeTab === 'orders' ? styles.activeTab : ''}`}
+                onClick={() => {
+                  if (!isAuthenticated) {
+                    closeCartDrawer();
+                    openLoginModal();
+                  } else {
+                    setActiveTab('orders');
+                  }
+                }}
               >
-                <X size={18} />
+                <span className={styles.tabLabel}>{getTranslation('orders')}</span>
               </button>
             </div>
+          </div>
 
-            {/* Segmented Pill Tabs */}
-            <div className={styles.tabsWrapper}>
-              <div className={styles.tabs}>
+          {/* Main Scroll Area */}
+          <div className={styles.content}>
+            {isSuccess ? (
+              <div className={styles.successContainer}>
+                <div className={styles.successIconRing}>
+                  <CheckCircle2 size={46} className={styles.successIcon} />
+                </div>
+                <h3>{getTranslation('successTitle')}</h3>
+                <p>{getTranslation('successMsg')}</p>
                 <button
                   type="button"
-                  className={`${styles.tab} ${activeTab === 'cart' ? styles.activeTab : ''}`}
-                  onClick={() => {
-                    setActiveTab('cart');
-                    setIsSuccess(false);
-                  }}
+                  className={styles.primaryPillBtn}
+                  onClick={handleClose}
                 >
-                  {activeTab === 'cart' && (
-                    <motion.span
-                      layoutId="cartDrawerTabPill"
-                      className={styles.tabPillBg}
-                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                    />
-                  )}
-                  <span className={styles.tabLabel}>
-                    {getTranslation('cart')}
-                    {totalItems > 0 && <span className={styles.tabBadge}>{totalItems}</span>}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`${styles.tab} ${activeTab === 'orders' ? styles.activeTab : ''}`}
-                  onClick={() => {
-                    if (!isAuthenticated) {
-                      closeCartDrawer();
-                      openLoginModal();
-                    } else {
-                      setActiveTab('orders');
-                    }
-                  }}
-                >
-                  {activeTab === 'orders' && (
-                    <motion.span
-                      layoutId="cartDrawerTabPill"
-                      className={styles.tabPillBg}
-                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                    />
-                  )}
-                  <span className={styles.tabLabel}>{getTranslation('orders')}</span>
+                  {getTranslation('continue')}
                 </button>
               </div>
-            </div>
-
-            {/* Main Scroll Area */}
-            <div className={styles.content}>
-              <AnimatePresence mode="wait">
-                {isSuccess ? (
-                  <motion.div
-                    key="success"
-                    className={styles.successContainer}
-                    initial={{ opacity: 0, scale: 0.94, y: 12 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.3 }}
-                  >
-                    <div className={styles.successIconRing}>
-                      <CheckCircle2 size={46} className={styles.successIcon} />
+            ) : activeTab === 'cart' ? (
+              <div className={styles.listStack}>
+                {cartItems.length === 0 ? (
+                  <div className={styles.emptyState}>
+                    <div className={styles.emptyIconCircle}>
+                      <ShoppingBag size={28} />
                     </div>
-                    <h3>{getTranslation('successTitle')}</h3>
-                    <p>{getTranslation('successMsg')}</p>
-                    <button
-                      type="button"
-                      className={styles.primaryPillBtn}
+                    <h3 className={styles.emptyTitle}>{getTranslation('empty')}</h3>
+                    <p className={styles.emptySub}>{getTranslation('emptySub')}</p>
+                    <Link
+                      href="/products"
+                      className={styles.emptyCtaBtn}
                       onClick={handleClose}
                     >
-                      {getTranslation('continue')}
-                    </button>
-                  </motion.div>
-                ) : activeTab === 'cart' ? (
-                  <motion.div
-                    key="cartView"
-                    className={styles.listStack}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    {cartItems.length === 0 ? (
-                      <div className={styles.emptyState}>
-                        <div className={styles.emptyIconCircle}>
-                          <ShoppingBag size={28} />
-                        </div>
-                        <h3 className={styles.emptyTitle}>{getTranslation('empty')}</h3>
-                        <p className={styles.emptySub}>{getTranslation('emptySub')}</p>
-                        <Link
-                          href="/products"
-                          className={styles.emptyCtaBtn}
-                          onClick={handleClose}
-                        >
-                          <span>{getTranslation('exploreBtn')}</span>
-                          <ArrowRight size={15} />
-                        </Link>
-                      </div>
-                    ) : (
-                      <AnimatePresence initial={false}>
-                        {cartItems.map((item) => {
-                          const origPrice = Number(item.product.price ?? 0);
-                          const discPrice =
-                            item.product.discountPrice !== undefined &&
-                            item.product.discountPrice !== null
-                              ? Number(item.product.discountPrice)
-                              : undefined;
-                          const hasDiscount = discPrice !== undefined && discPrice < origPrice;
-                          const unitPrice = hasDiscount ? discPrice! : origPrice;
-                          const rawImg = (item.product as any).image;
-                          const media = rawImg || item.product.images?.[0] || '✨';
-
-                          return (
-                            <motion.div
-                              key={item.product.id}
-                              layout
-                              initial={{ opacity: 0, y: 10 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, x: 40, transition: { duration: 0.2 } }}
-                              className={styles.cartItem}
-                            >
-                              <div className={styles.itemImagePlaceholder}>
-                                {isImageUrl(media) ? (
-                                  <img
-                                    src={media}
-                                    alt={
-                                      item.product.name[lang as keyof typeof item.product.name] ||
-                                      item.product.name.en
-                                    }
-                                    className={styles.itemImg}
-                                  />
-                                ) : (
-                                  <span className={styles.itemEmoji}>{media}</span>
-                                )}
-                              </div>
-
-                              <div className={styles.itemBody}>
-                                <div className={styles.itemTopRow}>
-                                  <div className={styles.itemTextGroup}>
-                                    <span className={styles.itemCategory}>
-                                      {translateCategory(item.product.category, lang)}
-                                    </span>
-                                    <h4 className={styles.itemName}>
-                                      {item.product.name[lang as keyof typeof item.product.name] ||
-                                        item.product.name.en}
-                                    </h4>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    className={styles.removeBtn}
-                                    onClick={() => removeFromCart(item.product.id)}
-                                    aria-label="Remove item"
-                                  >
-                                    <Trash2 size={15} />
-                                  </button>
-                                </div>
-
-                                <div className={styles.itemBottomRow}>
-                                  <div className={styles.priceGroup}>
-                                    <span
-                                      className={
-                                        hasDiscount ? styles.discountPrice : styles.itemPrice
-                                      }
-                                    >
-                                      {(unitPrice * item.quantity).toLocaleString()} AMD
-                                    </span>
-                                    {hasDiscount && (
-                                      <span className={styles.originalPrice}>
-                                        {(origPrice * item.quantity).toLocaleString()} AMD
-                                      </span>
-                                    )}
-                                  </div>
-
-                                  <div className={styles.quantityControl}>
-                                    <button
-                                      type="button"
-                                      className={styles.qtyBtn}
-                                      onClick={() =>
-                                        item.quantity > 1
-                                          ? updateQuantity(item.product.id, item.quantity - 1)
-                                          : removeFromCart(item.product.id)
-                                      }
-                                      aria-label="Decrease quantity"
-                                    >
-                                      <Minus size={12} />
-                                    </button>
-                                    <span className={styles.qtyCount}>{item.quantity}</span>
-                                    <button
-                                      type="button"
-                                      className={styles.qtyBtn}
-                                      onClick={() =>
-                                        updateQuantity(item.product.id, item.quantity + 1)
-                                      }
-                                      aria-label="Increase quantity"
-                                    >
-                                      <Plus size={12} />
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
-                            </motion.div>
-                          );
-                        })}
-                      </AnimatePresence>
-                    )}
-                  </motion.div>
+                      <span>{getTranslation('exploreBtn')}</span>
+                      <ArrowRight size={15} />
+                    </Link>
+                  </div>
                 ) : (
-                  <motion.div
-                    key="ordersView"
-                    className={styles.listStack}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    {isLoadingOrders ? (
-                      <div className={styles.emptyState}>
-                        <div className={styles.loadingSpinner} />
-                        <p className={styles.emptySub}>{getTranslation('loading')}</p>
-                      </div>
-                    ) : myOrders.length === 0 ? (
-                      <div className={styles.emptyState}>
-                        <div className={styles.emptyIconCircle}>
-                          <Package size={28} />
+                  cartItems.map((item) => {
+                    const { origPrice, unitPrice, hasDiscount } = getDiscountInfo(
+                      item.product.price,
+                      item.product.discountPrice,
+                    );
+                    const rawImg = (item.product as any).image;
+                    const media = rawImg || item.product.images?.[0] || '✨';
+
+                    return (
+                      <div key={item.product.id} className={styles.cartItem}>
+                        <div className={styles.itemImagePlaceholder}>
+                          {isImageUrl(media) ? (
+                            <img
+                              src={media}
+                              alt={
+                                item.product.name?.[lang as keyof typeof item.product.name] ||
+                                item.product.name?.en ||
+                                'Product'
+                              }
+                              className={styles.itemImg}
+                            />
+                          ) : (
+                            <span className={styles.itemEmoji}>{media}</span>
+                          )}
                         </div>
-                        <h3 className={styles.emptyTitle}>{getTranslation('emptyOrders')}</h3>
-                        <p className={styles.emptySub}>{getTranslation('emptyOrdersSub')}</p>
-                      </div>
-                    ) : (
-                      myOrders.map((order) => (
-                        <div key={order.id} className={styles.orderCard}>
-                          <div className={styles.orderHeader}>
-                            <div className={styles.orderMeta}>
-                              <span className={styles.orderIdTag}>
-                                {getTranslation('orderLabel')} #{String(order.id).slice(0, 6)}
+
+                        <div className={styles.itemBody}>
+                          <div className={styles.itemTopRow}>
+                            <div className={styles.itemTextGroup}>
+                              <span className={styles.itemCategory}>
+                                {translateCategory(item.product.category, lang)}
                               </span>
-                              <span className={styles.orderDate}>
-                                {new Date(order.createdAt).toLocaleDateString()}
-                              </span>
+                              <h4 className={styles.itemName}>
+                                {item.product.name?.[lang as keyof typeof item.product.name] ||
+                                  item.product.name?.en ||
+                                  'Product'}
+                              </h4>
                             </div>
-                            <span
-                              className={`${styles.orderStatus} ${
-                                order.status === 'APPLIED'
-                                  ? styles.statusAPPLIED
-                                  : styles.statusPENDING
-                              }`}
+                            <button
+                              type="button"
+                              className={styles.removeBtn}
+                              onClick={() => removeFromCart(item.product.id)}
+                              aria-label="Remove item"
                             >
-                              {order.status === 'APPLIED'
-                                ? getTranslation('statusAPPLIED')
-                                : getTranslation('statusPENDING')}
-                            </span>
+                              <Trash2 size={15} />
+                            </button>
                           </div>
 
-                          <div className={styles.orderItemsList}>
-                            {order.items.map((item: any) => (
-                              <div key={item.id} className={styles.orderItemRow}>
-                                <span className={styles.orderQtyBadge}>{item.quantity}×</span>
-                                <span className={styles.orderItemName}>
-                                  {item.product.name[lang as keyof typeof item.product.name] ||
-                                    item.product.name.en}
+                          <div className={styles.itemBottomRow}>
+                            <div className={styles.priceGroup}>
+                              <span
+                                className={
+                                  hasDiscount ? styles.discountPrice : styles.itemPrice
+                                }
+                              >
+                                {(unitPrice * item.quantity).toLocaleString()} AMD
+                              </span>
+                              {hasDiscount && (
+                                <span className={styles.originalPrice}>
+                                  {(origPrice * item.quantity).toLocaleString()} AMD
                                 </span>
-                              </div>
-                            ))}
-                          </div>
+                              )}
+                            </div>
 
-                          <div className={styles.orderFooterRow}>
-                            <span className={styles.orderTotalLabel}>
-                              {getTranslation('total')}
-                            </span>
-                            <span className={styles.orderTotal}>
-                              {Number(order.total).toLocaleString()} AMD
-                            </span>
+                            <div className={styles.quantityControl}>
+                              <button
+                                type="button"
+                                className={styles.qtyBtn}
+                                onClick={() =>
+                                  item.quantity > 1
+                                    ? updateQuantity(item.product.id, item.quantity - 1)
+                                    : removeFromCart(item.product.id)
+                                }
+                                aria-label="Decrease quantity"
+                              >
+                                <Minus size={12} />
+                              </button>
+                              <span className={styles.qtyCount}>{item.quantity}</span>
+                              <button
+                                type="button"
+                                className={styles.qtyBtn}
+                                onClick={() =>
+                                  updateQuantity(item.product.id, item.quantity + 1)
+                                }
+                                aria-label="Increase quantity"
+                              >
+                                <Plus size={12} />
+                              </button>
+                            </div>
                           </div>
                         </div>
-                      ))
-                    )}
-                  </motion.div>
+                      </div>
+                    );
+                  })
                 )}
-              </AnimatePresence>
-            </div>
-
-            {/* Checkout Footer */}
-            {activeTab === 'cart' && cartItems.length > 0 && !isSuccess && (
-              <div className={styles.footer}>
-                <div className={styles.summaryBox}>
-                  {totalSavings > 0 && (
-                    <div className={styles.savingsRow}>
-                      <span className={styles.savingsLabel}>
-                        <Sparkles size={13} />
-                        {getTranslation('savings')}
-                      </span>
-                      <span className={styles.savingsAmount}>
-                        -{totalSavings.toLocaleString()} AMD
-                      </span>
+              </div>
+            ) : (
+              <div className={styles.listStack}>
+                {isLoadingOrders ? (
+                  <div className={styles.emptyState}>
+                    <div className={styles.loadingSpinner} />
+                    <p className={styles.emptySub}>{getTranslation('loading')}</p>
+                  </div>
+                ) : ordersError ? (
+                  <div className={styles.emptyState}>
+                    <div className={styles.emptyIconCircle}>
+                      <Package size={28} />
                     </div>
-                  )}
-                  <div className={styles.totalRow}>
-                    <span className={styles.totalLabel}>{getTranslation('total')}</span>
-                    <span className={styles.totalAmount}>
-                      {totalPrice.toLocaleString()} AMD
+                    <p className={styles.emptySub}>{ordersError}</p>
+                  </div>
+                ) : myOrders.length === 0 ? (
+                  <div className={styles.emptyState}>
+                    <div className={styles.emptyIconCircle}>
+                      <Package size={28} />
+                    </div>
+                    <h3 className={styles.emptyTitle}>{getTranslation('emptyOrders')}</h3>
+                    <p className={styles.emptySub}>{getTranslation('emptyOrdersSub')}</p>
+                  </div>
+                ) : (
+                  myOrders.map((order) => (
+                    <div key={order.id} className={styles.orderCard}>
+                      <div className={styles.orderHeader}>
+                        <div className={styles.orderMeta}>
+                          <span className={styles.orderIdTag}>
+                            {getTranslation('orderLabel')} #{String(order.id).slice(0, 6)}
+                          </span>
+                          <span className={styles.orderDate}>
+                            {order.createdAt
+                              ? new Date(order.createdAt).toLocaleDateString()
+                              : ''}
+                          </span>
+                        </div>
+                        <span
+                          className={`${styles.orderStatus} ${
+                            order.status === 'APPLIED'
+                              ? styles.statusAPPLIED
+                              : styles.statusPENDING
+                          }`}
+                        >
+                          {order.status === 'APPLIED'
+                            ? getTranslation('statusAPPLIED')
+                            : getTranslation('statusPENDING')}
+                        </span>
+                      </div>
+
+                      <div className={styles.orderItemsList}>
+                        {(order.items || []).map((item: any) => (
+                          <div key={item.id} className={styles.orderItemRow}>
+                            <span className={styles.orderQtyBadge}>{item.quantity}×</span>
+                            <span className={styles.orderItemName}>
+                              {item.product?.name?.[lang as 'en' | 'ru' | 'arm'] ||
+                                item.product?.name?.en ||
+                                `#${item.productId}`}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className={styles.orderFooterRow}>
+                        <span className={styles.orderTotalLabel}>
+                          {getTranslation('total')}
+                        </span>
+                        <span className={styles.orderTotal}>
+                          {Number(order.total ?? 0).toLocaleString()} AMD
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Checkout Footer */}
+          {activeTab === 'cart' && cartItems.length > 0 && !isSuccess && (
+            <div className={styles.footer}>
+              <div className={styles.summaryBox}>
+                {totalSavings > 0 && (
+                  <div className={styles.savingsRow}>
+                    <span className={styles.savingsLabel}>
+                      <Sparkles size={13} />
+                      {getTranslation('savings')}
                     </span>
+                    <span className={styles.savingsAmount}>
+                      -{totalSavings.toLocaleString()} AMD
+                    </span>
+                  </div>
+                )}
+                <div className={styles.totalRow}>
+                  <span className={styles.totalLabel}>{getTranslation('total')}</span>
+                  <span className={styles.totalAmount}>
+                    {totalPrice.toLocaleString()} AMD
+                  </span>
+                </div>
+              </div>
+
+              <form className={styles.checkoutForm} onSubmit={handleCheckout}>
+                <div className={styles.inputRow}>
+                  <div className={styles.inputGroup}>
+                    <label>{getTranslation('name')}</label>
+                    <div className={styles.inputFieldWrap}>
+                      <User size={15} className={styles.inputIcon} />
+                      <input
+                        type="text"
+                        required
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder={getTranslation('namePlaceholder')}
+                      />
+                    </div>
+                  </div>
+
+                  <div className={styles.inputGroup}>
+                    <label>{getTranslation('phone')} *</label>
+                    <div className={styles.inputFieldWrap}>
+                      <Phone size={15} className={styles.inputIcon} />
+                      <input
+                        type="tel"
+                        required
+                        value={phone}
+                        onChange={(e) => {
+                          setPhone(e.target.value);
+                          if (error) setError('');
+                        }}
+                        placeholder="+374 __ ___ ___"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <form className={styles.checkoutForm} onSubmit={handleCheckout}>
-                  <div className={styles.inputRow}>
-                    <div className={styles.inputGroup}>
-                      <label>{getTranslation('name')}</label>
-                      <div className={styles.inputFieldWrap}>
-                        <User size={15} className={styles.inputIcon} />
-                        <input
-                          type="text"
-                          required
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          placeholder={getTranslation('namePlaceholder')}
-                        />
-                      </div>
-                    </div>
+                {error && <span className={styles.errorText}>{error}</span>}
 
-                    <div className={styles.inputGroup}>
-                      <label>{getTranslation('phone')} *</label>
-                      <div className={styles.inputFieldWrap}>
-                        <Phone size={15} className={styles.inputIcon} />
-                        <input
-                          type="tel"
-                          required
-                          value={phone}
-                          onChange={(e) => {
-                            setPhone(e.target.value);
-                            if (error) setError('');
-                          }}
-                          placeholder="+374 __ ___ ___"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {error && <span className={styles.errorText}>{error}</span>}
-
-                  <motion.button
-                    type="submit"
-                    className={styles.checkoutBtn}
-                    disabled={isSubmitting}
-                    whileTap={!isSubmitting ? { scale: 0.985 } : undefined}
-                  >
-                    <span>
-                      {isSubmitting ? getTranslation('submitting') : getTranslation('checkout')}
-                    </span>
-                    {!isSubmitting && <ArrowRight size={17} />}
-                  </motion.button>
-                </form>
-              </div>
-            )}
-          </motion.aside>
-        </>
+                <motion.button
+                  type="submit"
+                  className={styles.checkoutBtn}
+                  disabled={isSubmitting}
+                  whileTap={!isSubmitting ? { scale: 0.985 } : undefined}
+                >
+                  <span>
+                    {isSubmitting ? getTranslation('submitting') : getTranslation('checkout')}
+                  </span>
+                  {!isSubmitting && <ArrowRight size={17} />}
+                </motion.button>
+              </form>
+            </div>
+          )}
+        </motion.aside>
       )}
     </AnimatePresence>
   );

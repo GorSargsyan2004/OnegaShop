@@ -25,12 +25,13 @@ const Header = () => {
     openLoginModal,
     logout,
     openFavoritesDrawer,
+    closeFavoritesDrawer,
     userEmail,
     userName,
     userAvatar,
     userRole,
   } = useAuth();
-  const { openCartDrawer, openOrdersDrawer, totalItems } = useCart();
+  const { openCartDrawer, openOrdersDrawer, closeCartDrawer, totalItems } = useCart();
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -68,11 +69,17 @@ const Header = () => {
   ];
 
   const handleFavoritesClick = () => {
+    closeCartDrawer();
     if (isAuthenticated) {
       openFavoritesDrawer();
     } else {
       openLoginModal();
     }
+  };
+
+  const handleCartClick = () => {
+    closeFavoritesDrawer();
+    openCartDrawer();
   };
 
   const getTranslation = (key: string) => {
@@ -143,7 +150,7 @@ const Header = () => {
         <button
           type="button"
           className={styles.iconBtn}
-          onClick={openCartDrawer}
+          onClick={handleCartClick}
           style={{ position: 'relative' }}
           aria-label="Cart"
         >
@@ -205,6 +212,7 @@ const Header = () => {
                       className={styles.profileMenuItem}
                       onClick={() => {
                         setIsProfileOpen(false);
+                        closeFavoritesDrawer();
                         openOrdersDrawer();
                       }}
                     >
@@ -217,6 +225,7 @@ const Header = () => {
                       className={styles.profileMenuItem}
                       onClick={() => {
                         setIsProfileOpen(false);
+                        closeCartDrawer();
                         openFavoritesDrawer();
                       }}
                     >

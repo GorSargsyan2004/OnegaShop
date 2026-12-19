@@ -671,43 +671,47 @@ function ProductsPageContent() {
       {/* Mobile Slide-Over Frosted Glass Filter Drawer */}
       <AnimatePresence>
         {isMobileDrawerOpen && (
-          <>
-            <motion.div
-              className={styles.mobileDrawerOverlay}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsMobileDrawerOpen(false)}
-            />
-            <motion.div
-              className={styles.mobileDrawer}
-              initial={{ x: '-100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '-100%' }}
-              transition={{ type: 'spring', damping: 28, stiffness: 260 }}
-            >
-              <div className={styles.mobileDrawerTop}>
-                <button
-                  type="button"
-                  className={styles.mobileCloseBtn}
-                  onClick={() => setIsMobileDrawerOpen(false)}
-                  aria-label="Close filters"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-              <div className={styles.mobileDrawerScroll}>{filterPanelElement}</div>
-              <div className={styles.mobileDrawerFooter}>
-                <button
-                  type="button"
-                  className={styles.showProductsBtn}
-                  onClick={() => setIsMobileDrawerOpen(false)}
-                >
-                  {getTranslation('showProducts')} ({filteredAndSortedProducts.length})
-                </button>
-              </div>
-            </motion.div>
-          </>
+          <motion.div
+            key="mobile-filter-overlay"
+            className={styles.mobileDrawerOverlay}
+            style={{ pointerEvents: isMobileDrawerOpen ? 'auto' : 'none' }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, pointerEvents: 'none' }}
+            transition={{ duration: 0.22 }}
+            onClick={() => setIsMobileDrawerOpen(false)}
+          />
+        )}
+        {isMobileDrawerOpen && (
+          <motion.div
+            key="mobile-filter-drawer"
+            className={styles.mobileDrawer}
+            initial={{ x: '-100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '-100%' }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className={styles.mobileDrawerTop}>
+              <button
+                type="button"
+                className={styles.mobileCloseBtn}
+                onClick={() => setIsMobileDrawerOpen(false)}
+                aria-label="Close filters"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className={styles.mobileDrawerScroll}>{filterPanelElement}</div>
+            <div className={styles.mobileDrawerFooter}>
+              <button
+                type="button"
+                className={styles.showProductsBtn}
+                onClick={() => setIsMobileDrawerOpen(false)}
+              >
+                {getTranslation('showProducts')} ({filteredAndSortedProducts.length})
+              </button>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
 

@@ -58,9 +58,13 @@ export class OrderService {
           throw new BadRequestException(`Insufficient stock for product ${productId}`);
         }
 
-        const activePrice =
+        const rawDiscount =
           product.discountPrice !== null && product.discountPrice !== undefined
             ? Number(product.discountPrice)
+            : NaN;
+        const activePrice =
+          Number.isFinite(rawDiscount) && rawDiscount > 0 && rawDiscount < product.price
+            ? rawDiscount
             : product.price;
 
         serverTotal += activePrice * quantity;

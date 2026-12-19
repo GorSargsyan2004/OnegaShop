@@ -111,15 +111,18 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
   const displayedLikes = product ? getLikesCount(product.id, product.likesCount) : 0;
 
   const basePrice = Number(product?.price ?? 0);
+  const safeBasePrice = Number.isFinite(basePrice) && basePrice >= 0 ? basePrice : 0;
   const discountPriceNum =
-    rawProduct?.discountPrice !== undefined && rawProduct?.discountPrice !== null
+    rawProduct?.discountPrice !== undefined &&
+    rawProduct?.discountPrice !== null &&
+    String(rawProduct?.discountPrice) !== ''
       ? Number(rawProduct.discountPrice)
-      : undefined;
+      : NaN;
   const hasDiscount =
-    discountPriceNum !== undefined && !Number.isNaN(discountPriceNum) && discountPriceNum < basePrice;
-  const activePrice = hasDiscount ? discountPriceNum! : basePrice;
+    Number.isFinite(discountPriceNum) && discountPriceNum > 0 && discountPriceNum < safeBasePrice;
+  const activePrice = hasDiscount ? discountPriceNum : safeBasePrice;
   const discountPercent = hasDiscount
-    ? Math.max(1, Math.round(((basePrice - activePrice) / basePrice) * 100))
+    ? Math.max(1, Math.round(((safeBasePrice - activePrice) / safeBasePrice) * 100))
     : 0;
 
   const stockQty = typeof rawProduct?.quantity === 'number' ? rawProduct.quantity : undefined;
@@ -160,12 +163,14 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
     <AnimatePresence>
       {isOpen && product && (
         <motion.div
+          key="product-details-overlay"
           className={styles.overlay}
+          style={{ pointerEvents: isOpen ? 'auto' : 'none' }}
           onClick={onClose}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.24 }}
+          exit={{ opacity: 0, pointerEvents: 'none' }}
+          transition={{ duration: 0.22 }}
         >
           <motion.div
             className={styles.modal}
@@ -202,26 +207,23 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
               </div>
 
               <div className={styles.mainImage}>
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={activeImageIndex}
-                    className={styles.mediaFrame}
-                    initial={{ opacity: 0, scale: 0.97 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.97 }}
-                    transition={{ duration: 0.22 }}
-                  >
-                    {isImageUrl(currentMedia) ? (
-                      <img
-                        src={currentMedia}
-                        alt={product.name[lang as keyof typeof product.name] || product.name.en}
-                        className={styles.productPhoto}
-                      />
-                    ) : (
-                      <span className={styles.emojiMedia}>{currentMedia}</span>
-                    )}
-                  </motion.div>
-                </AnimatePresence>
+                <motion.div
+                  key={activeImageIndex}
+                  className={styles.mediaFrame}
+                  initial={{ opacity: 0.3, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  {isImageUrl(currentMedia) ? (
+                    <img
+                      src={currentMedia}
+                      alt={product.name[lang as keyof typeof product.name] || product.name.en}
+                      className={styles.productPhoto}
+                    />
+                  ) : (
+                    <span className={styles.emojiMedia}>{currentMedia}</span>
+                  )}
+                </motion.div>
               </div>
 
               {gallery.length > 1 && (
@@ -268,7 +270,7 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
                   <span className={styles.price}>{activePrice.toLocaleString()} AMD</span>
                   {hasDiscount && (
                     <span className={styles.originalPrice}>
-                      {basePrice.toLocaleString()} AMD
+                      {safeBasePrice.toLocaleString()} AMD
                     </span>
                   )}
                 </div>
