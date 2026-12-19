@@ -1,0 +1,230 @@
+.heroSection {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(247, 198, 186, 0.42) 0%, transparent 48%),
+    radial-gradient(circle at 82% 28%, rgba(235, 214, 191, 0.48) 0%, transparent 46%),
+    radial-gradient(circle at 52% 88%, rgba(250, 216, 208, 0.5) 0%, transparent 52%),
+    linear-gradient(180deg, #fcf9f6 0%, #f7f0ea 58%, #f3e8e0 100%);
+  border-bottom: 1px solid rgba(199, 160, 132, 0.25);
+}
+
+.physicsCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  touch-action: pan-y;
+}
+
+.floorHighlight {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: linear-gradient(to top, rgba(212, 175, 140, 0.18), transparent);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.centerOverlay {
+  position: relative;
+  z-index: 4;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6.5rem 1.5rem 9rem;
+  width: 100%;
+  max-width: 720px;
+}
+
+.heroCard {
+  pointer-events: auto;
+  background: rgba(255, 253, 250, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 20px 50px rgba(108, 66, 54, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  border-radius: 28px;
+  padding: 2.5rem 3.25rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  max-width: 620px;
+}
+
+.eyebrow {
+  font-size: 0.78rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #b46d5f;
+  font-weight: 600;
+}
+
+.sloganMain {
+  font-family: var(--font-display), var(--font-display-arm), Georgia, serif;
+  font-size: clamp(2.3rem, 5vw, 3.85rem);
+  font-weight: 600;
+  line-height: 1.1;
+  color: #2b211f;
+  letter-spacing: -0.01em;
+}
+
+.sloganSub {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #6b5853;
+  max-width: 440px;
+}
+
+.ctaRow {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.primaryCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.85rem 1.9rem;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #e87a6a 0%, #d4655c 100%);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  box-shadow: 0 10px 26px rgba(212, 101, 92, 0.28);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.primaryCta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(212, 101, 92, 0.38);
+}
+
+.controlsBar {
+  position: absolute;
+  bottom: 1.4rem;
+  right: 1.5rem;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.hintPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 9999px;
+  background: rgba(255, 253, 250, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(212, 175, 140, 0.4);
+  color: #5c4944;
+  font-size: 0.8rem;
+  font-weight: 500;
+  box-shadow: 0 4px 16px rgba(80, 48, 38, 0.07);
+  pointer-events: none;
+}
+
+.controlBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 9999px;
+  background: rgba(255, 253, 250, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(212, 175, 140, 0.48);
+  color: #3a2d2a;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(80, 48, 38, 0.08);
+  transition: all 0.2s ease;
+}
+
+.controlBtn:hover {
+  background: #e87a6a;
+  color: #ffffff;
+  border-color: #e87a6a;
+  transform: translateY(-2px);
+}
+
+.itemToast {
+  position: absolute;
+  bottom: 1.4rem;
+  left: 1.5rem;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 1.15rem;
+  border-radius: 9999px;
+  background: rgba(43, 33, 31, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #fffaf7;
+  font-size: 0.85rem;
+  box-shadow: 0 12px 28px rgba(43, 33, 31, 0.22);
+}
+
+.toastLink {
+  color: #f8b3a6;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  transition: color 0.2s ease;
+}
+
+.toastLink:hover {
+  color: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .heroCard {
+    padding: 1.85rem 1.5rem;
+    border-radius: 22px;
+  }
+
+  .centerOverlay {
+    padding: 6rem 1rem 10rem;
+  }
+
+  .controlsBar {
+    right: 1rem;
+    bottom: 1rem;
+  }
+
+  .hintPill {
+    display: none;
+  }
+
+  .itemToast {
+    left: 1rem;
+    bottom: 4.1rem;
+    max-width: calc(100vw - 2rem);
+  }
+}

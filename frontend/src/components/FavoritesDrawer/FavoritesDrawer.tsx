@@ -66,69 +66,75 @@ const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ isOpen, onClose }) =>
 
   return (
     <>
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          <motion.div
-            className={styles.overlay}
-            onClick={onClose}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          />
-          <motion.div
-            className={styles.drawer}
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-          >
-            <div className={styles.header}>
-              <h2>{getTranslation('title')}</h2>
-              <button onClick={onClose} className={styles.closeBtn}>
-                <X size={24} />
-              </button>
-            </div>
-            <div className={styles.content}>
-              {favoriteProducts.length > 0 ? (
-                <ul>
-                  {favoriteProducts.map(product => (
-                    <li 
-                      key={product.id} 
-                      className={styles.favoriteItem}
-                      onClick={() => {
-                        setSelectedProduct(product);
-                        setIsModalOpen(true);
-                      }}
-                    >
-                      <div className={styles.itemImagePlaceholder}>
-                        {product.images[0]}
-                      </div>
-                      <div className={styles.itemDetails}>
-                        <span className={styles.itemName}>
-                          {product.name[lang as keyof typeof product.name] || product.name.en}
-                        </span>
-                        <span className={styles.itemLikes}>
-                          <Heart size={14} fill="#FA8072" color="#FA8072" /> 
-                          {product.likesCount + 1}
-                        </span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className={styles.emptyMessage}>{getTranslation('empty')}</p>
-              )}
-            </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
-    <ProductDetailsModal
-      isOpen={isModalOpen}
-      onClose={() => setIsModalOpen(false)}
-      product={selectedProduct}
-    />
+      <AnimatePresence>
+        {isOpen && (
+          <>
+            <motion.div
+              className={styles.overlay}
+              onClick={onClose}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            />
+            <motion.div
+              className={styles.drawer}
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+            >
+              <div className={styles.header}>
+                <h2>{getTranslation('title')}</h2>
+                <button onClick={onClose} className={styles.closeBtn}>
+                  <X size={24} />
+                </button>
+              </div>
+              <div className={styles.content}>
+                {favoriteProducts.length > 0 ? (
+                  <ul>
+                    {favoriteProducts.map(product => (
+                      <li
+                        key={product.id}
+                        className={styles.favoriteItem}
+                        onClick={() => {
+                          setSelectedProduct(product);
+                          setIsModalOpen(true);
+                        }}
+                      >
+                        <div className={styles.itemImagePlaceholder}>
+                          {((product as any).image && typeof (product as any).image === 'string' && ((product as any).image.startsWith('http') || (product as any).image.startsWith('/') || (product as any).image.startsWith('data:'))) ? (
+                            <img src={(product as any).image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px' }} />
+                          ) : (
+                            <span style={{ fontSize: '2rem', position: 'relative', zIndex: 10 }}>
+                              {((product as any).image) ? (product as any).image : (product.images?.[0] || '🖼️')}
+                            </span>
+                          )}
+                        </div>
+                        <div className={styles.itemDetails}>
+                          <span className={styles.itemName}>
+                            {product.name[lang as keyof typeof product.name] || product.name.en}
+                          </span>
+                          <span className={styles.itemLikes}>
+                            <Heart size={14} fill="#FA8072" color="#FA8072" />
+                            {product.likesCount + 1}
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className={styles.emptyMessage}>{getTranslation('empty')}</p>
+                )}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+      <ProductDetailsModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        product={selectedProduct}
+      />
     </>
   );
 };

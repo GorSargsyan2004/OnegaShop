@@ -14,6 +14,9 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [repeatPassword, setRepeatPassword] = useState('');
+  const [showOtpStep, setShowOtpStep] = useState(false);
+  const [otp, setOtp] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { login } = useAuth();
@@ -30,8 +33,14 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         emailPlaceholder: 'Enter your email',
         password: 'Password',
         passwordPlaceholder: 'Enter your password',
+        repeatPassword: 'Repeat Password',
+        repeatPasswordPlaceholder: 'Repeat your password',
+        passwordsDoNotMatch: 'Passwords do not match',
         loginBtn: 'Log In',
-        registerBtn: 'Register'
+        registerBtn: 'Register',
+        otpLabel: 'OTP Code',
+        otpPlaceholder: 'Enter 6-digit code',
+        verifyBtn: 'Verify OTP'
       },
       'ru': {
         loginTab: 'Вход',
@@ -42,8 +51,14 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         emailPlaceholder: 'Введите ваш email',
         password: 'Пароль',
         passwordPlaceholder: 'Введите ваш пароль',
+        repeatPassword: 'Повторите пароль',
+        repeatPasswordPlaceholder: 'Повторите ваш пароль',
+        passwordsDoNotMatch: 'Пароли не совпадают',
         loginBtn: 'Войти',
-        registerBtn: 'Зарегистрироваться'
+        registerBtn: 'Зарегистрироваться',
+        otpLabel: 'OTP Код',
+        otpPlaceholder: 'Введите 6-значный код',
+        verifyBtn: 'Подтвердить'
       },
       'arm': {
         loginTab: 'Մուտք',
@@ -54,8 +69,14 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         emailPlaceholder: 'Մուտքագրեք ձեր էլ․ փոստը',
         password: 'Գաղտնաբառ',
         passwordPlaceholder: 'Մուտքագրեք ձեր գաղտնաբառը',
+        repeatPassword: 'Կրկնել գաղտնաբառը',
+        repeatPasswordPlaceholder: 'Կրկնեք ձեր գաղտնաբառը',
+        passwordsDoNotMatch: 'Գաղտնաբառերը չեն համընկնում',
         loginBtn: 'Մուտք գործել',
-        registerBtn: 'Գրանցվել'
+        registerBtn: 'Գրանցվել',
+        otpLabel: 'OTP կոդ',
+        otpPlaceholder: 'Մուտքագրեք 6-նիշանոց կոդ',
+        verifyBtn: 'Հաստատել'
       }
     };
     return translations[lang]?.[key] || translations['en'][key];
@@ -84,9 +105,40 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         } else {
           setError(data.message || 'Login failed');
         }
+      } else if (!showOtpStep) {
+        if (password !== repeatPassword) {
+          setError(getTranslation('passwordsDoNotMatch'));
+          setIsLoading(false);
+          return;
+        }
+
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/auth/register-request`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password, repeatPassword })
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          setShowOtpStep(true);
+        } else {
+          setError(data.message || (data.message && Array.isArray(data.message) ? data.message[0] : 'Registration failed'));
+        }
       } else {
-        // Register flow placeholder
-        setError('Please use the OTP registration flow coming soon.');
+        // OTP Step
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/auth/verify-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, code: otp })
+        });
+
+        const data = await res.json();
+        if (res.ok && data.accessToken) {
+          login(data.accessToken);
+          onClose();
+        } else {
+          setError(data.message || 'OTP verification failed');
+        }
       }
     } catch (err) {
       setError('An error occurred. Please try again.');
@@ -109,7 +161,11 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
           </span>
           <span 
             className={`${styles.tab} ${!isLogin ? styles.activeTab : ''}`}
-            onClick={() => setIsLogin(false)}
+            onClick={() => {
+              setIsLogin(false);
+              setShowOtpStep(false);
+              setError(null);
+            }}
           >
             {getTranslation('registerTab')}
           </span>
@@ -120,29 +176,61 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         {error && <div className={styles.error}>{error}</div>}
 
         <form className={styles.form} onSubmit={handleSubmit}>
-          <div className={styles.inputGroup}>
-            <label>{getTranslation('email')}</label>
-            <input 
-              type="email" 
-              placeholder={getTranslation('emailPlaceholder')} 
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required 
-            />
-          </div>
-          <div className={styles.inputGroup}>
-            <label>{getTranslation('password')}</label>
-            <input 
-              type="password" 
-              placeholder={getTranslation('passwordPlaceholder')} 
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required 
-            />
-          </div>
+          {!showOtpStep && (
+            <>
+              <div className={styles.inputGroup}>
+                <label>{getTranslation('email')}</label>
+                <input 
+                  type="email" 
+                  placeholder={getTranslation('emailPlaceholder')} 
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required 
+                />
+              </div>
+              <div className={styles.inputGroup}>
+                <label>{getTranslation('password')}</label>
+                <input 
+                  type="password" 
+                  placeholder={getTranslation('passwordPlaceholder')} 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required 
+                />
+              </div>
+
+              {!isLogin && (
+                <div className={styles.inputGroup}>
+                  <label>{getTranslation('repeatPassword')}</label>
+                  <input 
+                    type="password" 
+                    placeholder={getTranslation('repeatPasswordPlaceholder')} 
+                    value={repeatPassword}
+                    onChange={(e) => setRepeatPassword(e.target.value)}
+                    required 
+                  />
+                </div>
+              )}
+            </>
+          )}
+
+          {showOtpStep && (
+            <div className={styles.inputGroup}>
+              <label>{getTranslation('otpLabel')}</label>
+              <input 
+                type="text" 
+                placeholder={getTranslation('otpPlaceholder')} 
+                value={otp}
+                onChange={(e) => setOtp(e.target.value)}
+                required 
+              />
+            </div>
+          )}
 
           <button type="submit" className={styles.submitBtn} disabled={isLoading}>
-            {isLoading ? '...' : (isLogin ? getTranslation('loginBtn') : getTranslation('registerBtn'))}
+            {isLoading ? '...' : (
+              showOtpStep ? getTranslation('verifyBtn') : (isLogin ? getTranslation('loginBtn') : getTranslation('registerBtn'))
+            )}
           </button>
         </form>
       </div>

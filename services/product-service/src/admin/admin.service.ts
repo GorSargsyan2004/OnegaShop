@@ -1,50 +1,118 @@
 import { Injectable, BadRequestException, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
-import * as xlsx from 'xlsx';
+import * as ExcelJS from 'exceljs';
+import * as fs from 'fs';
+import * as path from 'path';
+import * as crypto from 'crypto';
+import { Readable } from 'stream';
+import {
+  CreateProductDto,
+  UpdateProductDto,
+  CreateCollectionDto,
+  UpdateCollectionDto,
+  CreateBlogDto,
+  UpdateBlogDto,
+} from './dto/admin.dto';
+
+const ALLOWED_IMAGE_MIMES: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+};
+
+function detectImageType(buffer: Buffer): { mime: string; ext: string } | null {
+  if (buffer.length < 12) return null;
+  // JPEG: FF D8 FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return { mime: 'image/jpeg', ext: '.jpg' };
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return { mime: 'image/png', ext: '.png' };
+  }
+  // GIF: GIF87a / GIF89a
+  if (
+    buffer[0] === 0x47 &&
+    buffer[1] === 0x49 &&
+    buffer[2] === 0x46 &&
+    buffer[3] === 0x38 &&
+    (buffer[4] === 0x37 || buffer[4] === 0x39) &&
+    buffer[5] === 0x61
+  ) {
+    return { mime: 'image/gif', ext: '.gif' };
+  }
+  // WebP: RIFF....WEBP
+  if (
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return { mime: 'image/webp', ext: '.webp' };
+  }
+  return null;
+}
 
 @Injectable()
 export class AdminService {
   constructor(private prisma: PrismaService) {}
 
-  async createProduct(data: any) {
-    let productId = data.id ? parseInt(data.id, 10) : undefined;
-    
-    if (!productId || isNaN(productId)) {
-        let uniqueId: number = 0;
-        let exists = true;
-        while (exists) {
-            uniqueId = Math.floor(10000 + Math.random() * 90000);
-            const check = await this.prisma.product.findUnique({ where: { id: uniqueId } });
-            if (!check) exists = false;
+  async createProduct(data: CreateProductDto) {
+    const productPayload = {
+      name: data.name,
+      description: data.description ?? null,
+      price: Math.round(data.price),
+      discountPrice: data.discountPrice ?? null,
+      quantity: data.quantity,
+      isAvailable: data.isAvailable ?? true,
+      category: data.category,
+      subcategory1: data.subcategory1,
+      subcategory2: data.subcategory2 || null,
+      brand: data.brand || null,
+      isNew: data.isNew ?? false,
+      image: data.image || null,
+    };
+
+    if (data.id !== undefined) {
+      try {
+        return await this.prisma.product.create({
+          data: { id: data.id, ...productPayload },
+        });
+      } catch (err: any) {
+        if (err?.code === 'P2002') {
+          throw new ConflictException(`Product ID ${data.id} already exists.`);
         }
-        productId = uniqueId;
-    } else {
-        const existing = await this.prisma.product.findUnique({ where: { id: productId } });
-        if (existing) {
-             throw new ConflictException(`Product ID ${productId} already exists.`);
-        }
+        throw err;
+      }
     }
 
-    return this.prisma.product.create({
-      data: {
-        id: productId,
-        name: data.name,
-        description: data.description,
-        price: data.price,
-        discountPrice: data.discountPrice,
-        quantity: data.quantity,
-        isAvailable: data.isAvailable ?? true,
-        category: data.category,
-        subcategory1: data.subcategory1,
-        subcategory2: data.subcategory2 || null,
-        brand: data.brand || null,
-        isNew: data.isNew || false,
-        image: data.image || null,
-      },
-    });
+    // Generate a 5-digit random ID with bounded retries on P2002 collision
+    for (let attempt = 0; attempt < 25; attempt++) {
+      const candidateId = crypto.randomInt(10000, 100000);
+      try {
+        return await this.prisma.product.create({
+          data: { id: candidateId, ...productPayload },
+        });
+      } catch (err: any) {
+        if (err?.code === 'P2002') {
+          continue;
+        }
+        throw err;
+      }
+    }
+
+    throw new ConflictException('Could not generate a unique product ID. Please specify one manually.');
   }
 
-  async updateProduct(id: number, data: any) {
+  async updateProduct(id: number, data: UpdateProductDto) {
     const product = await this.prisma.product.findUnique({ where: { id } });
     if (!product) {
       throw new NotFoundException(`Product ${id} not found`);
@@ -53,110 +121,166 @@ export class AdminService {
     return this.prisma.product.update({
       where: { id },
       data: {
-        name: data.name,
-        description: data.description,
-        price: data.price,
-        discountPrice: data.discountPrice,
-        quantity: data.quantity,
-        isAvailable: data.isAvailable ?? true,
-        category: data.category,
-        subcategory1: data.subcategory1,
-        subcategory2: data.subcategory2 || null,
-        brand: data.brand || null,
-        isNew: data.isNew || false,
-        image: data.image || null,
+        ...(data.name !== undefined ? { name: data.name } : {}),
+        ...(data.description !== undefined ? { description: data.description } : {}),
+        ...(data.price !== undefined ? { price: Math.round(data.price) } : {}),
+        ...(data.discountPrice !== undefined ? { discountPrice: data.discountPrice } : {}),
+        ...(data.quantity !== undefined ? { quantity: data.quantity } : {}),
+        ...(data.isAvailable !== undefined ? { isAvailable: data.isAvailable } : {}),
+        ...(data.category !== undefined ? { category: data.category } : {}),
+        ...(data.subcategory1 !== undefined ? { subcategory1: data.subcategory1 } : {}),
+        ...(data.subcategory2 !== undefined ? { subcategory2: data.subcategory2 || null } : {}),
+        ...(data.brand !== undefined ? { brand: data.brand || null } : {}),
+        ...(data.isNew !== undefined ? { isNew: data.isNew } : {}),
+        ...(data.image !== undefined ? { image: data.image || null } : {}),
       },
     });
   }
 
-  async importProducts(fileBuffer: Buffer) {
-    try {
-      const workbook = xlsx.read(fileBuffer, { type: 'buffer' });
-      const sheetName = workbook.SheetNames[0];
-      const sheet = workbook.Sheets[sheetName];
-      const rows: any[] = xlsx.utils.sheet_to_json(sheet);
+  async importProducts(file: Express.Multer.File) {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    if (ext !== '.xlsx' && ext !== '.csv') {
+      throw new BadRequestException('Only .xlsx and .csv files are supported');
+    }
 
-      if (rows.length === 0) {
+    try {
+      const workbook = new ExcelJS.Workbook();
+      if (ext === '.csv') {
+        await workbook.csv.read(Readable.from(file.buffer));
+      } else {
+        await workbook.xlsx.load(file.buffer as any);
+      }
+
+      const worksheet = workbook.worksheets[0];
+      if (!worksheet || worksheet.rowCount < 2) {
         throw new BadRequestException('File is empty');
       }
 
-      const productsToCreate = [];
-      const usedIds = new Set<number>();
+      const headerRow = worksheet.getRow(1);
+      const headers: string[] = [];
+      headerRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+        headers[colNumber] = String(cell.value ?? '').trim().toLowerCase();
+      });
 
-      for (const row of rows) {
-        if (!row.name || !row.category || !row.subcategory1 || row.price === undefined) {
-          throw new BadRequestException(`Missing required fields in row: ${JSON.stringify(row)}`);
+      const rows: Array<{ rowNum: number; data: Record<string, any> }> = [];
+      worksheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+        if (rowNumber === 1) return;
+        const record: Record<string, any> = {};
+        row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+          const key = headers[colNumber];
+          if (key) {
+            record[key] = cell.value;
+          }
+        });
+        if (Object.keys(record).length > 0) {
+          rows.push({ rowNum: rowNumber, data: record });
+        }
+      });
+
+      if (rows.length === 0) {
+        throw new BadRequestException('File contains no product rows');
+      }
+
+      // Pre-fetch existing IDs in a single query to avoid N+1 DB lookups
+      const existingProducts = await this.prisma.product.findMany({ select: { id: true } });
+      const usedIds = new Set<number>(existingProducts.map((p) => p.id));
+
+      const productsToCreate: any[] = [];
+
+      for (const { rowNum, data: row } of rows) {
+        if (!row.name || !row.category || !row.subcategory1 || row.price === undefined || row.price === null || row.price === '') {
+          throw new BadRequestException(`Missing required fields at row ${rowNum}`);
         }
 
-        let productId = row.id;
+        const parsedPrice = parseInt(String(row.price), 10);
+        if (isNaN(parsedPrice) || parsedPrice < 0) {
+          throw new BadRequestException(`Invalid price at row ${rowNum}`);
+        }
 
-        if (productId) {
-          productId = parseInt(productId, 10);
-          if (isNaN(productId)) {
-             throw new BadRequestException(`Invalid ID in row: ${JSON.stringify(row)}`);
+        const parsedQty =
+          row.quantity !== undefined && row.quantity !== null && row.quantity !== ''
+            ? parseInt(String(row.quantity), 10)
+            : 0;
+        if (isNaN(parsedQty) || parsedQty < 0) {
+          throw new BadRequestException(`Invalid quantity at row ${rowNum}`);
+        }
+
+        let productId: number;
+        if (row.id !== undefined && row.id !== null && row.id !== '') {
+          productId = parseInt(String(row.id), 10);
+          if (isNaN(productId) || productId <= 0) {
+            throw new BadRequestException(`Invalid ID at row ${rowNum}`);
           }
-          const existing = await this.prisma.product.findUnique({ where: { id: productId } });
-          if (existing || usedIds.has(productId)) {
-             throw new ConflictException(`Product ID ${productId} already exists.`);
+          if (usedIds.has(productId)) {
+            throw new ConflictException(`Product ID ${productId} already exists (row ${rowNum}).`);
           }
           usedIds.add(productId);
         } else {
-          let uniqueId: number;
-          let exists = true;
-          while (exists) {
-            uniqueId = Math.floor(10000 + Math.random() * 90000);
-            const check = await this.prisma.product.findUnique({ where: { id: uniqueId } });
-            if (!check && !usedIds.has(uniqueId)) {
-              exists = false;
+          let candidateId = 0;
+          let found = false;
+          for (let attempt = 0; attempt < 50; attempt++) {
+            candidateId = crypto.randomInt(10000, 100000);
+            if (!usedIds.has(candidateId)) {
+              found = true;
+              break;
             }
           }
-          productId = uniqueId;
+          if (!found) {
+            throw new ConflictException(`Unable to generate unique ID at row ${rowNum}`);
+          }
+          productId = candidateId;
           usedIds.add(productId);
         }
 
-        let nameObj = row.name;
+        let nameObj: any = row.name;
         if (typeof nameObj === 'string') {
           try {
-            nameObj = JSON.parse(nameObj);
-          } catch (e) {
+            const parsed = JSON.parse(nameObj);
+            nameObj = typeof parsed === 'object' && parsed !== null ? parsed : { en: nameObj };
+          } catch {
             nameObj = { en: nameObj };
           }
+        } else if (typeof nameObj !== 'object') {
+          nameObj = { en: String(nameObj) };
         }
 
-        let descObj = row.description;
+        let descObj: any = row.description;
         if (typeof descObj === 'string') {
           try {
-            descObj = JSON.parse(descObj);
-          } catch (e) {
+            const parsed = JSON.parse(descObj);
+            descObj = typeof parsed === 'object' && parsed !== null ? parsed : { en: descObj };
+          } catch {
             descObj = { en: descObj };
           }
+        } else if (descObj !== undefined && descObj !== null && typeof descObj !== 'object') {
+          descObj = { en: String(descObj) };
         }
 
         productsToCreate.push({
           id: productId,
           name: nameObj,
           description: descObj || null,
-          price: parseInt(row.price, 10),
-          quantity: row.quantity !== undefined ? parseInt(row.quantity, 10) : 0,
-          category: row.category,
-          subcategory1: row.subcategory1,
-          subcategory2: row.subcategory2 || null,
-          brand: row.brand || null,
-          isNew: row.new === true || row.new === 'true' || row.new === 1,
-          image: row.image || null,
+          price: parsedPrice,
+          quantity: parsedQty,
+          category: String(row.category).trim(),
+          subcategory1: String(row.subcategory1).trim(),
+          subcategory2: row.subcategory2 ? String(row.subcategory2).trim() : null,
+          brand: row.brand ? String(row.brand).trim() : null,
+          isNew: row.new === true || String(row.new).toLowerCase() === 'true' || row.new === 1,
+          image: row.image ? String(row.image).trim() : null,
         });
       }
 
       await this.prisma.$transaction(
-        productsToCreate.map(p => this.prisma.product.create({ data: p }))
+        productsToCreate.map((p) => this.prisma.product.create({ data: p })),
       );
 
       return { message: `Successfully imported ${productsToCreate.length} products.` };
-    } catch (error) {
+    } catch (error: any) {
       if (error instanceof ConflictException || error instanceof BadRequestException) {
         throw error;
       }
-      throw new BadRequestException(`Failed to parse file: ${error.message}`);
+      throw new BadRequestException('Failed to parse spreadsheet file');
     }
   }
 
@@ -171,7 +295,20 @@ export class AdminService {
 
   async applyOrder(orderId: string) {
     return this.prisma.$transaction(async (tx) => {
-      // 1. Find the order
+      // 1. Atomically transition PENDING -> APPLIED to prevent double-apply races
+      const transitioned = await tx.order.updateMany({
+        where: { id: orderId, status: 'PENDING' },
+        data: { status: 'APPLIED' },
+      });
+
+      if (transitioned.count === 0) {
+        const existing = await tx.order.findUnique({ where: { id: orderId } });
+        if (!existing) {
+          throw new NotFoundException(`Order ${orderId} not found`);
+        }
+        throw new BadRequestException(`Order ${orderId} is already ${existing.status}`);
+      }
+
       const order = await tx.order.findUnique({
         where: { id: orderId },
         include: { items: true },
@@ -181,38 +318,147 @@ export class AdminService {
         throw new NotFoundException(`Order ${orderId} not found`);
       }
 
-      if (order.status !== 'PENDING') {
-        throw new BadRequestException(`Order ${orderId} is already ${order.status}`);
-      }
-
-      // 2. Deduct stock for each item
+      // 2. Atomically verify and deduct stock for each item
       for (const item of order.items) {
-        const product = await tx.product.findUnique({ where: { id: item.productId } });
-        
-        if (!product) {
-          throw new NotFoundException(`Product ${item.productId} not found`);
+        if (item.quantity <= 0) {
+          throw new BadRequestException(`Invalid item quantity for product ${item.productId}`);
         }
 
-        if (product.quantity < item.quantity) {
-          throw new BadRequestException(`Insufficient stock for product ${product.id}`);
-        }
-
-        await tx.product.update({
-          where: { id: product.id },
+        const updated = await tx.product.updateMany({
+          where: {
+            id: item.productId,
+            quantity: { gte: item.quantity },
+          },
           data: {
-            quantity: {
-              decrement: item.quantity,
-            },
-            // Auto-disable if stock reaches 0? Let's just deduct for now
+            quantity: { decrement: item.quantity },
           },
         });
+
+        if (updated.count === 0) {
+          const product = await tx.product.findUnique({ where: { id: item.productId } });
+          if (!product) {
+            throw new NotFoundException(`Product ${item.productId} not found`);
+          }
+          throw new BadRequestException(`Insufficient stock for product ${product.id}`);
+        }
       }
 
-      // 3. Update order status
-      return tx.order.update({
-        where: { id: orderId },
-        data: { status: 'APPLIED' },
-      });
+      return order;
     });
+  }
+
+  async deleteProduct(id: number) {
+    const product = await this.prisma.product.findUnique({ where: { id } });
+    if (!product) {
+      throw new NotFoundException(`Product ${id} not found`);
+    }
+    await this.prisma.product.delete({ where: { id } });
+    return { success: true };
+  }
+
+  async uploadFile(file: Express.Multer.File) {
+    if (!ALLOWED_IMAGE_MIMES[file.mimetype]) {
+      throw new BadRequestException(
+        'Unsupported file type. Only JPEG, PNG, WebP, and GIF images are allowed.',
+      );
+    }
+
+    const detected = detectImageType(file.buffer);
+    if (!detected || detected.mime !== file.mimetype) {
+      throw new BadRequestException('File contents do not match a valid JPEG, PNG, WebP, or GIF image.');
+    }
+
+    const uploadsPath = path.join(process.cwd(), 'uploads');
+    if (!fs.existsSync(uploadsPath)) {
+      fs.mkdirSync(uploadsPath, { recursive: true });
+    }
+
+    // Use safe extension derived from validated magic bytes, never from originalname
+    const filename = `${crypto.randomBytes(16).toString('hex')}${detected.ext}`;
+    const filePath = path.join(uploadsPath, filename);
+
+    fs.writeFileSync(filePath, file.buffer);
+
+    return { url: `/uploads/${filename}` };
+  }
+
+  // Collections
+  async getCollections() {
+    return this.prisma.featuredCollection.findMany({
+      include: { products: true },
+    });
+  }
+
+  async createCollection(data: CreateCollectionDto) {
+    return this.prisma.featuredCollection.create({
+      data: {
+        title: data.title,
+        handle: data.handle,
+        products: data.productIds
+          ? {
+              connect: data.productIds.map((id: number) => ({ id })),
+            }
+          : undefined,
+      },
+      include: { products: true },
+    });
+  }
+
+  async updateCollection(id: string, data: UpdateCollectionDto) {
+    return this.prisma.featuredCollection.update({
+      where: { id },
+      data: {
+        ...(data.title !== undefined ? { title: data.title } : {}),
+        ...(data.handle !== undefined ? { handle: data.handle } : {}),
+        products: data.productIds
+          ? {
+              set: data.productIds.map((pid: number) => ({ id: pid })),
+            }
+          : undefined,
+      },
+      include: { products: true },
+    });
+  }
+
+  async deleteCollection(id: string) {
+    await this.prisma.featuredCollection.delete({ where: { id } });
+    return { success: true };
+  }
+
+  // Blogs
+  async getBlogs() {
+    return this.prisma.blogPost.findMany({
+      orderBy: { date: 'desc' },
+    });
+  }
+
+  async createBlog(data: CreateBlogDto) {
+    return this.prisma.blogPost.create({
+      data: {
+        title: data.title,
+        subtitle: data.subtitle ?? null,
+        content: data.content,
+        date: data.date ? new Date(data.date) : undefined,
+        images: data.images || [],
+      },
+    });
+  }
+
+  async updateBlog(id: string, data: UpdateBlogDto) {
+    return this.prisma.blogPost.update({
+      where: { id },
+      data: {
+        ...(data.title !== undefined ? { title: data.title } : {}),
+        ...(data.subtitle !== undefined ? { subtitle: data.subtitle } : {}),
+        ...(data.content !== undefined ? { content: data.content } : {}),
+        ...(data.date !== undefined ? { date: new Date(data.date) } : {}),
+        ...(data.images !== undefined ? { images: data.images } : {}),
+      },
+    });
+  }
+
+  async deleteBlog(id: string) {
+    await this.prisma.blogPost.delete({ where: { id } });
+    return { success: true };
   }
 }

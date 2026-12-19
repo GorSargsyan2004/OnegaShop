@@ -15,7 +15,7 @@ const Footer = () => {
         desc: 'Discover your true aesthetic glow with our carefully curated cosmetics.',
         contact: 'Contact Us',
         visit: 'Visit Our Store',
-        address: 'Armenia, Kajaran, Lernagortsner 16/33',
+        address: 'Syunik, Kajaran, Lernagortsner 16/33',
         phone: '093 099 236',
         email: 'onegacosmetics@gmail.com',
         rights: '© 2026 OnegaShop'
@@ -24,7 +24,7 @@ const Footer = () => {
         desc: 'Откройте для себя истинное эстетическое сияние с нашей тщательно подобранной косметикой.',
         contact: 'Связаться с нами',
         visit: 'Посетите наш магазин',
-        address: 'Армения, Каджаран, Лернагорцнер 16/33',
+        address: 'Сюник, Каджаран, Лернагорцнер 16/33',
         phone: '093 099 236',
         email: 'onegacosmetics@gmail.com',
         rights: '© 2026 OnegaShop'
@@ -33,7 +33,7 @@ const Footer = () => {
         desc: 'Բացահայտեք ձեր իրական գեղեցկությունը մեր խնամքով ընտրված կոսմետիկայի միջոցով:',
         contact: 'Կապ մեզ հետ',
         visit: 'Այցելեք մեր խանութ',
-        address: 'Հայաստան, Քաջարան, Լեռնագործներ 16/33',
+        address: 'Սյունիք, Քաջարան, Լեռնագործներ 16/33',
         phone: '093 099 236',
         email: 'onegacosmetics@gmail.com',
         rights: '© 2026 OnegaShop'

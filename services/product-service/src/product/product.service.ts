@@ -23,6 +23,18 @@ export class ProductService {
     });
   }
 
+  async getBlogs() {
+    return this.prisma.blogPost.findMany({
+      orderBy: { date: 'desc' }
+    });
+  }
+
+  async getCollections() {
+    return this.prisma.featuredCollection.findMany({
+      include: { products: true }
+    });
+  }
+
   async requestRestock(id: number) {
     return this.prisma.product.update({
       where: { id },

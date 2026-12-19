@@ -63,10 +63,16 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({ product, isOp
 
           <div className={styles.imageSection}>
             <div className={styles.mainImage}>
-              {product.images[activeImageIndex]}
+              {((product as any).image && typeof (product as any).image === 'string' && ((product as any).image.startsWith('http') || (product as any).image.startsWith('/') || (product as any).image.startsWith('data:'))) ? (
+                <img src={(product as any).image} alt={product.name?.en || 'Product'} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '8px' }} />
+              ) : (
+                <span style={{ fontSize: '6rem', position: 'relative', zIndex: 10 }}>
+                  {((product as any).image) ? (product as any).image : (product.images?.[activeImageIndex] || '🖼️')}
+                </span>
+              )}
             </div>
 
-            {product.images.length > 1 && (
+            {product.images && Array.isArray(product.images) && product.images.length > 1 && (
               <div className={styles.carousel}>
                 {product.images.map((img, index) => (
                   <div

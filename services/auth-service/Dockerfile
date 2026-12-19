@@ -18,9 +18,10 @@ COPY libs/shared ./libs/shared
 
 # Install only what's needed for auth-service and shared
 RUN npm install -w services/auth-service -w libs/shared --include-workspace-root
+RUN npm run build -w libs/shared
 
-# Copy schema and service source
-COPY backend/prisma ./backend/prisma
+# Copy centralized Prisma schema and service source
+COPY prisma ./prisma
 COPY services/auth-service ./services/auth-service
 
 WORKDIR /app/services/auth-service

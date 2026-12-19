@@ -1,27 +1,20 @@
-import { Controller, Post, Get, Body, Req, UnauthorizedException } from '@nestjs/common';
+import { Controller, Post, Get, Body, Req, UseGuards } from '@nestjs/common';
+import { DownstreamAuthGuard } from '@onegashop/shared';
 import { OrderService } from './order.service';
+import { CreateOrderDto } from './dto/order.dto';
 
 @Controller('orders')
+@UseGuards(DownstreamAuthGuard)
 export class OrderController {
   constructor(private readonly orderService: OrderService) {}
 
   @Post()
-  async createOrder(@Req() req: any, @Body() body: any) {
-    const userId = req.headers['x-user-id'];
-    if (!userId) {
-      throw new UnauthorizedException('User ID is required');
-    }
-
-    return this.orderService.createOrder(userId, body);
+  async createOrder(@Req() req: any, @Body() body: CreateOrderDto) {
+    return this.orderService.createOrder(req.user.id, body);
   }
 
   @Get('me')
   async getMyOrders(@Req() req: any) {
-    const userId = req.headers['x-user-id'];
-    if (!userId) {
-      throw new UnauthorizedException('User ID is required');
-    }
-
-    return this.orderService.getUserOrders(userId);
+    return this.orderService.getUserOrders(req.user.id);
   }
 }

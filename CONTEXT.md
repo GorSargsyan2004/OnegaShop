@@ -13,7 +13,7 @@
   - `Price`: Integer (NOT NULL, AMD).
   - `Image`: URL/Path (String, optional) or Emoji (String).
 - Admin Import Engine:
-  - Create `POST /api/admin/import` for .xlsx/.csv files.
+  - Create `POST /api/admin/import-products` for .xlsx/.csv files.
   - Parse, validate (ID uniqueness check, field requirements), and bulk-upsert data to the DB.
   - Handle ID generation if missing (5-digit unique).
 

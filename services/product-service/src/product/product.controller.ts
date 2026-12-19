@@ -1,16 +1,10 @@
-import { Controller, Get, Param, Query, Post } from '@nestjs/common';
+import { Controller, Get, Param, Query, Post, ParseIntPipe, UseGuards } from '@nestjs/common';
+import { DownstreamAuthGuard } from '@onegashop/shared';
 import { ProductService } from './product.service';
-import { EventPattern, Payload } from '@nestjs/microservices';
 
 @Controller('products')
 export class ProductController {
   constructor(private readonly productService: ProductService) {}
-
-  @EventPattern('OrderCreated')
-  handleOrderCreated(@Payload() data: any) {
-    console.log(`[Product Service] Received OrderCreated event for orderId: ${data.orderId}, productId: ${data.productId}`);
-    // Here we would process stock updates and emit StockUpdated event back
-  }
 
   @Get()
   async getProducts(@Query('categoryId') categoryId?: string) {
@@ -20,13 +14,24 @@ export class ProductController {
     return this.productService.getAllProducts();
   }
 
+  @Get('blogs')
+  async getBlogs() {
+    return this.productService.getBlogs();
+  }
+
+  @Get('collections')
+  async getCollections() {
+    return this.productService.getCollections();
+  }
+
   @Get(':id')
-  async getProductById(@Param('id') id: string) {
-    return this.productService.getProductById(parseInt(id, 10));
+  async getProductById(@Param('id', ParseIntPipe) id: number) {
+    return this.productService.getProductById(id);
   }
 
   @Post(':id/request')
-  async requestRestock(@Param('id') id: string) {
-    return this.productService.requestRestock(parseInt(id, 10));
+  @UseGuards(DownstreamAuthGuard)
+  async requestRestock(@Param('id', ParseIntPipe) id: number) {
+    return this.productService.requestRestock(id);
   }
 }

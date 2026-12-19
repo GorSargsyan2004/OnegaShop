@@ -11,9 +11,9 @@
   align-items: center;
   padding: 0.4rem 1.4rem;
   /* Tweak this line to change the padding */
-  background: rgba(255, 255, 255, 0.4);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255, 253, 250, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--glass-border);
   border-radius: 9999px;
   z-index: 1000;
@@ -22,8 +22,8 @@
 }
 
 .header:hover {
-  background: rgba(255, 255, 255, 0.5);
-  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+  background: rgba(255, 253, 250, 0.88);
+  box-shadow: 0 12px 32px rgba(86, 52, 42, 0.1);
 }
 
 .leftSection {

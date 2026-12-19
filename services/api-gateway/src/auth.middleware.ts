@@ -1,4 +1,4 @@
-import { Injectable, NestMiddleware, UnauthorizedException } from '@nestjs/common';
+import { Injectable, NestMiddleware, UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { JwtService } from '@nestjs/jwt';
 
@@ -7,6 +7,10 @@ export class AuthMiddleware implements NestMiddleware {
   constructor(private readonly jwtService: JwtService) {}
 
   use(req: Request, res: Response, next: NextFunction) {
+    if (req.method === 'OPTIONS') {
+      return next();
+    }
+
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new UnauthorizedException('Missing or invalid authorization header');
@@ -15,24 +19,29 @@ export class AuthMiddleware implements NestMiddleware {
     const token = authHeader.split(' ')[1];
     try {
       const payload = this.jwtService.verify(token);
-      // Inject X-User-Id and X-User-Role for downstream services
-      req.headers['x-user-id'] = payload.sub || payload.id;
-      req.headers['x-user-role'] = payload.role;
-
-      // Restrict /api/admin/* routes to ADMIN role
-      const isUrlAdmin = req.originalUrl && req.originalUrl.startsWith('/api/admin');
-      const isPathAdmin = req.path && req.path.startsWith('/api/admin');
-      
-      if ((isUrlAdmin || isPathAdmin) && payload.role !== 'ADMIN') {
-        throw new UnauthorizedException('Admin access required');
+      const userId = payload.sub || payload.id;
+      if (!userId) {
+        throw new UnauthorizedException('Invalid token payload');
       }
 
-      // You can strip the authorization header if you don't want downstream to see it,
-      // but usually it's fine. We'll strip it to enforce downstream checking the x-user-id.
+      // Inject verified X-User-Id and X-User-Role for downstream services
+      req.headers['x-user-id'] = String(userId);
+      req.headers['x-user-role'] = String(payload.role || 'USER');
+
+      // Normalize URL to prevent case/slash bypasses on /api/admin
+      const rawUrl = (req.originalUrl || req.path || '').split('?')[0];
+      const normalizedUrl = rawUrl.replace(/\/+/g, '/').toLowerCase();
+      const isAdminRoute = normalizedUrl === '/api/admin' || normalizedUrl.startsWith('/api/admin/');
+
+      if (isAdminRoute && payload.role !== 'ADMIN') {
+        throw new ForbiddenException('Admin access required');
+      }
+
+      // Strip the authorization header so downstream services only trust verified gateway headers
       delete req.headers.authorization;
       next();
     } catch (error) {
-      if (error instanceof UnauthorizedException) {
+      if (error instanceof UnauthorizedException || error instanceof ForbiddenException) {
         throw error;
       }
       throw new UnauthorizedException('Invalid or expired token');

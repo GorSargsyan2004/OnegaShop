@@ -6,14 +6,19 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   private client: Redis;
 
   onModuleInit() {
-    this.client = new Redis({
-      host: process.env.REDIS_HOST || 'redis',
-      port: 6379,
-    });
+    if (process.env.REDIS_URL) {
+      this.client = new Redis(process.env.REDIS_URL);
+    } else {
+      this.client = new Redis({
+        host: process.env.REDIS_HOST || 'redis',
+        port: parseInt(process.env.REDIS_PORT || '6379', 10),
+        password: process.env.REDIS_PASSWORD || undefined,
+      });
+    }
   }
 
   onModuleDestroy() {
-    this.client.disconnect();
+    this.client?.disconnect();
   }
 
   async set(key: string, value: string, ttlSeconds: number): Promise<void> {
@@ -26,5 +31,13 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
 
   async del(key: string): Promise<void> {
     await this.client.del(key);
+  }
+
+  async incrementWithTtl(key: string, ttlSeconds: number): Promise<number> {
+    const count = await this.client.incr(key);
+    if (count === 1) {
+      await this.client.expire(key, ttlSeconds);
+    }
+    return count;
   }
 }

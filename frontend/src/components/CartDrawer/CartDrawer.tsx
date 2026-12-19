@@ -32,7 +32,7 @@ const CartDrawer = () => {
   const fetchMyOrders = async () => {
     setIsLoadingOrders(true);
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/orders/me`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/orders/me`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -127,7 +127,7 @@ const CartDrawer = () => {
         quantity: item.quantity
       }));
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/orders`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/orders`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -135,8 +135,7 @@ const CartDrawer = () => {
         },
         body: JSON.stringify({
           items,
-          phone,
-          total: totalPrice
+          phone
         })
       });
 
@@ -238,7 +237,13 @@ const CartDrawer = () => {
                         return (
                           <div key={item.product.id} className={styles.cartItem}>
                             <div className={styles.itemImagePlaceholder}>
-                              {item.product.images[0]}
+                              {((item.product as any).image && typeof (item.product as any).image === 'string' && ((item.product as any).image.startsWith('http') || (item.product as any).image.startsWith('/') || (item.product as any).image.startsWith('data:'))) ? (
+                                <img src={(item.product as any).image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px' }} />
+                              ) : (
+                                <span style={{ fontSize: '24px' }}>
+                                  {((item.product as any).image) ? (item.product as any).image : (item.product.images?.[0] || '🖼️')}
+                                </span>
+                              )}
                             </div>
                             <div className={styles.itemDetails}>
                               <h4 className={styles.itemName}>

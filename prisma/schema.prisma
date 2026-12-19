@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id        String     @id @default(uuid())
+  email     String     @unique
+  password  String
+  role          Role       @default(USER)
+  createdAt     DateTime   @default(now())
+  isVerified    Boolean    @default(false)
+  orders        Order[]
+  cartItems     CartItem[]
+  likedProducts Product[]  @relation("UserLikedProducts")
+}
+
+model Product {
+  id            Int         @id
+  name          Json          // Multi-lang: { "en": "...", "ru": "...", "arm": "..." }
+  description   Json?         // Multi-lang
+  price         Int
+  discountPrice Decimal?
+  quantity      Int
+  category      String
+  subcategory1  String
+  subcategory2  String?
+  brand         String?
+  isNew         Boolean       @default(false)
+  image         String?
+  isAvailable   Boolean       @default(true)
+  requestsCount Int           @default(0)
+  orderItems    OrderItem[]
+  cartItems     CartItem[]
+  likedBy       User[]      @relation("UserLikedProducts")
+  collections   FeaturedCollection[] @relation("CollectionProducts")
+
+  @@index([category])
+  @@index([subcategory1])
+}
+
+model Order {
+  id        String      @id @default(uuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id])
+  items     OrderItem[]
+  total     Decimal
+  phone     String
+  status    String      @default("PENDING") // PENDING, COMPLETED, CANCELED
+  createdAt DateTime    @default(now())
+}
+
+model OrderItem {
+  id        String   @id @default(uuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id])
+  productId Int
+  product   Product  @relation(fields: [productId], references: [id])
+  quantity  Int
+  price     Decimal  // Historical price at time of order
+}
+
+model CartItem {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  productId Int
+  product   Product  @relation(fields: [productId], references: [id])
+  quantity  Int
+}
+
+model FeaturedCollection {
+  id       String    @id @default(uuid())
+  title    Json      
+  handle   String    @unique
+  products Product[] @relation("CollectionProducts")
+}
+
+model BlogPost {
+  id        String   @id @default(uuid())
+  title     Json     
+  subtitle  Json?    
+  content   Json     
+  date      DateTime @default(now()) 
+  images    String[] 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

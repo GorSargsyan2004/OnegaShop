@@ -4,18 +4,29 @@ services:
     container_name: onegashop-db
     environment:
       POSTGRES_USER: ${DATABASE_USER:-postgres}
-      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-password}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?DATABASE_PASSWORD must be set in .env}
       POSTGRES_DB: ${DATABASE_NAME:-onegashop}
     ports:
-      - "5432:5432"
+      # Bound to localhost only for local development/migrations
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-postgres} -d ${DATABASE_NAME:-onegashop}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   redis:
     image: redis:7-alpine
     container_name: onegashop-redis
-    ports:
-      - "6379:6379"
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}"]
+    # Internal Docker network only — not exposed to host
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   api-gateway:
     build:
@@ -25,6 +36,7 @@ services:
     working_dir: /app/services/api-gateway
     ports:
       - "3000:3000"
+    env_file: .env
     depends_on:
       - auth-service
       - product-service
@@ -38,14 +50,19 @@ services:
       dockerfile: services/auth-service/Dockerfile
     container_name: onegashop-auth-service
     working_dir: /app/services/auth-service
-    ports:
-      - "3001:3001"
+    # Internal Docker network only — traffic must go through api-gateway
+    env_file: .env
     environment:
-      DATABASE_URL: "postgresql://${DATABASE_USER:-postgres}:${DATABASE_PASSWORD:-password}@postgres:5432/${DATABASE_NAME:-onegashop}?schema=public"
-      REDIS_URL: "redis://redis:6379"
+      DATABASE_URL: "postgresql://${DATABASE_USER:-postgres}:${DATABASE_PASSWORD}@postgres:5432/${DATABASE_NAME:-onegashop}?schema=public"
+      REDIS_HOST: "redis"
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: "${REDIS_PASSWORD}"
+      REDIS_URL: "redis://:${REDIS_PASSWORD}@redis:6379"
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     volumes:
       - .:/app
       - /app/node_modules
@@ -56,17 +73,23 @@ services:
       dockerfile: services/product-service/Dockerfile
     container_name: onegashop-product-service
     working_dir: /app/services/product-service
-    ports:
-      - "3002:3002"
+    # Internal Docker network only — traffic must go through api-gateway
+    env_file: .env
     environment:
-      DATABASE_URL: "postgresql://${DATABASE_USER:-postgres}:${DATABASE_PASSWORD:-password}@postgres:5432/${DATABASE_NAME:-onegashop}?schema=public"
-      REDIS_URL: "redis://redis:6379"
+      DATABASE_URL: "postgresql://${DATABASE_USER:-postgres}:${DATABASE_PASSWORD}@postgres:5432/${DATABASE_NAME:-onegashop}?schema=public"
+      REDIS_HOST: "redis"
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: "${REDIS_PASSWORD}"
+      REDIS_URL: "redis://:${REDIS_PASSWORD}@redis:6379"
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     volumes:
       - .:/app
       - /app/node_modules
+      - uploads_data:/app/services/product-service/uploads
 
   frontend:
     build:
@@ -81,8 +104,9 @@ services:
       - api-gateway
     volumes:
       - ./frontend:/app
-      - /app/node_modules # Don't sync node_modules to avoid host overrides
-      - /app/.next # Don't sync .next build folder
+      - /app/node_modules
+      - /app/.next
 
 volumes:
   postgres_data:
+  uploads_data:

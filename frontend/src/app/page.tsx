@@ -3,157 +3,190 @@
 import styles from "./page.module.css";
 import ProductCard from "@/components/ProductCard/ProductCard";
 import BlogCard from "@/components/BlogCard/BlogCard";
+import CosmeticsPhysicsHero from "@/components/CosmeticsPhysicsHero/CosmeticsPhysicsHero";
 import { useLanguage } from "@/context/LanguageContext";
-import { MOCK_PRODUCTS, Product } from "@/data/mockProducts";
+import { Product } from "@/data/mockProducts";
 import ProductDetailsModal from "@/components/ProductDetailsModal/ProductDetailsModal";
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import BlogDetailsModal from "@/components/BlogDetailsModal/BlogDetailsModal";
+import { useState, useEffect, useRef } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export default function Home() {
   const { lang } = useLanguage();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedBlog, setSelectedBlog] = useState<any | null>(null);
+  const [isBlogModalOpen, setIsBlogModalOpen] = useState(false);
 
-  const getSlogan = () => {
-    switch (lang) {
-      case 'arm':
-        return 'Գեղեցիկը մեր աչքերով';
-      case 'ru':
-        return 'Красота нашими глазами';
-      case 'en':
-      default:
-        return 'Beauty through our eyes';
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const scrollLeft = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollBy({ left: -340, behavior: 'smooth' });
+    }
+  };
+
+  const scrollRight = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollBy({ left: 340, behavior: 'smooth' });
     }
   };
 
   const getTranslation = (key: string) => {
     const translations: Record<string, Record<string, string>> = {
-      'en': {
+      en: {
         featured: 'Featured Collections',
-        blog: 'From the Blog'
+        blog: 'From the Blog',
       },
-      'ru': {
+      ru: {
         featured: 'Популярные коллекции',
-        blog: 'Из нашего блога'
+        blog: 'Из нашего блога',
       },
-      'arm': {
+      arm: {
         featured: 'Առաջարկվող հավաքածուներ',
-        blog: 'Մեր բլոգից'
-      }
+        blog: 'Մեր բլոգից',
+      },
     };
-    return translations[lang]?.[key] || translations['en'][key];
+    return translations[lang]?.[key] || translations.en[key];
   };
 
   const [products, setProducts] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [blogs, setBlogs] = useState<any[]>([]);
+  const [collections, setCollections] = useState<any[]>([]);
 
   useEffect(() => {
-    const fetchProducts = async () => {
+    const fetchData = async () => {
       try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/products`);
-        if (res.ok) {
-          const data = await res.json();
-          setProducts(data.length > 0 ? data : MOCK_PRODUCTS);
-        } else {
-          setProducts(MOCK_PRODUCTS);
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+        const [prodRes, blogRes, colRes] = await Promise.all([
+          fetch(`${apiUrl}/api/products`),
+          fetch(`${apiUrl}/api/products/blogs`),
+          fetch(`${apiUrl}/api/products/collections`),
+        ]);
+
+        if (prodRes.ok) {
+          const data = await prodRes.json();
+          setProducts(data);
+        }
+
+        if (blogRes.ok) {
+          const bData = await blogRes.json();
+          setBlogs(bData);
+        }
+
+        if (colRes.ok) {
+          const cData = await colRes.json();
+          setCollections(cData);
         }
       } catch (err) {
-        console.error("Failed to fetch products", err);
-        setProducts(MOCK_PRODUCTS);
-      } finally {
-        setIsLoading(false);
+        console.error("Failed to fetch data", err);
       }
     };
-    fetchProducts();
+    fetchData();
   }, []);
 
-  const featuredProducts = products.slice(0, 4);
-
-  const mockPosts = [
-    {
-      id: 1,
-      title: "Spring Skincare Guide",
-      excerpt: "Discover the perfect routine for the upcoming season with our top 5 serums...",
-      date: "March 8, 2026",
-      icon: "🌸"
-    },
-    {
-      id: 2,
-      title: "Why Salmon & Cyan?",
-      excerpt: "Exploring the aesthetic psychology behind our brand's unique color palette...",
-      date: "Feb 24, 2026",
-      icon: "🎨"
-    },
-    {
-      id: 3,
-      title: "Natural Glow Secrets",
-      excerpt: "Learn how to achieve a natural glow with simple daily habits and the right tools...",
-      date: "Jan 15, 2026",
-      icon: "✨"
-    },
-  ];
-
   return (
-    <main className={styles.main}>
-      {/* Hero Section */}
-      <section className={styles.hero}>
-        <div className={styles.heroContent}>
-          <motion.div
-            className={styles.sloganBox}
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, ease: "easeOut", delay: 0.2 }}
-          >
-            <motion.h1
-              className={styles.sloganMain}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.8, delay: 0.5 }}
+    <div className={styles.page}>
+      {/* Full-bleed Interactive Falling Cosmetics Hero */}
+      <CosmeticsPhysicsHero />
+
+      <div className={styles.main}>
+        {/* Featured Collections */}
+        {collections.map((collection) => (
+          <section id={`collection-${collection.id}`} key={collection.id} className={styles.section}>
+            <h2 className={styles.sectionTitle}>{collection.title[lang] || collection.title.en}</h2>
+            <div className={styles.grid}>
+              {collection.products?.map((product: Product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onClick={(p) => {
+                    setSelectedProduct(p);
+                    setIsModalOpen(true);
+                  }}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
+
+        {collections.length === 0 && products.length > 0 && (
+          <section id="products" className={styles.section}>
+            <h2 className={styles.sectionTitle}>{getTranslation('featured')}</h2>
+            <div className={styles.grid}>
+              {products.slice(0, 4).map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onClick={(p) => {
+                    setSelectedProduct(p);
+                    setIsModalOpen(true);
+                  }}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Blog Preview */}
+        <section id="blog" className={styles.section}>
+          <h2 className={styles.sectionTitle}>{getTranslation('blog')}</h2>
+
+          <div className={styles.scrollWrapper}>
+            <button
+              className={`${styles.scrollButton} ${styles.scrollLeft}`}
+              onClick={scrollLeft}
+              aria-label="Scroll left"
             >
-              {getSlogan()}
-            </motion.h1>
-          </motion.div>
-        </div>
-      </section>
+              <ChevronLeft size={24} />
+            </button>
 
-      {/* Featured Products */}
-      <section id="products">
-        <h2 className={styles.sectionTitle}>{getTranslation('featured')}</h2>
-        <div className={styles.grid}>
-          {featuredProducts.map(product => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              onClick={(p) => {
-                setSelectedProduct(p);
-                setIsModalOpen(true);
-              }}
-            />
-          ))}
-        </div>
-      </section>
+            <div className={styles.horizontalScroll} ref={scrollRef}>
+              {[...blogs]
+                .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+                .map((post) => (
+                  <div key={post.id} className={styles.scrollItem}>
+                    <BlogCard
+                      title={post.title[lang] || post.title.en}
+                      excerpt={(post.content[lang] || post.content.en).substring(0, 80) + '...'}
+                      date={new Date(post.date).toLocaleDateString()}
+                      imageIcon={post.images?.[0] || "📝"}
+                      onClick={() => {
+                        setSelectedBlog(post);
+                        setIsBlogModalOpen(true);
+                      }}
+                    />
+                  </div>
+                ))}
+              {blogs.length === 0 && (
+                <p style={{ textAlign: 'center', width: '100%', color: '#7a6862' }}>
+                  No posts found.
+                </p>
+              )}
+            </div>
 
-      {/* Blog Preview */}
-      <section id="blog">
-        <h2 className={styles.sectionTitle}>{getTranslation('blog')}</h2>
-        <div className={styles.grid}>
-          {mockPosts.map(post => (
-            <BlogCard
-              key={post.id}
-              title={post.title}
-              excerpt={post.excerpt}
-              date={post.date}
-              imageIcon={post.icon}
-            />
-          ))}
-        </div>
-      </section>
+            <button
+              className={`${styles.scrollButton} ${styles.scrollRight}`}
+              onClick={scrollRight}
+              aria-label="Scroll right"
+            >
+              <ChevronRight size={24} />
+            </button>
+          </div>
+        </section>
+      </div>
 
       <ProductDetailsModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         product={selectedProduct}
       />
-    </main>
+
+      <BlogDetailsModal
+        isOpen={isBlogModalOpen}
+        onClose={() => setIsBlogModalOpen(false)}
+        post={selectedBlog}
+      />
+    </div>
   );
 }

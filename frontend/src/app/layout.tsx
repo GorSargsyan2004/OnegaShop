@@ -1,4 +1,10 @@
 import type { Metadata } from "next";
+import {
+  Cormorant_Garamond,
+  Plus_Jakarta_Sans,
+  Noto_Serif_Armenian,
+  Noto_Sans_Armenian,
+} from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header/Header";
 import { AuthProvider } from "@/context/AuthContext";
@@ -8,11 +14,39 @@ import { LoginModalWrapper, FavoritesDrawerWrapper } from "./ClientWrappers";
 import CartDrawer from "@/components/CartDrawer/CartDrawer";
 import Footer from "@/components/Footer/Footer";
 
+const displaySerif = Cormorant_Garamond({
+  subsets: ["latin", "cyrillic"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const armSerif = Noto_Serif_Armenian({
+  subsets: ["armenian"],
+  weight: ["400", "600", "700"],
+  variable: "--font-display-arm",
+  display: "swap",
+});
+
+const bodySans = Plus_Jakarta_Sans({
+  subsets: ["latin", "cyrillic-ext"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-body",
+  display: "swap",
+});
+
+const armSans = Noto_Sans_Armenian({
+  subsets: ["armenian"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-body-arm",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Onega Cosmetics",
-  description: "Official Onega cosmetics shop official website: products and blog.",
+  description: "Curated luxury cosmetics — skincare, makeup, and fragrance.",
   icons: {
-    icon: '/icon.png',
+    icon: "/icon.png",
   },
 };
 
@@ -22,27 +56,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="hy">
+    <html
+      lang="hy"
+      className={`${displaySerif.variable} ${armSerif.variable} ${bodySans.variable} ${armSans.variable}`}
+    >
       <body>
-        {/* Background Video Layer */}
-        <video
-          autoPlay
-          loop
-          muted={true}
-          playsInline
-          className="background-video"
-          src="/background.mp4"
-        />
-
-
-
         <LanguageProvider>
           <AuthProvider>
             <CartProvider>
               <Header />
-              <main>
-                {children}
-              </main>
+              <main>{children}</main>
               <Footer />
               <LoginModalWrapper />
               <FavoritesDrawerWrapper />

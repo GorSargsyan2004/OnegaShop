@@ -1,28 +1,29 @@
 import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { PrismaService } from '../prisma.service';
-import { ClientsModule, Transport } from '@nestjs/microservices';
-import { JwtModule } from '@nestjs/jwt';
 import { RedisService } from '../redis/redis.service';
 import { MailService } from '../mail/mail.service';
 
+function getRequiredJwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret === 'supersecret' || secret.length < 16) {
+    throw new Error(
+      'JWT_SECRET must be set to a strong secret (at least 16 characters, not a default placeholder).',
+    );
+  }
+  return secret;
+}
+
 @Module({
   imports: [
-    JwtModule.register({
-      secret: process.env.JWT_SECRET || 'supersecret',
-      signOptions: { expiresIn: '1d' },
+    JwtModule.registerAsync({
+      useFactory: () => ({
+        secret: getRequiredJwtSecret(),
+        signOptions: { expiresIn: '1d' },
+      }),
     }),
-    ClientsModule.register([
-      {
-        name: 'EVENT_BUS',
-        transport: Transport.REDIS,
-        options: {
-          host: process.env.REDIS_HOST || 'redis',
-          port: 6379,
-        },
-      },
-    ]),
   ],
   providers: [AuthService, PrismaService, RedisService, MailService],
   controllers: [AuthController],

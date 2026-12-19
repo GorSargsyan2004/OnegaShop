@@ -38,8 +38,8 @@ The Admin Dashboard provides two primary tabs for store operations:
   - **Stock Safety:** Orders begin in a `PENDING` state. When you click **Apply**, the backend initiates an atomic database transaction. It verifies the current stock; if sufficient, it deducts the inventory and moves the order to `APPLIED`. If stock is insufficient, the system will block the application to prevent phantom inventory tracking.
 
 ### Configuration & Security
-Sensitive credentials such as the database URL, JWT secret, and Redis connections are injected securely via the `.env` file at the root of the project. **Never expose the `.env` file or commit it to version control.** 
-- **Database Migrations:** When updating the `prisma/schema.prisma`, ensure you run `npx prisma generate` in the specific micro-service containers to synchronize the TypeScript definitions.
+Sensitive credentials such as the database URL, JWT secret, internal gateway secret, and Redis credentials are injected securely via the `.env` file at the root of the project (copy `.env.example` to `.env` and fill in strong random secrets). **Never expose the `.env` file or commit it to version control.**
+- **Database Migrations:** The canonical Prisma schema and migrations live in `prisma/schema.prisma`. After updating it, run `npm run prisma:generate` (or `npx prisma generate --schema=prisma/schema.prisma`) to synchronize the TypeScript client.
 
 ---
 

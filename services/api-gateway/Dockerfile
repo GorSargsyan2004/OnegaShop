@@ -15,6 +15,7 @@ COPY libs/shared ./libs/shared
 
 # Install only what's needed for api-gateway and shared
 RUN npm install -w services/api-gateway -w libs/shared --include-workspace-root
+RUN npm run build -w libs/shared
 
 # Copy service source
 COPY services/api-gateway ./services/api-gateway

@@ -11,13 +11,13 @@ export class RolesGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
-    
+
     if (!requiredRoles) {
       return true;
     }
 
     const request = context.switchToHttp().getRequest();
-    const userRole = request.user?.role || request.headers['x-user-role'];
+    const userRole = request.user?.role;
 
     if (!userRole || !requiredRoles.includes(userRole)) {
       throw new ForbiddenException('You do not have the required role to access this resource.');

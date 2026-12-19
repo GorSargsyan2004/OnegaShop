@@ -1,61 +1,92 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
+import { CreateOrderDto } from './dto/order.dto';
 
 @Injectable()
 export class OrderService {
   constructor(private prisma: PrismaService) {}
 
-  async createOrder(userId: string, data: any) {
-    const { items, phone, total } = data;
+  async createOrder(userId: string, data: CreateOrderDto) {
+    const { items, phone } = data;
 
     if (!items || !items.length) {
       throw new BadRequestException('Order must contain at least one item');
     }
-    
-    if (!phone) {
+
+    const trimmedPhone = phone?.trim();
+    if (!trimmedPhone) {
       throw new BadRequestException('Phone number is required');
     }
 
-    // We use a transaction to ensure all items are valid and the order is fully created
+    // Deduplicate productIds and sum quantities
+    const quantityByProductId = new Map<number, number>();
+    for (const item of items) {
+      if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
+        throw new BadRequestException(`Invalid quantity for product ${item.productId}`);
+      }
+      quantityByProductId.set(
+        item.productId,
+        (quantityByProductId.get(item.productId) || 0) + item.quantity,
+      );
+    }
+
+    const productIds = Array.from(quantityByProductId.keys());
+
     return this.prisma.$transaction(async (tx) => {
-      // Create the order
+      const products = await tx.product.findMany({
+        where: { id: { in: productIds } },
+      });
+
+      const productMap = new Map(products.map((p) => [p.id, p]));
+
+      let serverTotal = 0;
+      const orderItemsPrepared: Array<{
+        productId: number;
+        quantity: number;
+        price: number;
+      }> = [];
+
+      for (const [productId, quantity] of quantityByProductId.entries()) {
+        const product = productMap.get(productId);
+        if (!product) {
+          throw new BadRequestException(`Product ${productId} not found`);
+        }
+        if (!product.isAvailable) {
+          throw new BadRequestException(`Product ${productId} is currently unavailable`);
+        }
+        if (product.quantity < quantity) {
+          throw new BadRequestException(`Insufficient stock for product ${productId}`);
+        }
+
+        const activePrice =
+          product.discountPrice !== null && product.discountPrice !== undefined
+            ? Number(product.discountPrice)
+            : product.price;
+
+        serverTotal += activePrice * quantity;
+        orderItemsPrepared.push({
+          productId: product.id,
+          quantity,
+          price: activePrice,
+        });
+      }
+
       const order = await tx.order.create({
         data: {
           userId,
-          phone,
-          total,
+          phone: trimmedPhone,
+          total: serverTotal,
           status: 'PENDING',
-        }
-      });
-
-      // Fetch products to ensure they exist and to record the historical price
-      const productIds = items.map((i: any) => i.productId);
-      const products = await tx.product.findMany({
-        where: { id: { in: productIds } }
-      });
-
-      const productMap = new Map(products.map(p => [p.id, p]));
-
-      // Create order items
-      const orderItemsData = items.map((item: any) => {
-        const p = productMap.get(item.productId);
-        if (!p) {
-          throw new BadRequestException(`Product ${item.productId} not found`);
-        }
-        
-        // Use discountPrice if available, else standard price
-        const activePrice = p.discountPrice ?? p.price;
-
-        return {
-          orderId: order.id,
-          productId: p.id,
-          quantity: item.quantity,
-          price: activePrice
-        };
+        },
       });
 
       await tx.orderItem.createMany({
-        data: orderItemsData
+        data: orderItemsPrepared.map((item) => ({
+          orderId: order.id,
+          productId: item.productId,
+          quantity: item.quantity,
+          price: item.price,
+        })),
       });
 
       return order;
@@ -68,11 +99,11 @@ export class OrderService {
       include: {
         items: {
           include: {
-            product: true
-          }
-        }
+            product: true,
+          },
+        },
       },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
     });
   }
 }

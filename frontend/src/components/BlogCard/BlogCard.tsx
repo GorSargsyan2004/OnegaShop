@@ -7,19 +7,12 @@ interface BlogCardProps {
   excerpt: string;
   date: string;
   imageIcon: string;
+  onClick?: () => void;
 }
 
-const BlogCard: React.FC<BlogCardProps> = ({ title, excerpt, date, imageIcon }) => {
+const BlogCard: React.FC<BlogCardProps> = ({ title, excerpt, date, imageIcon, onClick }) => {
   const { lang } = useLanguage();
   
-  const getTranslation = (key: string) => {
-    const translations: Record<string, Record<string, string>> = {
-      'en': { readArticle: 'Read Article' },
-      'ru': { readArticle: 'Читать статью' },
-      'arm': { readArticle: 'Կարդալ հոդվածը' }
-    };
-    return translations[lang]?.[key] || translations['en'][key];
-  };
 
   return (
     <motion.article 
@@ -29,6 +22,7 @@ const BlogCard: React.FC<BlogCardProps> = ({ title, excerpt, date, imageIcon }) 
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.6, ease: "easeOut" }}
       whileHover={{ y: -8 }}
+      onClick={onClick}
     >
       <div className={styles.imageArea}>
         <span style={{ fontSize: '3.5rem' }}>{imageIcon}</span>
@@ -37,9 +31,6 @@ const BlogCard: React.FC<BlogCardProps> = ({ title, excerpt, date, imageIcon }) 
         <span className={styles.date}>{date}</span>
         <h3 className={styles.title}>{title}</h3>
         <p className={styles.excerpt}>{excerpt}</p>
-        <div className={styles.readMore}>
-          {getTranslation('readArticle')} <span>→</span>
-        </div>
       </div>
     </motion.article>
   );

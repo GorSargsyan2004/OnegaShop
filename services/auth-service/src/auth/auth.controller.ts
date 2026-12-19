@@ -1,28 +1,19 @@
-import { Controller, Post, Body, HttpCode, HttpStatus, Inject } from '@nestjs/common';
+import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { RegisterDto, LoginDto, RegisterRequestDto, VerifyOtpDto, ForgotPasswordDto, ResetPasswordDto } from './dto/auth.dto';
-import { ClientProxy } from '@nestjs/microservices';
+import {
+  LoginDto,
+  RegisterRequestDto,
+  VerifyOtpDto,
+  ForgotPasswordDto,
+  ResetPasswordDto,
+} from './dto/auth.dto';
 import { Throttle } from '@nestjs/throttler';
 
 @Controller('auth')
 export class AuthController {
-  constructor(
-    private authService: AuthService,
-    @Inject('EVENT_BUS') private client: ClientProxy,
-  ) {}
+  constructor(private readonly authService: AuthService) {}
 
-  // Mock event publisher for testing inter-service communication
-  @Post('mock-order')
-  createMockOrder(@Body() data: any) {
-    this.client.emit('OrderCreated', { orderId: '12345', productId: data.productId, quantity: 1 });
-    return { status: 'Order event emitted' };
-  }
-
-  @Post('register')
-  async register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
-  }
-
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(@Body() dto: LoginDto) {
@@ -36,6 +27,7 @@ export class AuthController {
     return this.authService.registerRequest(dto);
   }
 
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('verify-otp')
   @HttpCode(HttpStatus.OK)
   async verifyOtp(@Body() dto: VerifyOtpDto) {
@@ -49,6 +41,7 @@ export class AuthController {
     return this.authService.forgotPassword(dto);
   }
 
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
   async resetPassword(@Body() dto: ResetPasswordDto) {

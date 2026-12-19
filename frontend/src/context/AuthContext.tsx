@@ -2,6 +2,29 @@
 
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 
+interface JwtPayload {
+  sub?: string;
+  role?: string;
+  email?: string;
+  exp?: number;
+}
+
+function decodeValidJwt(jwt: string): JwtPayload | null {
+  try {
+    const parts = jwt.split('.');
+    if (parts.length !== 3) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const payload: JwtPayload = JSON.parse(atob(padded));
+    if (payload.exp && payload.exp * 1000 <= Date.now()) {
+      return null;
+    }
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
 interface AuthContextType {
   isAuthenticated: boolean;
   token: string | null;
@@ -26,40 +49,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [token, setToken] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
-  
+
   const [favorites, setFavorites] = useState<number[]>([]);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isFavoritesDrawerOpen, setIsFavoritesDrawerOpen] = useState(false);
-
-  React.useEffect(() => {
-    const storedToken = localStorage.getItem('token');
-    if (storedToken) {
-      try {
-        const payloadStr = atob(storedToken.split('.')[1]);
-        const payload = JSON.parse(payloadStr);
-        setToken(storedToken);
-        setUserRole(payload.role);
-        setUserEmail(payload.email || null);
-        setIsAuthenticated(true);
-      } catch (e) {
-        localStorage.removeItem('token');
-      }
-    }
-  }, []);
-
-  const login = (jwt: string) => {
-    try {
-      const payloadStr = atob(jwt.split('.')[1]);
-      const payload = JSON.parse(payloadStr);
-      setToken(jwt);
-      setUserRole(payload.role);
-      setUserEmail(payload.email || null);
-      setIsAuthenticated(true);
-      localStorage.setItem('token', jwt);
-    } catch (e) {
-      console.error('Failed to parse JWT');
-    }
-  };
 
   const logout = () => {
     setToken(null);
@@ -69,11 +62,40 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     localStorage.removeItem('token');
   };
 
+  React.useEffect(() => {
+    const storedToken = localStorage.getItem('token');
+    if (storedToken) {
+      const payload = decodeValidJwt(storedToken);
+      if (payload) {
+        setToken(storedToken);
+        setUserRole(payload.role || null);
+        setUserEmail(payload.email || null);
+        setIsAuthenticated(true);
+      } else {
+        localStorage.removeItem('token');
+      }
+    }
+  }, []);
+
+  const login = (jwt: string) => {
+    const payload = decodeValidJwt(jwt);
+    if (!payload) {
+      console.error('Invalid or expired JWT');
+      logout();
+      return;
+    }
+    setToken(jwt);
+    setUserRole(payload.role || null);
+    setUserEmail(payload.email || null);
+    setIsAuthenticated(true);
+    localStorage.setItem('token', jwt);
+  };
+
   const toggleFavorite = (productId: number) => {
-    setFavorites(prevFavorites =>
+    setFavorites((prevFavorites) =>
       prevFavorites.includes(productId)
-        ? prevFavorites.filter(id => id !== productId)
-        : [...prevFavorites, productId]
+        ? prevFavorites.filter((id) => id !== productId)
+        : [...prevFavorites, productId],
     );
   };
 
@@ -84,22 +106,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const closeFavoritesDrawer = () => setIsFavoritesDrawerOpen(false);
 
   return (
-    <AuthContext.Provider value={{ 
-      isAuthenticated, 
-      token,
-      userRole,
-      userEmail,
-      login, 
-      logout, 
-      favorites, 
-      toggleFavorite,
-      isLoginModalOpen,
-      openLoginModal,
-      closeLoginModal,
-      isFavoritesDrawerOpen,
-      openFavoritesDrawer,
-      closeFavoritesDrawer
-    }}>
+    <AuthContext.Provider
+      value={{
+        isAuthenticated,
+        token,
+        userRole,
+        userEmail,
+        login,
+        logout,
+        favorites,
+        toggleFavorite,
+        isLoginModalOpen,
+        openLoginModal,
+        closeLoginModal,
+        isFavoritesDrawerOpen,
+        openFavoritesDrawer,
+        closeFavoritesDrawer,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

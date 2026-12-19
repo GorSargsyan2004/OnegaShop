@@ -1,0 +1,559 @@
+'use client';
+
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import Link from 'next/link';
+import Matter from 'matter-js';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowRight, Sparkles, RotateCcw, Plus, Hand } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
+import {
+  COSMETIC_SPECS,
+  CosmeticSpec,
+  createCosmeticSpriteMap,
+} from './cosmeticSprites';
+import styles from './CosmeticsPhysicsHero.module.css';
+
+interface CosmeticBody extends Matter.Body {
+  cosmeticSpec?: CosmeticSpec;
+}
+
+const MAX_BODIES = 26;
+
+const INITIAL_ORDER: CosmeticSpec['kind'][] = [
+  'lipstick',
+  'eyeshadow',
+  'cleanser',
+  'perfume',
+  'lip-gloss',
+  'brush',
+  'lip-liner',
+  'toner',
+  'eyeliner',
+  'serum',
+  'blush',
+  'nail-polish',
+  'mascara',
+  'cream-jar',
+  'lipstick',
+  'eyeshadow',
+];
+
+export default function CosmeticsPhysicsHero() {
+  const { lang } = useLanguage();
+  const sectionRef = useRef<HTMLElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const heroCardRef = useRef<HTMLDivElement>(null);
+
+  const engineRef = useRef<Matter.Engine | null>(null);
+  const cosmeticBodiesRef = useRef<CosmeticBody[]>([]);
+  const spawnItemRef = useRef<((spec: CosmeticSpec, xRatio?: number, yOffset?: number) => void) | null>(null);
+  const shakeAllRef = useRef<(() => void) | null>(null);
+
+  const [selectedItem, setSelectedItem] = useState<CosmeticSpec | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showItemToast = useCallback((spec: CosmeticSpec) => {
+    setSelectedItem(spec);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setSelectedItem(null), 4500);
+  }, []);
+
+  const copy = (() => {
+    switch (lang) {
+      case 'arm':
+        return {
+          eyebrow: 'ONEGA BEAUTY ATELIER',
+          slogan: 'Գեղեցիկը մեր աչքերով',
+          subtitle: 'Ընտրված դիմահարդարման և մաշկի խնամքի հավաքածու՝ ոգեշնչված ժամանակակից նրբագեղությամբ։',
+          cta: 'Դիտել տեսականին',
+          hint: 'Բռնեք և նետեք',
+          dropMore: 'Ավելացնել',
+          shake: 'Թափահարել',
+        };
+      case 'ru':
+        return {
+          eyebrow: 'ONEGA BEAUTY ATELIER',
+          slogan: 'Красота нашими глазами',
+          subtitle: 'Кураторская коллекция макияжа и ухода за кожей для повседневного сияния.',
+          cta: 'Перейти в каталог',
+          hint: 'Хватайте и бросайте',
+          dropMore: 'Ещё косметики',
+          shake: 'Встряхнуть',
+        };
+      case 'en':
+      default:
+        return {
+          eyebrow: 'ONEGA BEAUTY ATELIER',
+          slogan: 'Beauty through our eyes',
+          subtitle: 'Curated makeup and botanical skincare crafted for effortless everyday radiance.',
+          cta: 'Explore Collection',
+          hint: 'Grab & toss',
+          dropMore: 'Drop More',
+          shake: 'Shake',
+        };
+    }
+  })();
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const canvas = canvasRef.current;
+    if (!section || !canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const sprites = createCosmeticSpriteMap(2);
+
+    const getSize = () => ({
+      width: section.clientWidth,
+      height: section.clientHeight,
+    });
+
+    let { width, height } = getSize();
+    const resizeCanvas = () => {
+      const next = getSize();
+      width = next.width;
+      height = next.height;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+    };
+    resizeCanvas();
+
+    // Graceful static flat-lay for reduced motion users
+    if (prefersReducedMotion) {
+      const drawStatic = () => {
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, width, height);
+        const count = Math.min(COSMETIC_SPECS.length, width < 640 ? 6 : 10);
+        for (let i = 0; i < count; i++) {
+          const spec = COSMETIC_SPECS[i];
+          const sprite = sprites.get(spec.kind);
+          if (!sprite) continue;
+          const x = ((i + 0.5) / count) * width;
+          const y = height - spec.height / 2 - 20;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(((i % 2 === 0 ? 1 : -1) * 0.14));
+          ctx.shadowColor = 'rgba(60, 35, 30, 0.14)';
+          ctx.shadowBlur = 16;
+          ctx.shadowOffsetY = 8;
+          ctx.drawImage(sprite, -spec.width / 2, -spec.height / 2, spec.width, spec.height);
+          ctx.restore();
+        }
+        ctx.restore();
+      };
+      drawStatic();
+      const ro = new ResizeObserver(() => {
+        resizeCanvas();
+        drawStatic();
+      });
+      ro.observe(section);
+      return () => ro.disconnect();
+    }
+
+    // Create Matter.js physics engine
+    const engine = Matter.Engine.create({
+      gravity: { x: 0, y: 1.08, scale: 0.001 },
+      positionIterations: 8,
+      velocityIterations: 6,
+    });
+    engineRef.current = engine;
+    const world = engine.world;
+
+    const wallThickness = 120;
+    const createBoundaries = (w: number, h: number) => {
+      const floor = Matter.Bodies.rectangle(
+        w / 2,
+        h + wallThickness / 2 - 6,
+        w + wallThickness * 2,
+        wallThickness,
+        { isStatic: true, friction: 0.7, restitution: 0.35, label: 'floor' },
+      );
+      const leftWall = Matter.Bodies.rectangle(
+        -wallThickness / 2,
+        h / 2 - 300,
+        wallThickness,
+        h + 1200,
+        { isStatic: true, friction: 0.4, restitution: 0.5, label: 'leftWall' },
+      );
+      const rightWall = Matter.Bodies.rectangle(
+        w + wallThickness / 2,
+        h / 2 - 300,
+        wallThickness,
+        h + 1200,
+        { isStatic: true, friction: 0.4, restitution: 0.5, label: 'rightWall' },
+      );
+      return [floor, leftWall, rightWall];
+    };
+
+    let boundaries = createBoundaries(width, height);
+    Matter.Composite.add(world, boundaries);
+
+    // Static collider matching the central frosted hero slogan card
+    let cardCollider: Matter.Body | null = null;
+    const syncCardCollider = () => {
+      if (cardCollider) {
+        Matter.Composite.remove(world, cardCollider);
+        cardCollider = null;
+      }
+      const cardEl = heroCardRef.current;
+      if (!cardEl) return;
+      const sectionRect = section.getBoundingClientRect();
+      const cardRect = cardEl.getBoundingClientRect();
+      if (cardRect.width <= 0 || cardRect.height <= 0) return;
+
+      const cx = cardRect.left - sectionRect.left + cardRect.width / 2;
+      const cy = cardRect.top - sectionRect.top + cardRect.height / 2;
+      cardCollider = Matter.Bodies.rectangle(cx, cy, cardRect.width - 8, cardRect.height - 8, {
+        isStatic: true,
+        chamfer: { radius: 24 },
+        restitution: 0.42,
+        friction: 0.55,
+        label: 'heroCard',
+      });
+      Matter.Composite.add(world, cardCollider);
+    };
+    syncCardCollider();
+    const colliderSettleTimer = setTimeout(syncCardCollider, 920);
+
+    // Scale factor for smaller mobile screens
+    const getScale = () => (width < 640 ? 0.78 : width < 1024 ? 0.9 : 1);
+
+    const spawnItem = (spec: CosmeticSpec, xRatio?: number, yOffset = -90) => {
+      const s = getScale();
+      const bw = spec.width * s;
+      const bh = spec.height * s;
+      const margin = Math.max(60, bw);
+      const x =
+        xRatio !== undefined
+          ? margin + xRatio * Math.max(40, width - margin * 2)
+          : margin + Math.random() * Math.max(40, width - margin * 2);
+
+      const commonOptions: Matter.IBodyDefinition = {
+        restitution: spec.restitution,
+        friction: spec.friction,
+        frictionAir: 0.008,
+        density: spec.density,
+        angle: (Math.random() - 0.5) * 0.9,
+      };
+
+      const body: CosmeticBody = spec.isCircle
+        ? Matter.Bodies.circle(x, yOffset, bw / 2, commonOptions)
+        : Matter.Bodies.rectangle(x, yOffset, bw, bh, {
+            ...commonOptions,
+            chamfer: spec.chamfer ? { radius: spec.chamfer * s } : undefined,
+          });
+
+      body.cosmeticSpec = spec;
+      Matter.Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.09);
+
+      Matter.Composite.add(world, body);
+      cosmeticBodiesRef.current.push(body);
+
+      // Keep total body count bounded for steady 60fps
+      while (cosmeticBodiesRef.current.length > MAX_BODIES) {
+        const oldest = cosmeticBodiesRef.current.shift();
+        if (oldest) {
+          Matter.Composite.remove(world, oldest);
+        }
+      }
+    };
+    spawnItemRef.current = spawnItem;
+
+    const shakeAll = () => {
+      for (const body of cosmeticBodiesRef.current) {
+        Matter.Body.setVelocity(body, {
+          x: (Math.random() - 0.5) * 14,
+          y: -(10 + Math.random() * 10),
+        });
+        Matter.Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.25);
+      }
+    };
+    shakeAllRef.current = shakeAll;
+
+    // Staggered luxury cascade from the ceiling on load
+    const spawnTimers: ReturnType<typeof setTimeout>[] = [];
+    const initialCount = width < 640 ? 9 : INITIAL_ORDER.length;
+    for (let i = 0; i < initialCount; i++) {
+      const kind = INITIAL_ORDER[i % INITIAL_ORDER.length];
+      const spec = COSMETIC_SPECS.find((item) => item.kind === kind) || COSMETIC_SPECS[0];
+      // Spread across left/right sides and center so items bounce off the glass card & floor
+      const spreadX = (i + 0.5) / initialCount;
+      const jitterX = Math.max(0.04, Math.min(0.96, spreadX + (Math.random() - 0.5) * 0.12));
+      const timer = setTimeout(() => {
+        spawnItem(spec, jitterX, -70 - Math.random() * 80);
+      }, 120 + i * 115);
+      spawnTimers.push(timer);
+    }
+
+    // Mouse / Touch Drag & Throw via Matter.MouseConstraint
+    const mouse = Matter.Mouse.create(canvas);
+    mouse.pixelRatio = dpr;
+
+    // Remove Matter's wheel listeners so vertical page scrolling never gets hijacked
+    const mouseAny = mouse as any;
+    if (mouseAny.mousewheel) {
+      mouse.element.removeEventListener('wheel', mouseAny.mousewheel);
+      mouse.element.removeEventListener('mousewheel', mouseAny.mousewheel);
+      mouse.element.removeEventListener('DOMMouseScroll', mouseAny.mousewheel);
+    }
+
+    const mouseConstraint = Matter.MouseConstraint.create(engine, {
+      mouse,
+      constraint: {
+        stiffness: 0.24,
+        damping: 0.12,
+        render: { visible: false },
+      },
+    });
+    Matter.Composite.add(world, mouseConstraint);
+
+    // Track clicks vs drags + cursor styling + scroll-friendly touch
+    let pointerDownPos: { x: number; y: number } | null = null;
+    let pointerDownBody: CosmeticBody | null = null;
+    let isDraggingTouchBody = false;
+
+    const getCanvasPoint = (clientX: number, clientY: number) => {
+      const rect = canvas.getBoundingClientRect();
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      const pt = getCanvasPoint(e.clientX, e.clientY);
+      const hits = Matter.Query.point(cosmeticBodiesRef.current, pt);
+      if (hits.length > 0) {
+        pointerDownPos = pt;
+        pointerDownBody = hits[0] as CosmeticBody;
+        canvas.style.cursor = 'grabbing';
+        if (e.pointerType === 'touch') {
+          isDraggingTouchBody = true;
+        }
+      } else {
+        pointerDownPos = null;
+        pointerDownBody = null;
+        isDraggingTouchBody = false;
+      }
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (mouseConstraint.body) {
+        canvas.style.cursor = 'grabbing';
+        return;
+      }
+      const pt = getCanvasPoint(e.clientX, e.clientY);
+      const hits = Matter.Query.point(cosmeticBodiesRef.current, pt);
+      canvas.style.cursor = hits.length > 0 ? 'grab' : 'default';
+    };
+
+    const handlePointerUp = (e: PointerEvent) => {
+      canvas.style.cursor = 'default';
+      isDraggingTouchBody = false;
+      if (pointerDownPos && pointerDownBody?.cosmeticSpec) {
+        const pt = getCanvasPoint(e.clientX, e.clientY);
+        const dist = Math.hypot(pt.x - pointerDownPos.x, pt.y - pointerDownPos.y);
+        if (dist < 7) {
+          showItemToast(pointerDownBody.cosmeticSpec);
+        }
+      }
+      pointerDownPos = null;
+      pointerDownBody = null;
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (isDraggingTouchBody && e.cancelable) {
+        e.preventDefault();
+      }
+    };
+
+    canvas.addEventListener('pointerdown', handlePointerDown);
+    canvas.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+
+    // ResizeObserver for responsive walls & slogan card collider
+    const resizeObserver = new ResizeObserver(() => {
+      resizeCanvas();
+      for (const b of boundaries) {
+        Matter.Composite.remove(world, b);
+      }
+      boundaries = createBoundaries(width, height);
+      Matter.Composite.add(world, boundaries);
+      syncCardCollider();
+    });
+    resizeObserver.observe(section);
+    if (heroCardRef.current) {
+      resizeObserver.observe(heroCardRef.current);
+    }
+
+    // Pause simulation when hero is scrolled out of viewport
+    let isVisible = true;
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.02 },
+    );
+    io.observe(section);
+
+    // Main 60fps render loop
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const render = (now: number) => {
+      rafId = requestAnimationFrame(render);
+      const delta = Math.min(now - lastTime, 32);
+      lastTime = now;
+
+      if (!isVisible) return;
+
+      Matter.Engine.update(engine, delta);
+
+      // Rescue any item thrown way off horizontally or below floor
+      for (const body of cosmeticBodiesRef.current) {
+        if (body.position.y > height + 180 || body.position.x < -160 || body.position.x > width + 160) {
+          Matter.Body.setPosition(body, {
+            x: 80 + Math.random() * Math.max(60, width - 160),
+            y: -80,
+          });
+          Matter.Body.setVelocity(body, { x: 0, y: 0 });
+        }
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      const scale = getScale();
+      const heldBody = mouseConstraint.body;
+
+      for (const body of cosmeticBodiesRef.current) {
+        const spec = body.cosmeticSpec;
+        if (!spec) continue;
+        const sprite = sprites.get(spec.kind);
+        if (!sprite) continue;
+
+        const isHeld = heldBody === body;
+        const drawW = spec.width * scale * (isHeld ? 1.05 : 1);
+        const drawH = spec.height * scale * (isHeld ? 1.05 : 1);
+
+        ctx.save();
+        ctx.translate(body.position.x, body.position.y);
+        ctx.rotate(body.angle);
+        ctx.shadowColor = isHeld ? 'rgba(130, 62, 54, 0.28)' : 'rgba(72, 42, 36, 0.16)';
+        ctx.shadowBlur = isHeld ? 26 : 14;
+        ctx.shadowOffsetX = isHeld ? 4 : 2;
+        ctx.shadowOffsetY = isHeld ? 14 : 7;
+
+        ctx.drawImage(sprite, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    };
+
+    rafId = requestAnimationFrame(render);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      clearTimeout(colliderSettleTimer);
+      spawnTimers.forEach(clearTimeout);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      resizeObserver.disconnect();
+      io.disconnect();
+      canvas.removeEventListener('pointerdown', handlePointerDown);
+      canvas.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      canvas.removeEventListener('touchmove', handleTouchMove);
+      Matter.Composite.clear(world, false);
+      Matter.Engine.clear(engine);
+      cosmeticBodiesRef.current = [];
+      engineRef.current = null;
+    };
+  }, [showItemToast]);
+
+  const handleDropMore = () => {
+    if (!spawnItemRef.current) return;
+    for (let i = 0; i < 5; i++) {
+      const randomSpec = COSMETIC_SPECS[Math.floor(Math.random() * COSMETIC_SPECS.length)];
+      setTimeout(() => {
+        spawnItemRef.current?.(randomSpec, 0.12 + Math.random() * 0.76, -80 - i * 35);
+      }, i * 95);
+    }
+  };
+
+  const handleShake = () => {
+    shakeAllRef.current?.();
+  };
+
+  const langKey = (lang === 'arm' || lang === 'ru' ? lang : 'en') as 'en' | 'ru' | 'arm';
+
+  return (
+    <section ref={sectionRef} className={styles.heroSection}>
+      <div className={styles.floorHighlight} />
+      <canvas ref={canvasRef} className={styles.physicsCanvas} aria-label="Interactive falling cosmetics showcase" />
+
+      <div className={styles.centerOverlay}>
+        <motion.div
+          ref={heroCardRef}
+          className={styles.heroCard}
+          initial={{ opacity: 0, y: 28, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.85, ease: 'easeOut' }}
+        >
+          <span className={styles.eyebrow}>{copy.eyebrow}</span>
+          <h1 className={styles.sloganMain}>{copy.slogan}</h1>
+          <p className={styles.sloganSub}>{copy.subtitle}</p>
+          <div className={styles.ctaRow}>
+            <Link href="/products" className={styles.primaryCta}>
+              <span>{copy.cta}</span>
+              <ArrowRight size={17} />
+            </Link>
+          </div>
+        </motion.div>
+      </div>
+
+      <AnimatePresence>
+        {selectedItem && (
+          <motion.div
+            key={selectedItem.kind}
+            className={styles.itemToast}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            transition={{ duration: 0.2 }}
+          >
+            <Sparkles size={15} color="#f8b3a6" />
+            <span>{selectedItem.label[langKey]}</span>
+            <Link
+              href={`/products?category=${encodeURIComponent(selectedItem.category)}`}
+              className={styles.toastLink}
+            >
+              <span>{selectedItem.categoryLabel[langKey]}</span>
+              <ArrowRight size={14} />
+            </Link>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className={styles.controlsBar}>
+        <span className={styles.hintPill}>
+          <Hand size={14} />
+          {copy.hint}
+        </span>
+        <button type="button" className={styles.controlBtn} onClick={handleDropMore}>
+          <Plus size={14} />
+          {copy.dropMore}
+        </button>
+        <button type="button" className={styles.controlBtn} onClick={handleShake}>
+          <RotateCcw size={14} />
+          {copy.shake}
+        </button>
+      </div>
+    </section>
+  );
+}

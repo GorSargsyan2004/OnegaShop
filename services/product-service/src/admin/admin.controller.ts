@@ -1,7 +1,30 @@
-import { Controller, Get, Post, Patch, Param, Body, UseGuards, UseInterceptors, UploadedFile, BadRequestException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Body,
+  UseGuards,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
+  ParseIntPipe,
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AdminService } from './admin.service';
 import { RolesGuard, Roles, DownstreamAuthGuard } from '@onegashop/shared';
+import {
+  CreateProductDto,
+  UpdateProductDto,
+  CreateCollectionDto,
+  UpdateCollectionDto,
+  CreateBlogDto,
+  UpdateBlogDto,
+} from './dto/admin.dto';
+
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
 
 @Controller('admin')
 @UseGuards(DownstreamAuthGuard, RolesGuard)
@@ -10,13 +33,18 @@ export class AdminController {
   constructor(private readonly adminService: AdminService) {}
 
   @Post('products')
-  async createProduct(@Body() data: any) {
+  async createProduct(@Body() data: CreateProductDto) {
     return this.adminService.createProduct(data);
   }
 
   @Patch('products/:id')
-  async updateProduct(@Param('id') id: string, @Body() data: any) {
-    return this.adminService.updateProduct(parseInt(id, 10), data);
+  async updateProduct(@Param('id', ParseIntPipe) id: number, @Body() data: UpdateProductDto) {
+    return this.adminService.updateProduct(id, data);
+  }
+
+  @Delete('products/:id')
+  async deleteProduct(@Param('id', ParseIntPipe) id: number) {
+    return this.adminService.deleteProduct(id);
   }
 
   @Get('orders')
@@ -30,11 +58,70 @@ export class AdminController {
   }
 
   @Post('import-products')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_UPLOAD_BYTES },
+    }),
+  )
   async importProducts(@UploadedFile() file: Express.Multer.File) {
     if (!file) {
       throw new BadRequestException('No file uploaded');
     }
-    return this.adminService.importProducts(file.buffer);
+    return this.adminService.importProducts(file);
+  }
+
+  @Post('upload')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_UPLOAD_BYTES },
+    }),
+  )
+  async uploadFile(@UploadedFile() file: Express.Multer.File) {
+    if (!file) {
+      throw new BadRequestException('No file uploaded');
+    }
+    return this.adminService.uploadFile(file);
+  }
+
+  // Collections
+  @Get('collections')
+  async getCollections() {
+    return this.adminService.getCollections();
+  }
+
+  @Post('collections')
+  async createCollection(@Body() data: CreateCollectionDto) {
+    return this.adminService.createCollection(data);
+  }
+
+  @Patch('collections/:id')
+  async updateCollection(@Param('id') id: string, @Body() data: UpdateCollectionDto) {
+    return this.adminService.updateCollection(id, data);
+  }
+
+  @Delete('collections/:id')
+  async deleteCollection(@Param('id') id: string) {
+    return this.adminService.deleteCollection(id);
+  }
+
+  // Blogs
+  @Get('blogs')
+  async getBlogs() {
+    return this.adminService.getBlogs();
+  }
+
+  @Post('blogs')
+  async createBlog(@Body() data: CreateBlogDto) {
+    return this.adminService.createBlog(data);
+  }
+
+  @Patch('blogs/:id')
+  async updateBlog(@Param('id') id: string, @Body() data: UpdateBlogDto) {
+    return this.adminService.updateBlog(id, data);
+  }
+
+  @Delete('blogs/:id')
+  async deleteBlog(@Param('id') id: string) {
+    return this.adminService.deleteBlog(id);
   }
 }

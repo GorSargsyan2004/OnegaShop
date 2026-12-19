@@ -159,6 +159,14 @@ function ProductsPageContent() {
 
   return (
     <>
+      <video
+        autoPlay
+        loop
+        muted
+        playsInline
+        className="background-video"
+        src="/background.mp4"
+      />
       <div className={styles.pageOverlay} />
       <div className={styles.container}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>

@@ -5,5 +5,12 @@
     "frontend",
     "services/*",
     "libs/*"
-  ]
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w libs/shared",
+    "build:backend": "npm run build:shared && npm run build -w services/api-gateway && npm run build -w services/auth-service && npm run build -w services/product-service",
+    "build:frontend": "npm run build -w frontend",
+    "prisma:generate": "npx prisma generate --schema=prisma/schema.prisma",
+    "prisma:migrate": "npx prisma migrate deploy --schema=prisma/schema.prisma"
+  }
 }
