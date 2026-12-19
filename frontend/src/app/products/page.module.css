@@ -22,7 +22,7 @@
 
 .container {
   padding: 9.25rem 2rem 4.5rem;
-  max-width: 1400px;
+  max-width: 1420px;
   margin: 0 auto;
   display: flex;
   gap: 2rem;
@@ -30,87 +30,25 @@
 }
 
 .sidebarColumn {
-  width: 280px;
+  width: 296px;
   flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1.4rem;
   align-self: flex-start;
   position: sticky;
-  top: 100px;
+  top: 96px;
+  max-height: calc(100vh - 116px);
+  overflow-y: auto;
+  border-radius: 26px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 175, 140, 0.45) transparent;
 }
 
-.sidebar {
-  width: 100%;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 249, 245, 0.54) 100%);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
-  border-radius: 24px;
-  padding: 1.5rem;
-  height: fit-content;
-  box-shadow: var(--shadow), var(--glass-inset);
+.sidebarColumn::-webkit-scrollbar {
+  width: 5px;
 }
 
-.filterSection {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.filterTitle {
-  font-family: var(--font-display), var(--font-display-arm), Georgia, serif;
-  font-size: 1.4rem;
-  font-weight: 600;
-  color: var(--foreground);
-  padding-bottom: 0.6rem;
-  border-bottom: 1px solid rgba(212, 175, 140, 0.38);
-  letter-spacing: -0.01em;
-}
-
-/* Frosted Glass Sort Pill Buttons */
-.sortPillList {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.sortPill {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-  padding: 0.62rem 0.9rem;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.48);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  color: #54413c;
-  font-family: inherit;
-  font-size: 0.88rem;
-  font-weight: 500;
-  cursor: pointer;
-  text-align: left;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  transition: all 0.22s ease;
-}
-
-.sortPill:hover {
-  background: rgba(255, 255, 255, 0.76);
-  border-color: rgba(232, 122, 106, 0.45);
-  color: var(--foreground);
-}
-
-.sortPillActive {
-  background: linear-gradient(135deg, rgba(232, 122, 106, 0.92) 0%, rgba(212, 101, 92, 0.96) 100%);
-  border-color: rgba(255, 255, 255, 0.45);
-  color: #ffffff;
-  font-weight: 600;
-  box-shadow: var(--glow-salmon), inset 0 1px 0 rgba(255, 255, 255, 0.38);
-}
-
-.sortPillActive:hover {
-  background: linear-gradient(135deg, rgba(232, 122, 106, 0.95) 0%, rgba(212, 101, 92, 0.98) 100%);
-  color: #ffffff;
+.sidebarColumn::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 140, 0.45);
+  border-radius: 9999px;
 }
 
 .mainContent {
@@ -125,7 +63,7 @@
   align-items: center;
   gap: 1.25rem;
   flex-wrap: wrap;
-  padding: 1.25rem 1.6rem;
+  padding: 1.2rem 1.6rem;
   margin-bottom: 1.5rem;
   border-radius: 24px;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 249, 245, 0.54) 100%);
@@ -167,42 +105,42 @@
   flex-wrap: wrap;
 }
 
-.newToggleBtn {
-  display: inline-flex;
+.mobileFilterBtn {
+  display: none;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
   padding: 0.56rem 1rem;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.56);
-  border: 1px solid rgba(212, 175, 140, 0.45);
-  color: #54413c;
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(212, 175, 140, 0.5);
+  color: var(--foreground);
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
-  white-space: nowrap;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  transition: all 0.22s ease;
 }
 
-.newToggleBtn:hover {
-  border-color: var(--salmon);
-  color: var(--salmon);
-}
-
-.newToggleActive {
-  background: linear-gradient(135deg, #f3dec1 0%, #dfc093 100%);
-  border-color: rgba(255, 255, 255, 0.7);
-  color: #3a2a24;
-  box-shadow: 0 6px 18px rgba(180, 140, 90, 0.25);
+.mobileFilterCount {
+  background: var(--salmon);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 0.35rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .searchBar {
   position: relative;
   display: flex;
   align-items: center;
-  width: min(320px, 100%);
-  background: rgba(255, 255, 255, 0.62);
+  width: min(330px, 100%);
+  background: rgba(255, 255, 255, 0.64);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(212, 175, 140, 0.42);
@@ -261,22 +199,22 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: 0.55rem;
   margin-bottom: 1.5rem;
 }
 
 .filterChip {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.38rem 0.9rem;
+  gap: 0.42rem;
+  padding: 0.36rem 0.88rem;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.68);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(232, 122, 106, 0.45);
   color: var(--foreground);
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   font-weight: 600;
   cursor: pointer;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
@@ -356,7 +294,6 @@
   gap: 1.75rem;
 }
 
-/* Slightly richer card frosting over the moving background video for effortless contrast */
 .productGrid > * {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 249, 245, 0.58) 100%);
 }
@@ -374,23 +311,93 @@
   box-shadow: var(--shadow), var(--glass-inset);
 }
 
-@media (max-width: 768px) {
+/* Mobile Slide-Over Frosted Glass Filter Drawer */
+.mobileDrawerOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(43, 33, 31, 0.32);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 1100;
+}
+
+.mobileDrawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: min(340px, 88vw);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.82) 0%, rgba(250, 240, 234, 0.72) 100%);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border-right: 1px solid var(--glass-border);
+  box-shadow: 16px 0 44px rgba(80, 48, 38, 0.2);
+  z-index: 1101;
+  display: flex;
+  flex-direction: column;
+}
+
+.mobileDrawerTop {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.85rem 1rem 0.25rem;
+}
+
+.mobileCloseBtn {
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--foreground);
+}
+
+.mobileDrawerScroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.25rem 0.85rem 1rem;
+}
+
+.mobileDrawerFooter {
+  padding: 0.9rem 1rem;
+  border-top: 1px solid rgba(212, 175, 140, 0.32);
+  background: rgba(255, 253, 250, 0.65);
+}
+
+.showProductsBtn {
+  width: 100%;
+  padding: 0.85rem 1.25rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: linear-gradient(135deg, rgba(232, 122, 106, 0.94) 0%, rgba(212, 101, 92, 0.98) 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--glow-salmon);
+}
+
+@media (max-width: 900px) {
   .container {
     flex-direction: column;
     padding: 8.5rem 1.25rem 3.5rem;
   }
 
   .sidebarColumn {
-    width: 100%;
-    position: static;
+    display: none;
   }
 
-  .sidebar {
-    width: 100%;
+  .mobileFilterBtn {
+    display: inline-flex;
   }
 
   .catalogHeaderBar {
-    padding: 1.15rem;
+    padding: 1.1rem;
   }
 
   .headerControls {
@@ -398,6 +405,8 @@
   }
 
   .searchBar {
-    width: 100%;
+    flex: 1;
+    width: auto;
+    min-width: 180px;
   }
 }

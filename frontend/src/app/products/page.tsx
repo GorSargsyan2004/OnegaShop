@@ -1,125 +1,150 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { Search, X, Sparkles, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import React, { useState, useMemo, useEffect, Suspense, useCallback } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { Search, X, SlidersHorizontal } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import styles from './page.module.css';
 import ProductCard from '@/components/ProductCard/ProductCard';
 import { useLanguage } from '@/context/LanguageContext';
 import { MOCK_PRODUCTS, Product } from '@/data/mockProducts';
 import ProductDetailsModal from '@/components/ProductDetailsModal/ProductDetailsModal';
-import CategorySidebar from '@/components/CategorySidebar/CategorySidebar';
+import CategorySidebar, {
+  CatalogFilterState,
+  FilterCounts,
+} from '@/components/CategorySidebar/CategorySidebar';
 import { translateCategory } from '@/utils/categoryTranslations';
+
+function normalizeCatKey(raw: string): string {
+  const k = raw.trim().toLowerCase();
+  return k === 'skincare' ? 'care' : k;
+}
+
+function getEffectivePrice(p: Product): number {
+  return p.discountPrice !== null && p.discountPrice !== undefined
+    ? Number(p.discountPrice)
+    : Number(p.price);
+}
 
 function ProductsPageContent() {
   const searchParams = useSearchParams();
-  const categoryParam = searchParams.get('category');
-  const subcategoryParam = searchParams.get('subcategory');
-  const subsubcategoryParam = searchParams.get('subsubcategory');
+  const router = useRouter();
+  const { lang } = useLanguage();
 
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
-  const [selectedSubsubcategory, setSelectedSubsubcategory] = useState<string | null>(null);
+  const [filters, setFilters] = useState<CatalogFilterState>({
+    categories: [],
+    subcategory: null,
+    subsubcategory: null,
+    brands: [],
+    minPrice: '',
+    maxPrice: '',
+    inStockOnly: false,
+    onSaleOnly: false,
+    onlyNew: false,
+    sortOrder: 'default',
+  });
   const [searchQuery, setSearchQuery] = useState('');
-  const [onlyNew, setOnlyNew] = useState(false);
-  const [sortOrder, setSortOrder] = useState<'default' | 'lowToHigh' | 'highToLow'>('default');
+  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const { lang } = useLanguage();
 
-  const getTranslation = (key: string) => {
-    const translations: Record<string, Record<string, string>> = {
-      en: {
-        sortByPrice: 'Sort by Price',
-        defaultSort: 'Featured',
-        lowToHigh: 'Price: Low to High',
-        highToLow: 'Price: High to Low',
-        allProducts: 'All Products',
-        results: 'items',
-        noProducts: 'No products match your selected filters.',
-        searchPlaceholder: 'Search cosmetics, brands, categories...',
-        clearAll: 'Clear all',
-        newOnly: 'New Only',
-        products: 'Products',
-        brands: 'Brand',
-        makeup: 'Makeup',
-        care: 'Care',
-        men: 'Men',
-        hair: 'Hair',
-        fragrance: 'Fragrance',
-        new: 'New',
-      },
-      ru: {
-        sortByPrice: 'Сортировка по цене',
-        defaultSort: 'По умолчанию',
-        lowToHigh: 'Сначала дешевые',
-        highToLow: 'Сначала дорогие',
-        allProducts: 'Все товары',
-        results: 'товаров',
-        noProducts: 'Нет товаров, соответствующих выбранным фильтрам.',
-        searchPlaceholder: 'Поиск косметики, брендов, категорий...',
-        clearAll: 'Сбросить все',
-        newOnly: 'Только новинки',
-        products: 'Товары',
-        brands: 'Брендные',
-        makeup: 'Макияжные',
-        care: 'Уходовые',
-        men: 'Для мужчин',
-        hair: 'Для волос',
-        fragrance: 'Парфюмерные',
-        new: 'Новинки',
-      },
-      arm: {
-        sortByPrice: 'Դասավորել ըստ գնի',
-        defaultSort: 'Լռելյայն',
-        lowToHigh: 'Էժանից թանկ',
-        highToLow: 'Թանկից էժան',
-        allProducts: 'Բոլոր ապրանքները',
-        results: 'ապրանք',
-        noProducts: 'Ընտրված ֆիլտրերին համապատասխան ապրանքներ չկան։',
-        searchPlaceholder: 'Որոնել կոսմետիկա, բրենդ, կատեգորիա...',
-        clearAll: 'Մաքրել բոլորը',
-        newOnly: 'Միայն նորույթներ',
-        products: 'Ապրանքներ',
-        brands: 'Բրենդային',
-        makeup: 'Դիմահարդարման',
-        care: 'Խնամքի',
-        men: 'Տղամարդկանց',
-        hair: 'Մազերի',
-        fragrance: 'Օծանելիքի',
-        new: 'Նորույթներ',
-      },
-    };
-    return translations[lang]?.[key] || translations.en[key] || key;
-  };
-
-  const getCategoryTranslation = (param: string) => {
-    return translateCategory(param, lang);
-  };
-
+  // Read filters from URL search params (works on initial load, MegaMenu clicks, and Back/Forward)
   useEffect(() => {
-    if (categoryParam) {
-      if (categoryParam.toLowerCase() === 'new') {
-        setOnlyNew(true);
-        setSelectedCategories([]);
-      } else {
-        setOnlyNew(false);
-        setSelectedCategories([categoryParam]);
+    const catParam = searchParams.get('category');
+    const subParam = searchParams.get('subcategory');
+    const sub2Param = searchParams.get('subsubcategory');
+    const brandsParam = searchParams.get('brands');
+    const minParam = searchParams.get('minPrice') || '';
+    const maxParam = searchParams.get('maxPrice') || '';
+    const inStockParam = searchParams.get('inStock') === '1';
+    const onSaleParam = searchParams.get('onSale') === '1';
+    const newParam = searchParams.get('new') === '1';
+    const sortParam = searchParams.get('sort');
+    const qParam = searchParams.get('q') || '';
+
+    let cats: string[] = [];
+    let isNew = newParam;
+
+    if (catParam) {
+      const split = catParam
+        .split(',')
+        .map((c) => c.trim())
+        .filter(Boolean);
+      if (split.some((c) => c.toLowerCase() === 'new')) {
+        isNew = true;
       }
-    } else {
-      setSelectedCategories([]);
-      setOnlyNew(false);
+      cats = split.filter((c) => c.toLowerCase() !== 'new');
     }
-    setSelectedSubcategory(subcategoryParam);
-    setSelectedSubsubcategory(subsubcategoryParam);
-  }, [categoryParam, subcategoryParam, subsubcategoryParam]);
+
+    setFilters({
+      categories: cats,
+      subcategory: subParam || null,
+      subsubcategory: sub2Param || null,
+      brands: brandsParam
+        ? brandsParam
+            .split(',')
+            .map((b) => b.trim())
+            .filter(Boolean)
+        : [],
+      minPrice: minParam,
+      maxPrice: maxParam,
+      inStockOnly: inStockParam,
+      onSaleOnly: onSaleParam,
+      onlyNew: isNew,
+      sortOrder:
+        sortParam === 'lowToHigh' || sortParam === 'highToLow' ? sortParam : 'default',
+    });
+    setSearchQuery(qParam);
+  }, [searchParams]);
+
+  const syncUrl = useCallback(
+    (nextFilters: CatalogFilterState, nextQuery: string) => {
+      const params = new URLSearchParams();
+      if (nextFilters.categories.length > 0) {
+        params.set('category', nextFilters.categories.join(','));
+      }
+      if (nextFilters.subcategory) params.set('subcategory', nextFilters.subcategory);
+      if (nextFilters.subsubcategory) params.set('subsubcategory', nextFilters.subsubcategory);
+      if (nextFilters.brands.length > 0) params.set('brands', nextFilters.brands.join(','));
+      if (nextFilters.minPrice.trim()) params.set('minPrice', nextFilters.minPrice.trim());
+      if (nextFilters.maxPrice.trim()) params.set('maxPrice', nextFilters.maxPrice.trim());
+      if (nextFilters.inStockOnly) params.set('inStock', '1');
+      if (nextFilters.onSaleOnly) params.set('onSale', '1');
+      if (nextFilters.onlyNew) params.set('new', '1');
+      if (nextFilters.sortOrder !== 'default') params.set('sort', nextFilters.sortOrder);
+      if (nextQuery.trim()) params.set('q', nextQuery.trim());
+
+      const qs = params.toString();
+      router.replace(qs ? `/products?${qs}` : '/products', { scroll: false });
+    },
+    [router],
+  );
+
+  const updateFilters = useCallback(
+    (updater: (prev: CatalogFilterState) => CatalogFilterState) => {
+      setFilters((prev) => {
+        const next = updater(prev);
+        syncUrl(next, searchQuery);
+        return next;
+      });
+    },
+    [searchQuery, syncUrl],
+  );
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    syncUrl(filters, value);
+  };
 
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/products`);
+        const res = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/products`,
+        );
         if (res.ok) {
           const data = await res.json();
           setProducts(data.length > 0 ? data : MOCK_PRODUCTS);
@@ -136,53 +161,102 @@ function ProductsPageContent() {
     fetchProducts();
   }, []);
 
-  const handleCategoryChange = (cat: string) => {
-    setSelectedCategories((prev) => {
-      const exists = prev.some((c) => c.toLowerCase() === cat.toLowerCase());
-      return exists
-        ? prev.filter((c) => c.toLowerCase() !== cat.toLowerCase())
-        : [...prev, cat];
-    });
+  const getTranslation = (key: string) => {
+    const translations: Record<string, Record<string, string>> = {
+      en: {
+        allProducts: 'All Products',
+        results: 'items',
+        noProducts: 'No products match your selected filters.',
+        searchPlaceholder: 'Search cosmetics, brands, categories...',
+        clearAll: 'Clear all',
+        filtersBtn: 'Filters',
+        showProducts: 'Show Products',
+        inStock: 'In Stock',
+        onSale: 'On Sale',
+        newOnly: 'New Arrivals',
+      },
+      ru: {
+        allProducts: 'Все товары',
+        results: 'товаров',
+        noProducts: 'Нет товаров, соответствующих выбранным фильтрам.',
+        searchPlaceholder: 'Поиск косметики, брендов, категорий...',
+        clearAll: 'Сбросить все',
+        filtersBtn: 'Фильтры',
+        showProducts: 'Показать товары',
+        inStock: 'В наличии',
+        onSale: 'Со скидкой',
+        newOnly: 'Новинки',
+      },
+      arm: {
+        allProducts: 'Բոլոր ապրանքները',
+        results: 'ապրանք',
+        noProducts: 'Ընտրված ֆիլտրերին համապատասխան ապրանքներ չկան։',
+        searchPlaceholder: 'Որոնել կոսմետիկա, բրենդ, կատեգորիա...',
+        clearAll: 'Մաքրել բոլորը',
+        filtersBtn: 'Ֆիլտրեր',
+        showProducts: 'Ցույց տալ ապրանքները',
+        inStock: 'Առկա',
+        onSale: 'Զեղչված',
+        newOnly: 'Նորույթներ',
+      },
+    };
+    return translations[lang]?.[key] || translations.en[key] || key;
   };
 
-  const clearAllFilters = () => {
-    setSelectedCategories([]);
-    setSelectedSubcategory(null);
-    setSelectedSubsubcategory(null);
-    setSearchQuery('');
-    setOnlyNew(false);
-    setSortOrder('default');
-  };
+  // Compute live counts across categories, subcategories, brands, and catalog price bounds
+  const filterCounts: FilterCounts = useMemo(() => {
+    const byCategory: Record<string, number> = {};
+    const bySubcategory: Record<string, number> = {};
+    const bySubsubcategory: Record<string, number> = {};
+    const brandMap = new Map<string, number>();
+    let minP = Infinity;
+    let maxP = 0;
 
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
     for (const p of products) {
-      const key = (p.category || '').toLowerCase();
-      if (key) {
-        counts[key] = (counts[key] || 0) + 1;
-        if (key === 'skincare') {
-          counts['care'] = (counts['care'] || 0) + 1;
-        }
-      }
+      const pAny = p as any;
+      const catKey = normalizeCatKey(p.category || '');
+      if (catKey) byCategory[catKey] = (byCategory[catKey] || 0) + 1;
+
+      const sub1 = (pAny.subcategory1 || '').trim().toLowerCase();
+      if (sub1) bySubcategory[sub1] = (bySubcategory[sub1] || 0) + 1;
+
+      const sub2 = (pAny.subcategory2 || '').trim().toLowerCase();
+      if (sub2) bySubsubcategory[sub2] = (bySubsubcategory[sub2] || 0) + 1;
+
+      const brand = typeof pAny.brand === 'string' ? pAny.brand.trim() : '';
+      if (brand) brandMap.set(brand, (brandMap.get(brand) || 0) + 1);
+
+      const price = getEffectivePrice(p);
+      if (price < minP) minP = price;
+      if (price > maxP) maxP = price;
     }
-    return counts;
+
+    const byBrand = Array.from(brandMap.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+    return {
+      byCategory,
+      bySubcategory,
+      bySubsubcategory,
+      byBrand,
+      catalogMinPrice: minP === Infinity ? 0 : minP,
+      catalogMaxPrice: maxP,
+    };
   }, [products]);
 
   const filteredAndSortedProducts = useMemo(() => {
     let result = products;
 
-    if (selectedCategories.length > 0) {
-      const normalizedSelected = selectedCategories.map((c) => c.toLowerCase());
-      result = result.filter((p) => {
-        const prodCat = (p.category || '').toLowerCase();
-        if (normalizedSelected.includes(prodCat)) return true;
-        if (normalizedSelected.includes('care') && prodCat === 'skincare') return true;
-        return false;
-      });
+    if (filters.categories.length > 0) {
+      const normalizedSelected = filters.categories.map(normalizeCatKey);
+      result = result.filter((p) =>
+        normalizedSelected.includes(normalizeCatKey(p.category || '')),
+      );
     }
 
-    if (selectedSubcategory) {
-      const subNorm = selectedSubcategory.toLowerCase();
+    if (filters.subcategory) {
+      const subNorm = filters.subcategory.toLowerCase();
       result = result.filter((p) => {
         const pAny = p as any;
         return (
@@ -192,8 +266,8 @@ function ProductsPageContent() {
       });
     }
 
-    if (selectedSubsubcategory) {
-      const sub2Norm = selectedSubsubcategory.toLowerCase();
+    if (filters.subsubcategory) {
+      const sub2Norm = filters.subsubcategory.toLowerCase();
       result = result.filter((p) => {
         const pAny = p as any;
         return (
@@ -203,8 +277,43 @@ function ProductsPageContent() {
       });
     }
 
-    if (onlyNew) {
+    if (filters.brands.length > 0) {
+      const brandSet = new Set(filters.brands.map((b) => b.toLowerCase()));
+      result = result.filter((p) => {
+        const b = typeof (p as any).brand === 'string' ? (p as any).brand.trim().toLowerCase() : '';
+        return brandSet.has(b);
+      });
+    }
+
+    if (filters.inStockOnly) {
+      result = result.filter((p) => {
+        const pAny = p as any;
+        const available = pAny.isAvailable !== false;
+        const qty = pAny.quantity !== undefined ? Number(pAny.quantity) : 1;
+        return available && qty > 0;
+      });
+    }
+
+    if (filters.onSaleOnly) {
+      result = result.filter(
+        (p) =>
+          p.discountPrice !== null &&
+          p.discountPrice !== undefined &&
+          Number(p.discountPrice) < Number(p.price),
+      );
+    }
+
+    if (filters.onlyNew) {
       result = result.filter((p) => Boolean((p as any).isNew));
+    }
+
+    const minVal = filters.minPrice.trim() !== '' ? Number(filters.minPrice) : null;
+    const maxVal = filters.maxPrice.trim() !== '' ? Number(filters.maxPrice) : null;
+    if (minVal !== null && !Number.isNaN(minVal)) {
+      result = result.filter((p) => getEffectivePrice(p) >= minVal);
+    }
+    if (maxVal !== null && !Number.isNaN(maxVal)) {
+      result = result.filter((p) => getEffectivePrice(p) <= maxVal);
     }
 
     const q = searchQuery.trim().toLowerCase();
@@ -216,6 +325,7 @@ function ProductsPageContent() {
           p.name?.ru,
           p.name?.arm,
           p.category,
+          translateCategory(p.category, lang),
           pAny.brand,
           pAny.subcategory1,
           pAny.subcategory2,
@@ -224,29 +334,136 @@ function ProductsPageContent() {
       });
     }
 
-    if (sortOrder === 'lowToHigh') {
-      result = [...result].sort((a, b) => (a.discountPrice ?? a.price) - (b.discountPrice ?? b.price));
-    } else if (sortOrder === 'highToLow') {
-      result = [...result].sort((a, b) => (b.discountPrice ?? b.price) - (a.discountPrice ?? a.price));
+    if (filters.sortOrder === 'lowToHigh') {
+      result = [...result].sort((a, b) => getEffectivePrice(a) - getEffectivePrice(b));
+    } else if (filters.sortOrder === 'highToLow') {
+      result = [...result].sort((a, b) => getEffectivePrice(b) - getEffectivePrice(a));
     }
 
     return result;
-  }, [products, selectedCategories, onlyNew, searchQuery, sortOrder]);
+  }, [products, filters, searchQuery, lang]);
 
-  const hasActiveFilters =
-    selectedCategories.length > 0 ||
-    Boolean(selectedSubcategory) ||
-    Boolean(selectedSubsubcategory) ||
-    searchQuery.trim().length > 0 ||
-    onlyNew;
+  // Handlers
+  const handleToggleCategory = (categoryId: string) => {
+    const targetNorm = normalizeCatKey(categoryId);
+    updateFilters((prev) => {
+      const exists = prev.categories.some((c) => normalizeCatKey(c) === targetNorm);
+      const nextCats = exists
+        ? prev.categories.filter((c) => normalizeCatKey(c) !== targetNorm)
+        : [...prev.categories, categoryId];
+      return {
+        ...prev,
+        categories: nextCats,
+        subcategory: exists ? null : prev.subcategory,
+        subsubcategory: exists ? null : prev.subsubcategory,
+      };
+    });
+  };
+
+  const handleSelectSubcategory = (categoryId: string, subcategoryId: string) => {
+    updateFilters((prev) => {
+      const sameSub =
+        prev.subcategory?.toLowerCase() === subcategoryId.toLowerCase() && !prev.subsubcategory;
+      return {
+        ...prev,
+        categories: [categoryId],
+        subcategory: sameSub ? null : subcategoryId,
+        subsubcategory: null,
+      };
+    });
+  };
+
+  const handleSelectSubsubcategory = (
+    categoryId: string,
+    subcategoryId: string,
+    subsubcategoryId: string,
+  ) => {
+    updateFilters((prev) => {
+      const same = prev.subsubcategory?.toLowerCase() === subsubcategoryId.toLowerCase();
+      return {
+        ...prev,
+        categories: [categoryId],
+        subcategory: subcategoryId,
+        subsubcategory: same ? null : subsubcategoryId,
+      };
+    });
+  };
+
+  const handleToggleBrand = (brand: string) => {
+    updateFilters((prev) => {
+      const exists = prev.brands.some((b) => b.toLowerCase() === brand.toLowerCase());
+      return {
+        ...prev,
+        brands: exists
+          ? prev.brands.filter((b) => b.toLowerCase() !== brand.toLowerCase())
+          : [...prev.brands, brand],
+      };
+    });
+  };
+
+  const handleResetAll = () => {
+    const empty: CatalogFilterState = {
+      categories: [],
+      subcategory: null,
+      subsubcategory: null,
+      brands: [],
+      minPrice: '',
+      maxPrice: '',
+      inStockOnly: false,
+      onSaleOnly: false,
+      onlyNew: false,
+      sortOrder: 'default',
+    };
+    setFilters(empty);
+    setSearchQuery('');
+    syncUrl(empty, '');
+  };
+
+  const activeFilterCount =
+    filters.categories.length +
+    (filters.subcategory ? 1 : 0) +
+    (filters.subsubcategory ? 1 : 0) +
+    filters.brands.length +
+    (filters.minPrice.trim() || filters.maxPrice.trim() ? 1 : 0) +
+    (filters.inStockOnly ? 1 : 0) +
+    (filters.onSaleOnly ? 1 : 0) +
+    (filters.onlyNew ? 1 : 0);
+
+  const hasActiveChips = activeFilterCount > 0 || searchQuery.trim().length > 0;
 
   const headingTitle = (() => {
-    if (selectedSubsubcategory) return getCategoryTranslation(selectedSubsubcategory);
-    if (selectedSubcategory) return getCategoryTranslation(selectedSubcategory);
-    if (selectedCategories.length === 1) return getCategoryTranslation(selectedCategories[0]);
-    if (onlyNew) return getTranslation('newOnly');
+    if (filters.subsubcategory) return translateCategory(filters.subsubcategory, lang);
+    if (filters.subcategory) return translateCategory(filters.subcategory, lang);
+    if (filters.categories.length === 1) return translateCategory(filters.categories[0], lang);
+    if (filters.onlyNew) return getTranslation('newOnly');
     return getTranslation('allProducts');
   })();
+
+  const filterPanelElement = (
+    <CategorySidebar
+      filters={filters}
+      counts={filterCounts}
+      activeFilterCount={activeFilterCount}
+      onToggleCategory={handleToggleCategory}
+      onSelectSubcategory={handleSelectSubcategory}
+      onSelectSubsubcategory={handleSelectSubsubcategory}
+      onToggleBrand={handleToggleBrand}
+      onPriceChange={(minPrice, maxPrice) =>
+        updateFilters((prev) => ({ ...prev, minPrice, maxPrice }))
+      }
+      onToggleInStock={() =>
+        updateFilters((prev) => ({ ...prev, inStockOnly: !prev.inStockOnly }))
+      }
+      onToggleOnSale={() =>
+        updateFilters((prev) => ({ ...prev, onSaleOnly: !prev.onSaleOnly }))
+      }
+      onToggleOnlyNew={() =>
+        updateFilters((prev) => ({ ...prev, onlyNew: !prev.onlyNew }))
+      }
+      onSortChange={(sortOrder) => updateFilters((prev) => ({ ...prev, sortOrder }))}
+      onResetAll={handleResetAll}
+    />
+  );
 
   return (
     <>
@@ -261,50 +478,8 @@ function ProductsPageContent() {
       <div className={styles.pageOverlay} />
 
       <div className={styles.container}>
-        <div className={styles.sidebarColumn}>
-          <CategorySidebar
-            selectedCategories={selectedCategories}
-            onCategoryChange={handleCategoryChange}
-            categoryCounts={categoryCounts}
-          />
-          <aside className={styles.sidebar}>
-            <div className={styles.filterSection} style={{ marginBottom: 0 }}>
-              <h3 className={styles.filterTitle}>{getTranslation('sortByPrice')}</h3>
-              <div className={styles.sortPillList} role="radiogroup" aria-label={getTranslation('sortByPrice')}>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={sortOrder === 'default'}
-                  className={`${styles.sortPill} ${sortOrder === 'default' ? styles.sortPillActive : ''}`}
-                  onClick={() => setSortOrder('default')}
-                >
-                  <ArrowUpDown size={14} />
-                  <span>{getTranslation('defaultSort')}</span>
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={sortOrder === 'lowToHigh'}
-                  className={`${styles.sortPill} ${sortOrder === 'lowToHigh' ? styles.sortPillActive : ''}`}
-                  onClick={() => setSortOrder('lowToHigh')}
-                >
-                  <ArrowUp size={14} />
-                  <span>{getTranslation('lowToHigh')}</span>
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={sortOrder === 'highToLow'}
-                  className={`${styles.sortPill} ${sortOrder === 'highToLow' ? styles.sortPillActive : ''}`}
-                  onClick={() => setSortOrder('highToLow')}
-                >
-                  <ArrowDown size={14} />
-                  <span>{getTranslation('highToLow')}</span>
-                </button>
-              </div>
-            </div>
-          </aside>
-        </div>
+        {/* Desktop Unified Sticky Scrollable Filter Rail */}
+        <div className={styles.sidebarColumn}>{filterPanelElement}</div>
 
         <main className={styles.mainContent}>
           <div className={styles.catalogHeaderBar}>
@@ -316,13 +491,17 @@ function ProductsPageContent() {
             </div>
 
             <div className={styles.headerControls}>
+              {/* Mobile Filter Drawer Trigger */}
               <button
                 type="button"
-                className={`${styles.newToggleBtn} ${onlyNew ? styles.newToggleActive : ''}`}
-                onClick={() => setOnlyNew((prev) => !prev)}
+                className={styles.mobileFilterBtn}
+                onClick={() => setIsMobileDrawerOpen(true)}
               >
-                <Sparkles size={14} />
-                <span>{getTranslation('newOnly')}</span>
+                <SlidersHorizontal size={15} />
+                <span>{getTranslation('filtersBtn')}</span>
+                {activeFilterCount > 0 && (
+                  <span className={styles.mobileFilterCount}>{activeFilterCount}</span>
+                )}
               </button>
 
               <div className={styles.searchBar}>
@@ -330,7 +509,7 @@ function ProductsPageContent() {
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => handleSearchChange(e.target.value)}
                   placeholder={getTranslation('searchPlaceholder')}
                   className={styles.searchInput}
                   aria-label="Search products"
@@ -338,7 +517,7 @@ function ProductsPageContent() {
                 {searchQuery && (
                   <button
                     type="button"
-                    onClick={() => setSearchQuery('')}
+                    onClick={() => handleSearchChange('')}
                     className={styles.searchClearBtn}
                     aria-label="Clear search"
                   >
@@ -349,47 +528,101 @@ function ProductsPageContent() {
             </div>
           </div>
 
-          {hasActiveFilters && (
+          {hasActiveChips && (
             <div className={styles.activeChipsBar}>
-              {selectedCategories.map((cat) => (
+              {filters.categories.map((cat) => (
                 <button
                   key={cat}
                   type="button"
                   className={styles.filterChip}
-                  onClick={() => handleCategoryChange(cat)}
+                  onClick={() => handleToggleCategory(cat)}
                 >
-                  <span>{getCategoryTranslation(cat)}</span>
+                  <span>{translateCategory(cat, lang)}</span>
                   <X size={13} />
                 </button>
               ))}
-              {selectedSubcategory && (
+              {filters.subcategory && (
                 <button
                   type="button"
                   className={styles.filterChip}
-                  onClick={() => {
-                    setSelectedSubcategory(null);
-                    setSelectedSubsubcategory(null);
-                  }}
+                  onClick={() =>
+                    updateFilters((prev) => ({
+                      ...prev,
+                      subcategory: null,
+                      subsubcategory: null,
+                    }))
+                  }
                 >
-                  <span>{getCategoryTranslation(selectedSubcategory)}</span>
+                  <span>{translateCategory(filters.subcategory, lang)}</span>
                   <X size={13} />
                 </button>
               )}
-              {selectedSubsubcategory && (
+              {filters.subsubcategory && (
                 <button
                   type="button"
                   className={styles.filterChip}
-                  onClick={() => setSelectedSubsubcategory(null)}
+                  onClick={() =>
+                    updateFilters((prev) => ({ ...prev, subsubcategory: null }))
+                  }
                 >
-                  <span>{getCategoryTranslation(selectedSubsubcategory)}</span>
+                  <span>{translateCategory(filters.subsubcategory, lang)}</span>
                   <X size={13} />
                 </button>
               )}
-              {onlyNew && (
+              {filters.brands.map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  className={styles.filterChip}
+                  onClick={() => handleToggleBrand(b)}
+                >
+                  <span>{b}</span>
+                  <X size={13} />
+                </button>
+              ))}
+              {(filters.minPrice.trim() || filters.maxPrice.trim()) && (
                 <button
                   type="button"
                   className={styles.filterChip}
-                  onClick={() => setOnlyNew(false)}
+                  onClick={() =>
+                    updateFilters((prev) => ({ ...prev, minPrice: '', maxPrice: '' }))
+                  }
+                >
+                  <span>
+                    {filters.minPrice.trim() || '0'} – {filters.maxPrice.trim() || '∞'} AMD
+                  </span>
+                  <X size={13} />
+                </button>
+              )}
+              {filters.inStockOnly && (
+                <button
+                  type="button"
+                  className={styles.filterChip}
+                  onClick={() =>
+                    updateFilters((prev) => ({ ...prev, inStockOnly: false }))
+                  }
+                >
+                  <span>{getTranslation('inStock')}</span>
+                  <X size={13} />
+                </button>
+              )}
+              {filters.onSaleOnly && (
+                <button
+                  type="button"
+                  className={styles.filterChip}
+                  onClick={() =>
+                    updateFilters((prev) => ({ ...prev, onSaleOnly: false }))
+                  }
+                >
+                  <span>{getTranslation('onSale')}</span>
+                  <X size={13} />
+                </button>
+              )}
+              {filters.onlyNew && (
+                <button
+                  type="button"
+                  className={styles.filterChip}
+                  onClick={() => updateFilters((prev) => ({ ...prev, onlyNew: false }))}
                 >
                   <span>{getTranslation('newOnly')}</span>
                   <X size={13} />
@@ -399,13 +632,13 @@ function ProductsPageContent() {
                 <button
                   type="button"
                   className={styles.filterChip}
-                  onClick={() => setSearchQuery('')}
+                  onClick={() => handleSearchChange('')}
                 >
                   <span>&ldquo;{searchQuery.trim()}&rdquo;</span>
                   <X size={13} />
                 </button>
               )}
-              <button type="button" className={styles.clearAllBtn} onClick={clearAllFilters}>
+              <button type="button" className={styles.clearAllBtn} onClick={handleResetAll}>
                 {getTranslation('clearAll')}
               </button>
             </div>
@@ -440,6 +673,49 @@ function ProductsPageContent() {
           )}
         </main>
       </div>
+
+      {/* Mobile Slide-Over Frosted Glass Filter Drawer */}
+      <AnimatePresence>
+        {isMobileDrawerOpen && (
+          <>
+            <motion.div
+              className={styles.mobileDrawerOverlay}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsMobileDrawerOpen(false)}
+            />
+            <motion.div
+              className={styles.mobileDrawer}
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 260 }}
+            >
+              <div className={styles.mobileDrawerTop}>
+                <button
+                  type="button"
+                  className={styles.mobileCloseBtn}
+                  onClick={() => setIsMobileDrawerOpen(false)}
+                  aria-label="Close filters"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              <div className={styles.mobileDrawerScroll}>{filterPanelElement}</div>
+              <div className={styles.mobileDrawerFooter}>
+                <button
+                  type="button"
+                  className={styles.showProductsBtn}
+                  onClick={() => setIsMobileDrawerOpen(false)}
+                >
+                  {getTranslation('showProducts')} ({filteredAndSortedProducts.length})
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       <ProductDetailsModal
         isOpen={isModalOpen}
