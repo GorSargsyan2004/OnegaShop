@@ -654,7 +654,11 @@ export default function CosmeticsPhysicsHero() {
       </AnimatePresence>
 
       {/* Top-right Physics Controls & Theme Swatch Indicator */}
-      <div className={styles.controlsBar}>
+      <div
+        className={`${styles.controlsBar} ${
+          activeTheme.headerInk === 'light' ? styles.controlsBarDark : ''
+        }`}
+      >
         <div className={styles.themeDots} role="group" aria-label="Hero theme selector">
           {HERO_THEMES.map((theme, idx) => (
             <button
