@@ -37,8 +37,19 @@ export default function BlogPostPage() {
     fetchPost();
   }, [id]);
 
-  if (isLoading) return <div style={{ color: 'white', textAlign: 'center', marginTop: '10rem' }}>Loading post...</div>;
-  if (!post) return <div style={{ color: 'white', textAlign: 'center', marginTop: '10rem' }}>Blog post not found.</div>;
+  const blogCopy = (() => {
+    switch (lang) {
+      case 'arm':
+        return { loading: 'Բեռնվում է...', notFound: 'Հրապարակումը չի գտնվել։', gallery: 'Պատկերասրահ' };
+      case 'ru':
+        return { loading: 'Загрузка...', notFound: 'Публикация не найдена.', gallery: 'Галерея' };
+      default:
+        return { loading: 'Loading post...', notFound: 'Blog post not found.', gallery: 'Gallery' };
+    }
+  })();
+
+  if (isLoading) return <div style={{ color: 'var(--foreground)', textAlign: 'center', marginTop: '10rem' }}>{blogCopy.loading}</div>;
+  if (!post) return <div style={{ color: 'var(--foreground)', textAlign: 'center', marginTop: '10rem' }}>{blogCopy.notFound}</div>;
 
   const title = post.title[lang] || post.title.en;
   const subtitle = post.subtitle ? (post.subtitle[lang] || post.subtitle.en) : null;
@@ -80,7 +91,7 @@ export default function BlogPostPage() {
 
           {secondaryImages.length > 0 && (
             <div>
-              <h3 style={{ marginBottom: '1rem', color: '#ff7e67' }}>Gallery</h3>
+              <h3 style={{ marginBottom: '1rem', color: '#ff7e67' }}>{blogCopy.gallery}</h3>
               <div className={styles.galleryGrid}>
                 {displayedImages.map((img: string, idx: number) => {
                   const isLast = idx === 2 && showMore;
@@ -125,7 +136,7 @@ export default function BlogPostPage() {
                 <X size={24} />
               </button>
               
-              <h2 style={{ color: 'white', textAlign: 'center' }}>{title} - Gallery</h2>
+              <h2 style={{ color: 'white', textAlign: 'center' }}>{title} - {blogCopy.gallery}</h2>
               
               {images.map((img: string, idx: number) => (
                 <img key={idx} src={resolveImg(img)} alt={`full-${idx}`} className={styles.modalImage} />

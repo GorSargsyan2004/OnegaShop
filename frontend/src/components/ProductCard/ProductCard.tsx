@@ -8,6 +8,7 @@ import { Heart } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Product } from '@/data/mockProducts';
 import { useCart } from '@/context/CartContext';
+import { translateCategory } from '@/utils/categoryTranslations';
 
 interface ProductCardProps {
   product: Product;
@@ -83,7 +84,9 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
         )}
       </div>
       <div style={{ flex: 1 }}>
-        <p style={{ fontSize: '0.8rem', color: '#999', marginBottom: '0.2rem' }}>{product.category}</p>
+        <p style={{ fontSize: '0.8rem', color: '#8c7068', marginBottom: '0.2rem' }}>
+          {translateCategory(product.category, lang)}
+        </p>
         <h3 className={styles.productName}>{product.name[lang as keyof typeof product.name] || product.name.en}</h3>
       </div>
       <p className={styles.productPrice}>{product.price.toLocaleString()} AMD</p>

@@ -63,7 +63,10 @@ const CartDrawer = () => {
         successTitle: 'Order Submitted!',
         successMsg: 'We will call you shortly to confirm your order.',
         continue: 'Continue Shopping',
-        loading: 'Loading...'
+        loading: 'Loading...',
+        orderError: 'An error occurred while submitting your order.',
+        statusPENDING: 'Pending',
+        statusAPPLIED: 'Confirmed'
       },
       'ru': {
         cart: 'Ваша корзина',
@@ -78,7 +81,10 @@ const CartDrawer = () => {
         successTitle: 'Заказ оформлен!',
         successMsg: 'Мы скоро позвоним вам для подтверждения заказа.',
         continue: 'Продолжить покупки',
-        loading: 'Загрузка...'
+        loading: 'Загрузка...',
+        orderError: 'Произошла ошибка при оформлении заказа.',
+        statusPENDING: 'В обработке',
+        statusAPPLIED: 'Подтверждён'
       },
       'arm': {
         cart: 'Ձեր զամբյուղը',
@@ -93,7 +99,10 @@ const CartDrawer = () => {
         successTitle: 'Պատվերը Գրանցված է!',
         successMsg: 'Մենք շուտով կզանգահարենք ձեզ պատվերը հաստատելու համար:',
         continue: 'Շարունակել գնումները',
-        loading: 'Բեռնվում է...'
+        loading: 'Բեռնվում է...',
+        orderError: 'Պատվերը գրանցելիս սխալ է տեղի ունեցել։',
+        statusPENDING: 'Սպասման մեջ',
+        statusAPPLIED: 'Հաստատված'
       }
     };
     return translations[lang]?.[key] || translations['en'][key];
@@ -149,7 +158,7 @@ const CartDrawer = () => {
       setName('');
     } catch (err) {
       console.error(err);
-      setError('An error occurred while submitting your order.');
+      setError(getTranslation('orderError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -283,7 +292,7 @@ const CartDrawer = () => {
                           <div className={styles.orderHeader}>
                             <span>{new Date(order.createdAt).toLocaleDateString()}</span>
                             <span className={`${styles.orderStatus} ${order.status === 'APPLIED' ? styles.statusAPPLIED : styles.statusPENDING}`}>
-                              {order.status}
+                              {order.status === 'APPLIED' ? getTranslation('statusAPPLIED') : getTranslation('statusPENDING')}
                             </span>
                           </div>
                           <div>

@@ -48,14 +48,17 @@ export default function Home() {
       en: {
         featured: 'Featured Collections',
         blog: 'From the Blog',
+        noPosts: 'No posts found.',
       },
       ru: {
         featured: 'Популярные коллекции',
         blog: 'Из нашего блога',
+        noPosts: 'Публикаций пока нет.',
       },
       arm: {
         featured: 'Առաջարկվող հավաքածուներ',
         blog: 'Մեր բլոգից',
+        noPosts: 'Հրապարակումներ չկան։',
       },
     };
     return translations[lang]?.[key] || translations.en[key];
@@ -216,7 +219,7 @@ export default function Home() {
                   ))}
                 {blogs.length === 0 && (
                   <p style={{ textAlign: 'center', width: '100%', color: '#7a6862' }}>
-                    No posts found.
+                    {getTranslation('noPosts')}
                   </p>
                 )}
               </div>

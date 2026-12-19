@@ -15,6 +15,9 @@ const Footer = () => {
         desc: 'Discover your true aesthetic glow with our carefully curated cosmetics.',
         contact: 'Contact Us',
         visit: 'Visit Our Store',
+        phoneLabel: 'Phone:',
+        emailLabel: 'Email:',
+        addressLabel: 'Address:',
         address: 'Syunik, Kajaran, Lernagortsner 16/33',
         phone: '093 099 236',
         email: 'onegacosmetics@gmail.com',
@@ -24,6 +27,9 @@ const Footer = () => {
         desc: 'Откройте для себя истинное эстетическое сияние с нашей тщательно подобранной косметикой.',
         contact: 'Связаться с нами',
         visit: 'Посетите наш магазин',
+        phoneLabel: 'Телефон:',
+        emailLabel: 'Эл. почта:',
+        addressLabel: 'Адрес:',
         address: 'Сюник, Каджаран, Лернагорцнер 16/33',
         phone: '093 099 236',
         email: 'onegacosmetics@gmail.com',
@@ -33,6 +39,9 @@ const Footer = () => {
         desc: 'Բացահայտեք ձեր իրական գեղեցկությունը մեր խնամքով ընտրված կոսմետիկայի միջոցով:',
         contact: 'Կապ մեզ հետ',
         visit: 'Այցելեք մեր խանութ',
+        phoneLabel: 'Հեռախոս․',
+        emailLabel: 'Էլ․ փոստ․',
+        addressLabel: 'Հասցե․',
         address: 'Սյունիք, Քաջարան, Լեռնագործներ 16/33',
         phone: '093 099 236',
         email: 'onegacosmetics@gmail.com',
@@ -53,15 +62,15 @@ const Footer = () => {
         <div className={styles.contact}>
           <h3 className={styles.contactTitle}>{getTranslation('contact')}</h3>
           <div className={styles.contactItem}>
-            <strong>Phone:</strong>
+            <strong>{getTranslation('phoneLabel')}</strong>
             {getTranslation('phone')}
           </div>
           <div className={styles.contactItem}>
-            <strong>Email:</strong>
+            <strong>{getTranslation('emailLabel')}</strong>
             {getTranslation('email')}
           </div>
           <div className={styles.contactItem}>
-            <strong>Address:</strong>
+            <strong>{getTranslation('addressLabel')}</strong>
             {getTranslation('address')}
           </div>
         </div>

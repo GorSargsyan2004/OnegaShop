@@ -4,7 +4,9 @@ import React, { useState, useEffect } from 'react';
 import styles from './ProductDetailsModal.module.css';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
+import { useCart } from '@/context/CartContext';
 import { Product } from '@/data/mockProducts';
+import { translateCategory } from '@/utils/categoryTranslations';
 import { Heart, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -17,6 +19,7 @@ interface ProductDetailsModalProps {
 const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({ product, isOpen, onClose }) => {
   const { isAuthenticated, openLoginModal, favorites, toggleFavorite } = useAuth();
   const { lang } = useLanguage();
+  const { addToCart } = useCart();
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   // Reset image index when product changes
@@ -88,18 +91,24 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({ product, isOp
           </div>
 
           <div className={styles.infoSection}>
-            <span className={styles.category}>{product.category}</span>
+            <span className={styles.category}>{translateCategory(product.category, lang)}</span>
             <h2 className={styles.title}>
               {product.name[lang as keyof typeof product.name] || product.name.en}
             </h2>
             <div className={styles.price}>{product.price.toLocaleString()} AMD</div>
 
             <p className={styles.description}>
-              {product.description[lang as keyof typeof product.description] || product.description.en}
+              {product.description?.[lang as keyof typeof product.description] || product.description?.en || ''}
             </p>
 
             <div className={styles.actions}>
-              <button className={styles.addBtn}>
+              <button
+                className={styles.addBtn}
+                onClick={() => {
+                  addToCart(product);
+                  onClose();
+                }}
+              >
                 {getTranslation('addToCart')}
               </button>
 

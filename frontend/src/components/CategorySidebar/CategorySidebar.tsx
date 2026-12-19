@@ -3,8 +3,9 @@
 import React from 'react';
 import styles from './CategorySidebar.module.css';
 import { useLanguage } from '@/context/LanguageContext';
+import { translateCategory } from '@/utils/categoryTranslations';
 
-export const CATEGORIES = ['Brands', 'Makeup', 'Care', 'Men', 'Hair', 'Fragrance'];
+export const CATEGORIES = ['Brands', 'Makeup', 'Care', 'Nails', 'Body', 'Hair', 'Men', 'Fragrance'];
 
 interface CategorySidebarProps {
   selectedCategories: string[];
@@ -73,7 +74,7 @@ const CategorySidebar: React.FC<CategorySidebarProps> = ({
                     checked={isChecked}
                     onChange={() => onCategoryChange(cat)}
                   />
-                  <span>{getTranslation(cat)}</span>
+                  <span>{translateCategory(cat, lang)}</span>
                 </span>
                 {count !== undefined && <span className={styles.countBadge}>{count}</span>}
               </label>

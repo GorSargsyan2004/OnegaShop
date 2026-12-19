@@ -9,12 +9,17 @@ import { useLanguage } from '@/context/LanguageContext';
 import { MOCK_PRODUCTS, Product } from '@/data/mockProducts';
 import ProductDetailsModal from '@/components/ProductDetailsModal/ProductDetailsModal';
 import CategorySidebar from '@/components/CategorySidebar/CategorySidebar';
+import { translateCategory } from '@/utils/categoryTranslations';
 
 function ProductsPageContent() {
   const searchParams = useSearchParams();
   const categoryParam = searchParams.get('category');
+  const subcategoryParam = searchParams.get('subcategory');
+  const subsubcategoryParam = searchParams.get('subsubcategory');
 
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
+  const [selectedSubsubcategory, setSelectedSubsubcategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyNew, setOnlyNew] = useState(false);
   const [sortOrder, setSortOrder] = useState<'default' | 'lowToHigh' | 'highToLow'>('default');
@@ -91,9 +96,7 @@ function ProductsPageContent() {
   };
 
   const getCategoryTranslation = (param: string) => {
-    const key = param.toLowerCase();
-    const trans = getTranslation(key);
-    return trans !== key ? trans : param;
+    return translateCategory(param, lang);
   };
 
   useEffect(() => {
@@ -109,7 +112,9 @@ function ProductsPageContent() {
       setSelectedCategories([]);
       setOnlyNew(false);
     }
-  }, [categoryParam]);
+    setSelectedSubcategory(subcategoryParam);
+    setSelectedSubsubcategory(subsubcategoryParam);
+  }, [categoryParam, subcategoryParam, subsubcategoryParam]);
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -142,6 +147,8 @@ function ProductsPageContent() {
 
   const clearAllFilters = () => {
     setSelectedCategories([]);
+    setSelectedSubcategory(null);
+    setSelectedSubsubcategory(null);
     setSearchQuery('');
     setOnlyNew(false);
     setSortOrder('default');
@@ -151,7 +158,12 @@ function ProductsPageContent() {
     const counts: Record<string, number> = {};
     for (const p of products) {
       const key = (p.category || '').toLowerCase();
-      if (key) counts[key] = (counts[key] || 0) + 1;
+      if (key) {
+        counts[key] = (counts[key] || 0) + 1;
+        if (key === 'skincare') {
+          counts['care'] = (counts['care'] || 0) + 1;
+        }
+      }
     }
     return counts;
   }, [products]);
@@ -161,9 +173,34 @@ function ProductsPageContent() {
 
     if (selectedCategories.length > 0) {
       const normalizedSelected = selectedCategories.map((c) => c.toLowerCase());
-      result = result.filter((p) =>
-        normalizedSelected.includes((p.category || '').toLowerCase()),
-      );
+      result = result.filter((p) => {
+        const prodCat = (p.category || '').toLowerCase();
+        if (normalizedSelected.includes(prodCat)) return true;
+        if (normalizedSelected.includes('care') && prodCat === 'skincare') return true;
+        return false;
+      });
+    }
+
+    if (selectedSubcategory) {
+      const subNorm = selectedSubcategory.toLowerCase();
+      result = result.filter((p) => {
+        const pAny = p as any;
+        return (
+          (pAny.subcategory1 || '').toLowerCase() === subNorm ||
+          (pAny.subcategory2 || '').toLowerCase() === subNorm
+        );
+      });
+    }
+
+    if (selectedSubsubcategory) {
+      const sub2Norm = selectedSubsubcategory.toLowerCase();
+      result = result.filter((p) => {
+        const pAny = p as any;
+        return (
+          (pAny.subcategory2 || '').toLowerCase() === sub2Norm ||
+          (pAny.subcategory1 || '').toLowerCase() === sub2Norm
+        );
+      });
     }
 
     if (onlyNew) {
@@ -196,7 +233,20 @@ function ProductsPageContent() {
     return result;
   }, [products, selectedCategories, onlyNew, searchQuery, sortOrder]);
 
-  const hasActiveFilters = selectedCategories.length > 0 || searchQuery.trim().length > 0 || onlyNew;
+  const hasActiveFilters =
+    selectedCategories.length > 0 ||
+    Boolean(selectedSubcategory) ||
+    Boolean(selectedSubsubcategory) ||
+    searchQuery.trim().length > 0 ||
+    onlyNew;
+
+  const headingTitle = (() => {
+    if (selectedSubsubcategory) return getCategoryTranslation(selectedSubsubcategory);
+    if (selectedSubcategory) return getCategoryTranslation(selectedSubcategory);
+    if (selectedCategories.length === 1) return getCategoryTranslation(selectedCategories[0]);
+    if (onlyNew) return getTranslation('newOnly');
+    return getTranslation('allProducts');
+  })();
 
   return (
     <>
@@ -259,11 +309,7 @@ function ProductsPageContent() {
         <main className={styles.mainContent}>
           <div className={styles.catalogHeaderBar}>
             <div className={styles.titleBlock}>
-              <h1 className={styles.pageTitle}>
-                {categoryParam
-                  ? `${getCategoryTranslation(categoryParam)} ${getTranslation('products')}`
-                  : getTranslation('allProducts')}
-              </h1>
+              <h1 className={styles.pageTitle}>{headingTitle}</h1>
               <span className={styles.resultsBadge}>
                 {filteredAndSortedProducts.length} {getTranslation('results')}
               </span>
@@ -316,6 +362,29 @@ function ProductsPageContent() {
                   <X size={13} />
                 </button>
               ))}
+              {selectedSubcategory && (
+                <button
+                  type="button"
+                  className={styles.filterChip}
+                  onClick={() => {
+                    setSelectedSubcategory(null);
+                    setSelectedSubsubcategory(null);
+                  }}
+                >
+                  <span>{getCategoryTranslation(selectedSubcategory)}</span>
+                  <X size={13} />
+                </button>
+              )}
+              {selectedSubsubcategory && (
+                <button
+                  type="button"
+                  className={styles.filterChip}
+                  onClick={() => setSelectedSubsubcategory(null)}
+                >
+                  <span>{getCategoryTranslation(selectedSubsubcategory)}</span>
+                  <X size={13} />
+                </button>
+              )}
               {onlyNew && (
                 <button
                   type="button"
