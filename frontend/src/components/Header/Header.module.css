@@ -35,7 +35,7 @@
 }
 
 .headerScrolled .logoImage {
-  height: 52px;
+  height: 46px;
 }
 
 .leftSection {
@@ -45,24 +45,183 @@
 }
 
 .logo {
+  position: relative;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   width: fit-content;
+  padding: 4px 6px;
+  border-radius: 16px;
+  overflow: visible;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Soft whisper aura behind logo on hover (no opaque oval blob) */
+.logo::before {
+  content: '';
+  position: absolute;
+  inset: -4px -8px;
+  border-radius: 20px;
+  background: radial-gradient(
+    ellipse at 42% 52%,
+    rgba(232, 122, 106, 0.16) 0%,
+    rgba(116, 185, 228, 0.14) 50%,
+    transparent 76%
+  );
+  filter: blur(10px);
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Minimalistic champagne-coral accent hairline expanding on hover */
+.logo::after {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(72, 158, 212, 0.72) 32%,
+    rgba(232, 122, 106, 0.85) 68%,
+    transparent 100%
+  );
+  transform: scaleX(0);
+  transform-origin: center;
+  opacity: 0;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.logoMark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  overflow: visible;
 }
 
 .logoImage {
-  height: 75px;
+  height: 60px;
   width: auto;
-  transition: all 0.3s ease;
-  border-radius: 50%;
-  padding: 5px;
+  display: block;
+  object-fit: contain;
+  border-radius: 0;
+  padding: 0;
+  transition:
+    height 0.3s ease,
+    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.logo:hover .logoImage {
-  content: url('/logo_hovered.png');
-  background: radial-gradient(circle, var(--salmon) 0%, var(--cyan) 100%);
-  filter: drop-shadow(0 0 10px var(--cyan));
+.logoBase {
+  position: relative;
+  z-index: 1;
+  opacity: 1;
+}
+
+.logoHover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.logoSheen {
+  position: absolute;
+  inset: -2px;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.logoSheen::before {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: -65%;
+  width: 44%;
+  height: 140%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  transform: skewX(-22deg);
+  opacity: 0;
+}
+
+.logo:hover {
+  transform: translateY(-1.5px) scale(1.035);
+}
+
+.logo:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.logo:hover::before {
+  opacity: 1;
+  transform: scale(1.04);
+  animation: logoAuraPulse 2.8s ease-in-out infinite;
+}
+
+.logo:hover::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.logo:hover .logoBase {
+  opacity: 0;
+}
+
+.logo:hover .logoHover {
+  opacity: 1;
+  filter: drop-shadow(0 4px 12px rgba(96, 174, 224, 0.28))
+    drop-shadow(0 2px 6px rgba(232, 122, 106, 0.16));
+}
+
+.logo:hover .logoSheen::before {
+  opacity: 1;
+  animation: logoGlintSweep 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes logoGlintSweep {
+  0% {
+    left: -65%;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    left: 135%;
+    opacity: 0;
+  }
+}
+
+@keyframes logoAuraPulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1.02);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
 }
 
 .navLinks {

@@ -110,8 +110,21 @@ const Header = () => {
   return (
     <header className={`${styles.header} ${isScrolled ? styles.headerScrolled : ''}`}>
       <div className={styles.leftSection}>
-        <Link href="/" className={styles.logo}>
-          <img src="/logo.png" alt="OnegaShop" className={styles.logoImage} />
+        <Link href="/" className={styles.logo} aria-label="OnegaShop Home">
+          <span className={styles.logoMark}>
+            <img
+              src="/logo.png"
+              alt="OnegaShop"
+              className={`${styles.logoImage} ${styles.logoBase}`}
+            />
+            <img
+              src="/logo_hovered.png"
+              alt=""
+              aria-hidden="true"
+              className={`${styles.logoImage} ${styles.logoHover}`}
+            />
+            <span className={styles.logoSheen} aria-hidden="true" />
+          </span>
         </Link>
       </div>
 
