@@ -1,50 +1,127 @@
-# OnegaShop
+# OnegaShop — Cosmetics & Fragrance E-Commerce Platform
 
-## Project Overview
-OnegaShop is a high-end, aesthetic e-commerce platform for curated cosmetics. Built on a resilient NestJS micro-services backend and a Next.js glassmorphic frontend, it provides a seamless, secure, and multi-lingual shopping experience for customers alongside robust inventory management for administrators.
-
----
-
-## Customer Guide
-
-### Browsing & Language Support
-Customers are greeted with a minimalist, Framer-Motion powered catalog. All product titles and descriptions dynamically switch between English, Russian, and Armenian based on the user's selected preference in the navigation header.
-
-### Authentication
-To ensure the security of orders and history, OnegaShop requires users to create an account.
-- **Registration:** Click "Login", switch to "Register", and provide an email. You will receive an OTP (One-Time Password) to verify your identity.
-- **Recovery:** Forgotten passwords can be securely reset via the OTP verification flow.
-
-### Checkout Flow & Order History
-- **Cart Drawer:** Add products to your cart and manage quantities effortlessly. If a product is discounted, you will clearly see the original price crossed out.
-- **Checkout:** When checking out, a valid phone number is **mandatory**. Upon successful submission, a smooth success animation will confirm your order, and we will call you shortly to process it.
-- **My Orders:** Click the "My Orders" tab within the Cart Drawer to track your historical and pending orders in real-time.
+OnegaShop (*Onega Beauty Atelier*) is a luxury cosmetics and fragrance e-commerce platform built with a **NestJS microservices backend** and a **Next.js 14 frosted-glass frontend**. It combines an interactive storefront with full **English, Russian, and Armenian** localization, secure **Google OAuth 2.0 & Email OTP** authentication, and a full-featured **Admin Atelier** supporting live inventory sync from retail Excel/CSV exports.
 
 ---
 
-## Admin Guide
+## Highlights
 
-### Accessing the Dashboard
-The Administration panel is heavily secured by our API Gateway RBAC (Role-Based Access Control). 
-To access it:
-1. Log in via the main website modal using an account assigned the `ADMIN` role.
-2. Navigate directly to `http://localhost:3005/admin`.
-*Note: Unauthorized users or guests will be met with a 403 Forbidden screen.*
+- **Interactive Storefront & Adaptive Glassmorphism**
+  - **Physics Hero (`/`):** Interactive Matter.js falling cosmetics showcase where shoppers can grab, drag, and toss items, paired with 7 rotating editorial hero backdrops and synchronized color themes.
+  - **Catalog (`/products`):** Animated logo video backdrop (`intro.mp4` → `logo_loop.mp4`), multi-level category/subcategory filtering, brand/stock/sale/price filters, and smooth perceptual RGB color theme rotation (locks on manual color pick).
+  - **Product Showcase:** Theme-adaptive glass modal with automatic **Fragrance Notes Pyramid** parsing (`Top · Heart · Base`), exact stock badges, stock-aware quantity stepper, and wishlist likes.
+  - **Floating Cart & Wishlist Drawers:** Persistent cart, real-time discount savings, phone-confirmed checkout, and live order status tracking.
+  - **Trilingual UX:** Full **EN / RU / ARM** localization across navigation, categories, product metadata, modals, drawers, blog posts, and admin tools.
 
-### Management & Operations
-The Admin Dashboard provides two primary tabs for store operations:
-- **Product Management:** Add new inventory using the multi-language form. You must provide translations for Title and Description in AM, RU, and EN to ensure the customer-facing frontend remains consistent.
-- **Order Management:** View all customer orders chronologically. 
-  - **Stock Safety:** Orders begin in a `PENDING` state. When you click **Apply**, the backend initiates an atomic database transaction. It verifies the current stock; if sufficient, it deducts the inventory and moves the order to `APPLIED`. If stock is insufficient, the system will block the application to prevent phantom inventory tracking.
+- **Admin Atelier (`/admin`)**
+  - **Live KPI Strip:** Catalog count (with low/out-of-stock indicators), pending orders alert, confirmed revenue in AMD, and collections/blog counts.
+  - **Inventory & Products:** Search & filter by SKU/name/brand/category/stock/status, inline `- / qty / +` stock stepper, one-click Active/Inactive toggle, inline row delete confirmation, and drag-and-drop image upload (`/api/admin/upload`).
+  - **Retail Excel/CSV Bulk Sync:** Native import for `.xlsx` / `.csv` retail stock exports (`Code, Name, Quantity, Category, Subcat1, Subcat2, Brand, New, Price, Description, Link to picture`) with automatic ARM/RU/EN category normalization, repeatable **Upsert/Sync by Code**, optional **SSRF-safe local image caching** to `/uploads/`, and optional **full-snapshot out-of-stock sync**.
+  - **Orders, Collections & Blog:** Newest-first order management with customer info, sanitized `tel:` phone links, expandable line items, atomic stock-deducting **Confirm** and **Cancel** workflows, curated homepage collections, and multi-image editorial blog management.
 
-### Configuration & Security
-Sensitive credentials such as the database URL, JWT secret, internal gateway secret, and Redis credentials are injected securely via the `.env` file at the root of the project (copy `.env.example` to `.env` and fill in strong random secrets). **Never expose the `.env` file or commit it to version control.**
-- **Database Migrations:** The canonical Prisma schema and migrations live in `prisma/schema.prisma`. After updating it, run `npm run prisma:generate` (or `npx prisma generate --schema=prisma/schema.prisma`) to synchronize the TypeScript client.
+- **Security Hardened**
+  - `HttpOnly`, `SameSite=Lax` cookie sessions (`onega_token`) with **Redis-backed JWT revocation** (`jti` denylist on logout & per-user invalidation on password reset) and zero raw JWT exposure in JSON responses.
+  - **Google OAuth 2.0** with PKCE (`S256`), single-use Redis `state`, verified email checks, and 60s single-use exchange tickets.
+  - **CSRF Origin verification** on state-changing routes and **tiered Redis rate limiting** at the API gateway.
+  - **Least-privilege Docker secret scoping**, timing-safe `x-internal-secret` gateway-to-service trust, strict `ValidationPipe` (`whitelist` + `forbidNonWhitelisted`), magic-byte image validation (JPEG/PNG/WebP/GIF only), and server-side order pricing.
 
 ---
 
-## 🐳 Docker Setup
-To run the full stack (Frontend, API Gateway, Auth Service, Product Service, PostgreSQL, and Redis):
+## Architecture & Monorepo Structure
+
+```text
+OnegaShop/
+├── frontend/                   # Next.js 14 (App Router) storefront & /admin UI (port 3005)
+├── services/
+│   ├── api-gateway/            # Edge NestJS proxy, JWT/Redis auth, CSRF guard, rate limiting (port 3000)
+│   ├── auth-service/           # Email/OTP auth, Google OAuth 2.0, session revocation (internal :3001)
+│   └── product-service/        # Products, likes, restock, orders, admin CRUD, Excel import, uploads (internal :3002)
+├── libs/
+│   └── shared/                 # Shared DownstreamAuthGuard, RolesGuard, Roles decorator, AllExceptionsFilter
+├── prisma/
+│   ├── schema.prisma           # Canonical PostgreSQL schema
+│   ├── migrations/             # Prisma migration history
+│   └── seed.ts                 # Env-driven admin user seeder
+├── docker-compose.yml          # Full 6-container stack (Postgres, Redis, 3 backend services, Frontend)
+└── .env.example                # Environment variable template
+```
+
+| Service | Host Port | Internal Port | Role |
+|---|---|---|---|
+| `frontend` | `3005` | `3000` | Next.js 14 Storefront & Admin UI |
+| `api-gateway` | `3000` | `3000` | Single public API & `/uploads` entry point |
+| `auth-service` | *(internal)* | `3001` | Authentication, OTP, OAuth 2.0, `/auth/me` |
+| `product-service` | *(internal)* | `3002` | Catalog, Orders, Admin CRUD, Bulk Import, Uploads |
+| `postgres` | `127.0.0.1:5432` | `5432` | PostgreSQL 15 primary database |
+| `redis` | *(internal)* | `6379` | OTP/OAuth state, JWT revocation, rate limiting, restock dedup |
+
+---
+
+## Quick Start
+
+### 1. Configure Environment Variables
+Copy `.env.example` to `.env` and populate strong random secrets (`JWT_SECRET`, `INTERNAL_API_SECRET`, `DATABASE_PASSWORD`, `REDIS_PASSWORD`, plus optional `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` and SMTP credentials):
+
 ```bash
-docker-compose up -d --build
+cp .env.example .env
+```
+
+> **Security note:** `.env` is gitignored. Never commit real credentials or secrets to version control.
+
+### 2. Start the Stack with Docker
+```bash
+docker compose up -d
+```
+
+- Storefront: `http://localhost:3005`
+- Catalog: `http://localhost:3005/products`
+- Admin Atelier: `http://localhost:3005/admin`
+- API Gateway: `http://localhost:3000`
+
+### 3. Run Database Migrations & Create an Admin Account
+```bash
+npm run prisma:generate
+npm run prisma:migrate
+```
+
+Create an administrator account using `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.env`:
+```bash
+node services/auth-service/create-admin.js
+```
+
+---
+
+## Retail Excel / CSV Bulk Import
+
+In `/admin` → **Products** → **Import Excel / CSV**, administrators can upload `.xlsx` or `.csv` files (up to 1,000 rows, max 5 MB) in the retail format:
+
+| Column | Required | Notes |
+|---|---|---|
+| `Code` | Optional | Numeric SKU/ID (auto-generated 5-digit ID if blank) |
+| `Name` | Yes | Product name (or optional `Name EN`, `Name RU`, `Name ARM` columns) |
+| `Quantity` | Optional | Stock count (defaults to `0`) |
+| `Category` | Yes | Accepts canonical IDs or ARM/RU/EN labels (e.g. `Օծանելիք` → `fragrance`) |
+| `Subcat1` | Yes | Accepts canonical IDs or ARM/RU/EN labels (e.g. `Տղամարդու` → `mens_perfume`, `Կանացի` → `womens_perfume`, `Ունիվերսալ` → `unisex_perfume`) |
+| `Subcat2` | Optional | Level-2 subcategory |
+| `Brand` | Optional | Brand name |
+| `New` | Optional | `true`/`false`/`1`/`0`/`Այո`/`Да` |
+| `Price` | Yes | Regular price in AMD (optional `Discount Price` also supported) |
+| `Description` | Optional | Plain description or `Family. Top · Heart · Base` fragrance notes |
+| `Link to picture` | Optional | External `https://` URL, `/uploads/...` path, or emoji icon |
+
+Import toggles:
+- **Update existing products matching Code (Sync / Upsert):** Creates new SKUs and updates existing ones in a single atomic transaction.
+- **Download & cache external images locally (`/uploads/`):** SSRF-safe parallel downloader with magic-byte verification and SHA-256 deduplication.
+- **Set Quantity = 0 for omitted products:** Optional full-snapshot POS sync mode.
+
+---
+
+## Useful Workspace Scripts
+
+```bash
+npm run build:shared      # Compile @onegashop/shared
+npm run build:backend     # Build shared, api-gateway, auth-service, and product-service
+npm run build:frontend    # Production Next.js build & typecheck
+npm run prisma:generate   # Regenerate Prisma client from prisma/schema.prisma
+npm run prisma:migrate    # Deploy pending Prisma migrations
 ```

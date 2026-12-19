@@ -1,10 +1,11 @@
 # Dependencies
 node_modules/
 
-# Environment variables
+# Environment variables & local agent context
 .env
 .env.*
 !.env.example
+CONTEXT.md
 
 # Build outputs
 dist/
