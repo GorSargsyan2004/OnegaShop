@@ -222,6 +222,7 @@ export class AppModule implements NestModule {
           target: process.env.PRODUCT_SERVICE_URL || 'http://product-service:3002',
           changeOrigin: true,
           xfwd: true,
+          pathRewrite: (path) => `/uploads${path}`,
         }),
       )
       .forRoutes('/uploads');
