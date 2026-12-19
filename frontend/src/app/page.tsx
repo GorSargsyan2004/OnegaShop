@@ -107,7 +107,17 @@ export default function Home() {
       {/* Full-bleed Interactive Falling Cosmetics Hero */}
       <CosmeticsPhysicsHero />
 
-      <div className={styles.main}>
+      <div className={styles.belowHero}>
+        {/* Theme-Synced Ambient Glow Atmosphere Behind Lower Sections */}
+        <div className={styles.stageGlows} aria-hidden="true">
+          <div className={styles.stageTopSeam} />
+          <div className={`${styles.stageOrb} ${styles.stageOrbTopLeft}`} />
+          <div className={`${styles.stageOrb} ${styles.stageOrbMidRight}`} />
+          <div className={`${styles.stageOrb} ${styles.stageOrbCenterBeam}`} />
+          <div className={`${styles.stageOrb} ${styles.stageOrbBottomLeft}`} />
+        </div>
+
+        <div className={styles.main}>
         {/* Floating Glass Category Quick-Pills */}
         <nav className={styles.quickPillsBar} aria-label="Shop by category">
           {CATEGORY_PILLS.map((pill) => {
@@ -124,7 +134,10 @@ export default function Home() {
         {/* Featured Collections */}
         {isLoading ? (
           <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>{getTranslation('featured')}</h2>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>{getTranslation('featured')}</h2>
+              <span className={styles.sectionAccentLine} aria-hidden="true" />
+            </div>
             <div className={styles.grid}>
               {[0, 1, 2, 3].map((idx) => (
                 <div key={idx} className={styles.skeletonCard} aria-hidden="true">
@@ -140,7 +153,10 @@ export default function Home() {
           <>
             {collections.map((collection) => (
               <section id={`collection-${collection.id}`} key={collection.id} className={styles.section}>
-                <h2 className={styles.sectionTitle}>{collection.title[lang] || collection.title.en}</h2>
+                <div className={styles.sectionHeader}>
+                  <h2 className={styles.sectionTitle}>{collection.title[lang] || collection.title.en}</h2>
+                  <span className={styles.sectionAccentLine} aria-hidden="true" />
+                </div>
                 <div className={styles.grid}>
                   {collection.products?.map((product: Product) => (
                     <ProductCard
@@ -158,7 +174,10 @@ export default function Home() {
 
             {collections.length === 0 && products.length > 0 && (
               <section id="products" className={styles.section}>
-                <h2 className={styles.sectionTitle}>{getTranslation('featured')}</h2>
+                <div className={styles.sectionHeader}>
+                  <h2 className={styles.sectionTitle}>{getTranslation('featured')}</h2>
+                  <span className={styles.sectionAccentLine} aria-hidden="true" />
+                </div>
                 <div className={styles.grid}>
                   {products.slice(0, 4).map((product) => (
                     <ProductCard
@@ -178,7 +197,10 @@ export default function Home() {
 
         {/* Blog Preview */}
         <section id="blog" className={styles.section}>
-          <h2 className={styles.sectionTitle}>{getTranslation('blog')}</h2>
+          <div className={styles.sectionHeader}>
+            <h2 className={styles.sectionTitle}>{getTranslation('blog')}</h2>
+            <span className={styles.sectionAccentLine} aria-hidden="true" />
+          </div>
 
           {isLoading ? (
             <div className={styles.grid}>
@@ -234,6 +256,7 @@ export default function Home() {
             </div>
           )}
         </section>
+        </div>
       </div>
 
       <ProductDetailsModal

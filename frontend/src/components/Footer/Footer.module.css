@@ -1,12 +1,20 @@
 .footer {
-  background: linear-gradient(180deg, rgba(255, 252, 249, 0.56) 0%, rgba(250, 238, 232, 0.68) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 252, 249, 0.56) 0%,
+    rgba(var(--salmon-rgb), 0.1) 58%,
+    rgba(var(--salmon-soft-rgb), 0.16) 100%
+  );
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
-  border-top: 1px solid var(--glass-border);
-  box-shadow: 0 -12px 36px rgba(108, 66, 54, 0.08), var(--glass-inset);
+  border-top: 1px solid rgba(var(--salmon-rgb), 0.28);
+  box-shadow:
+    0 -14px 40px rgba(var(--salmon-rgb), 0.12),
+    var(--glass-inset);
   color: var(--foreground);
   padding: 4rem 2rem 2.25rem;
-  margin-top: 5rem;
+  margin-top: 0;
+  transition: background 1.1s ease, border-color 1.1s ease, box-shadow 1.1s ease;
 }
 
 .container {
