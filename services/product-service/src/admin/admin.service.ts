@@ -66,11 +66,21 @@ export class AdminService {
   constructor(private prisma: PrismaService) {}
 
   async createProduct(data: CreateProductDto) {
+    const roundedPrice = Math.round(data.price);
+    const normalizedDiscount =
+      data.discountPrice !== null && data.discountPrice !== undefined && data.discountPrice > 0
+        ? data.discountPrice
+        : null;
+
+    if (normalizedDiscount !== null && normalizedDiscount >= roundedPrice) {
+      throw new BadRequestException('Discount price must be lower than the regular price.');
+    }
+
     const productPayload = {
       name: data.name,
       description: data.description ?? null,
-      price: Math.round(data.price),
-      discountPrice: data.discountPrice ?? null,
+      price: roundedPrice,
+      discountPrice: normalizedDiscount,
       quantity: data.quantity,
       isAvailable: data.isAvailable ?? true,
       category: data.category,
@@ -118,13 +128,28 @@ export class AdminService {
       throw new NotFoundException(`Product ${id} not found`);
     }
 
+    const effectivePrice =
+      data.price !== undefined ? Math.round(data.price) : product.price;
+    const nextDiscount =
+      data.discountPrice !== undefined
+        ? data.discountPrice !== null && data.discountPrice > 0
+          ? data.discountPrice
+          : null
+        : product.discountPrice !== null
+          ? Number(product.discountPrice)
+          : null;
+
+    if (nextDiscount !== null && nextDiscount >= effectivePrice) {
+      throw new BadRequestException('Discount price must be lower than the regular price.');
+    }
+
     return this.prisma.product.update({
       where: { id },
       data: {
         ...(data.name !== undefined ? { name: data.name } : {}),
         ...(data.description !== undefined ? { description: data.description } : {}),
-        ...(data.price !== undefined ? { price: Math.round(data.price) } : {}),
-        ...(data.discountPrice !== undefined ? { discountPrice: data.discountPrice } : {}),
+        ...(data.price !== undefined ? { price: effectivePrice } : {}),
+        ...(data.discountPrice !== undefined ? { discountPrice: nextDiscount } : {}),
         ...(data.quantity !== undefined ? { quantity: data.quantity } : {}),
         ...(data.isAvailable !== undefined ? { isAvailable: data.isAvailable } : {}),
         ...(data.category !== undefined ? { category: data.category } : {}),
@@ -286,9 +311,27 @@ export class AdminService {
 
   async getOrders() {
     return this.prisma.order.findMany({
-      orderBy: { createdAt: 'asc' },
+      orderBy: { createdAt: 'desc' },
       include: {
-        items: true,
+        user: {
+          select: {
+            id: true,
+            email: true,
+            name: true,
+          },
+        },
+        items: {
+          include: {
+            product: {
+              select: {
+                id: true,
+                name: true,
+                image: true,
+                price: true,
+              },
+            },
+          },
+        },
       },
     });
   }
@@ -347,13 +390,49 @@ export class AdminService {
     });
   }
 
+  async cancelOrder(orderId: string) {
+    const transitioned = await this.prisma.order.updateMany({
+      where: { id: orderId, status: 'PENDING' },
+      data: { status: 'CANCELED' },
+    });
+
+    if (transitioned.count === 0) {
+      const existing = await this.prisma.order.findUnique({ where: { id: orderId } });
+      if (!existing) {
+        throw new NotFoundException(`Order ${orderId} not found`);
+      }
+      throw new BadRequestException(`Order ${orderId} is already ${existing.status}`);
+    }
+
+    return this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        user: { select: { id: true, email: true, name: true } },
+        items: {
+          include: {
+            product: { select: { id: true, name: true, image: true, price: true } },
+          },
+        },
+      },
+    });
+  }
+
   async deleteProduct(id: number) {
     const product = await this.prisma.product.findUnique({ where: { id } });
     if (!product) {
       throw new NotFoundException(`Product ${id} not found`);
     }
-    await this.prisma.product.delete({ where: { id } });
-    return { success: true };
+    try {
+      await this.prisma.product.delete({ where: { id } });
+      return { success: true };
+    } catch (err: any) {
+      if (err?.code === 'P2003') {
+        throw new ConflictException(
+          'This product is linked to existing orders and cannot be permanently deleted. Deactivate it instead.',
+        );
+      }
+      throw err;
+    }
   }
 
   async uploadFile(file: Express.Multer.File) {
@@ -390,34 +469,48 @@ export class AdminService {
   }
 
   async createCollection(data: CreateCollectionDto) {
-    return this.prisma.featuredCollection.create({
-      data: {
-        title: data.title,
-        handle: data.handle,
-        products: data.productIds
-          ? {
-              connect: data.productIds.map((id: number) => ({ id })),
-            }
-          : undefined,
-      },
-      include: { products: true },
-    });
+    try {
+      return await this.prisma.featuredCollection.create({
+        data: {
+          title: data.title,
+          handle: data.handle,
+          products: data.productIds
+            ? {
+                connect: data.productIds.map((id: number) => ({ id })),
+              }
+            : undefined,
+        },
+        include: { products: true },
+      });
+    } catch (err: any) {
+      if (err?.code === 'P2002') {
+        throw new ConflictException(`A collection with handle "${data.handle}" already exists.`);
+      }
+      throw err;
+    }
   }
 
   async updateCollection(id: string, data: UpdateCollectionDto) {
-    return this.prisma.featuredCollection.update({
-      where: { id },
-      data: {
-        ...(data.title !== undefined ? { title: data.title } : {}),
-        ...(data.handle !== undefined ? { handle: data.handle } : {}),
-        products: data.productIds
-          ? {
-              set: data.productIds.map((pid: number) => ({ id: pid })),
-            }
-          : undefined,
-      },
-      include: { products: true },
-    });
+    try {
+      return await this.prisma.featuredCollection.update({
+        where: { id },
+        data: {
+          ...(data.title !== undefined ? { title: data.title } : {}),
+          ...(data.handle !== undefined ? { handle: data.handle } : {}),
+          products: data.productIds
+            ? {
+                set: data.productIds.map((pid: number) => ({ id: pid })),
+              }
+            : undefined,
+        },
+        include: { products: true },
+      });
+    } catch (err: any) {
+      if (err?.code === 'P2002') {
+        throw new ConflictException(`A collection with handle "${data.handle}" already exists.`);
+      }
+      throw err;
+    }
   }
 
   async deleteCollection(id: string) {

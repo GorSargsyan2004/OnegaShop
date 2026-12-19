@@ -57,6 +57,11 @@ export class AdminController {
     return this.adminService.applyOrder(id);
   }
 
+  @Patch('orders/:id/cancel')
+  async cancelOrder(@Param('id') id: string) {
+    return this.adminService.cancelOrder(id);
+  }
+
   @Post('import-products')
   @UseInterceptors(
     FileInterceptor('file', {

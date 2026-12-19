@@ -7,6 +7,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/data/mockProducts';
 import { translateCategory } from '@/utils/categoryTranslations';
+import { isMediaUrl, resolveMediaUrl } from '@/utils/mediaUrl';
 import {
   Heart,
   X,
@@ -24,10 +25,6 @@ interface ProductDetailsModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
-const isImageUrl = (val: unknown): val is string =>
-  typeof val === 'string' &&
-  (val.startsWith('http') || val.startsWith('/') || val.startsWith('data:'));
 
 const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
   product,
@@ -214,15 +211,15 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.2 }}
                 >
-                  {isImageUrl(currentMedia) ? (
-                    <img
-                      src={currentMedia}
-                      alt={product.name[lang as keyof typeof product.name] || product.name.en}
-                      className={styles.productPhoto}
-                    />
-                  ) : (
-                    <span className={styles.emojiMedia}>{currentMedia}</span>
-                  )}
+                    {isMediaUrl(currentMedia) ? (
+                      <img
+                        src={resolveMediaUrl(currentMedia)}
+                        alt={product.name[lang as keyof typeof product.name] || product.name.en}
+                        className={styles.productPhoto}
+                      />
+                    ) : (
+                      <span className={styles.emojiMedia}>{currentMedia}</span>
+                    )}
                 </motion.div>
               </div>
 
@@ -236,8 +233,8 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
                       onClick={() => setActiveImageIndex(index)}
                       aria-label={`View image ${index + 1}`}
                     >
-                      {isImageUrl(img) ? (
-                        <img src={img} alt="" className={styles.thumbPhoto} />
+                      {isMediaUrl(img) ? (
+                        <img src={resolveMediaUrl(img)} alt="" className={styles.thumbPhoto} />
                       ) : (
                         <span>{img}</span>
                       )}

@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useCart } from '@/context/CartContext';
 import { translateCategory } from '@/utils/categoryTranslations';
+import { isMediaUrl, resolveMediaUrl } from '@/utils/mediaUrl';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X, Heart, ShoppingBag, Trash2, ArrowRight } from 'lucide-react';
 import { Product, MOCK_PRODUCTS } from '@/data/mockProducts';
@@ -16,10 +17,6 @@ interface FavoritesDrawerProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
-const isImageUrl = (val: unknown): val is string =>
-  typeof val === 'string' &&
-  (val.startsWith('http') || val.startsWith('/') || val.startsWith('data:'));
 
 const getDiscountInfo = (priceRaw: unknown, discountRaw: unknown) => {
   const orig = Number(priceRaw ?? 0);
@@ -225,9 +222,9 @@ const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ isOpen, onClose }) =>
                         }}
                       >
                         <div className={styles.itemImagePlaceholder}>
-                          {isImageUrl(media) ? (
+                          {isMediaUrl(media) ? (
                             <img
-                              src={media}
+                              src={resolveMediaUrl(media)}
                               alt={
                                 product.name?.[lang as keyof typeof product.name] ||
                                 product.name?.en ||

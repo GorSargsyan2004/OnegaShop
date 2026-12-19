@@ -9,6 +9,7 @@ import { motion } from 'framer-motion';
 import { Product } from '@/data/mockProducts';
 import { useCart } from '@/context/CartContext';
 import { translateCategory } from '@/utils/categoryTranslations';
+import { isMediaUrl, resolveMediaUrl } from '@/utils/mediaUrl';
 
 interface ProductCardProps {
   product: Product;
@@ -74,8 +75,8 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
 
       {product.isNew && <span className={styles.badge}>{getTranslation('new')}</span>}
       <div className={styles.imagePlaceholder}>
-        {((product as any).image && typeof (product as any).image === 'string' && ((product as any).image.startsWith('http') || (product as any).image.startsWith('/') || (product as any).image.startsWith('data:'))) ? (
-          <img src={(product as any).image} alt={product.name?.en || 'Product'} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '8px' }} />
+        {isMediaUrl((product as any).image) ? (
+          <img src={resolveMediaUrl((product as any).image)} alt={product.name?.en || 'Product'} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '8px' }} />
         ) : (
           <span style={{ fontSize: '3rem', position: 'relative', zIndex: 10 }}>
             {((product as any).image) ? (product as any).image : (product.images?.[0] || '🖼️')}

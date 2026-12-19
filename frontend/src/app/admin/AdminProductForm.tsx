@@ -1,9 +1,13 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import styles from './admin.module.css';
+import { UploadCloud, Smile, Trash2, Loader2 } from 'lucide-react';
 import categoriesData from '@/constants/categories.json';
-import { UploadCloud, Image as ImageIcon, Smile } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
+import { normalizeLang } from '@/utils/categoryTranslations';
+import { isMediaUrl, resolveMediaUrl } from '@/utils/mediaUrl';
+import { useAdminText, extractApiError } from './adminI18n';
+import styles from './admin.module.css';
 
 interface I18nString {
   en: string;
@@ -11,63 +15,64 @@ interface I18nString {
   arm: string;
 }
 
-const EMOJI_LIST = ['💄', '💅', '🧴', '🌸', '🧼', '🧖‍♀️', '💇‍♀️', '✨', '🌿', '💧', '🎀', '🎁', '🛍️', '🍓', '🥥', '🍊', '🌹', '🍯', '💎', '🎨'];
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
-export default function AdminProductForm({ 
-  initialData = null, 
-  onSuccess 
-}: { 
-  initialData?: any, 
-  onSuccess?: () => void 
+const EMOJI_LIST = [
+  '💄', '💅', '🧴', '🌸', '🧼', '🧖‍♀️', '💇‍♀️', '✨', '🌿', '💧',
+  '🎀', '🎁', '🛍️', '🍓', '🥥', '🍊', '🌹', '🍯', '💎', '🎨',
+];
+
+const LANG_OPTIONS: Array<{ code: 'en' | 'ru' | 'arm'; label: string }> = [
+  { code: 'en', label: 'English' },
+  { code: 'ru', label: 'Русский' },
+  { code: 'arm', label: 'Հայերեն' },
+];
+
+export default function AdminProductForm({
+  initialData = null,
+  onSuccess,
+  onNotify,
+}: {
+  initialData?: any;
+  onSuccess?: (message: string) => void;
+  onNotify?: (message: string, type: 'success' | 'error') => void;
 }) {
+  const { lang } = useLanguage();
+  const safeLang = normalizeLang(lang);
+  const t = useAdminText(lang);
+
   const [activeLang, setActiveLang] = useState<'en' | 'ru' | 'arm'>('en');
-  
+
   const [id, setId] = useState(initialData?.id?.toString() || '');
-  const [name, setName] = useState<I18nString>(initialData?.name || { en: '', ru: '', arm: '' });
-  const [description, setDescription] = useState<I18nString>(initialData?.description || { en: '', ru: '', arm: '' });
+  const [name, setName] = useState<I18nString>(
+    initialData?.name || { en: '', ru: '', arm: '' },
+  );
+  const [description, setDescription] = useState<I18nString>(
+    initialData?.description || { en: '', ru: '', arm: '' },
+  );
   const [price, setPrice] = useState(initialData?.price?.toString() || '');
-  const [discountPrice, setDiscountPrice] = useState(initialData?.discountPrice?.toString() || '');
+  const [discountPrice, setDiscountPrice] = useState(
+    initialData?.discountPrice != null ? String(initialData.discountPrice) : '',
+  );
   const [quantity, setQuantity] = useState(initialData?.quantity?.toString() || '0');
   const [isAvailable, setIsAvailable] = useState(initialData?.isAvailable ?? true);
   const [isNew, setIsNew] = useState(initialData?.isNew ?? false);
   const [brand, setBrand] = useState(initialData?.brand || '');
-  
+
   const [category, setCategory] = useState(initialData?.category || '');
   const [subcategory1, setSubcategory1] = useState(initialData?.subcategory1 || '');
   const [subcategory2, setSubcategory2] = useState(initialData?.subcategory2 || '');
-  
   const [image, setImage] = useState<string | null>(initialData?.image || null);
-  
+
   const [isDragging, setIsDragging] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [isLoading, setIsLoading] = useState(false);
-  const [toast, setToast] = useState<{message: string, type: 'success' | 'error'} | null>(null);
 
-  useEffect(() => {
-    if (initialData) {
-      setId(initialData.id?.toString() || '');
-      setName(initialData.name || { en: '', ru: '', arm: '' });
-      setDescription(initialData.description || { en: '', ru: '', arm: '' });
-      setPrice(initialData.price?.toString() || '');
-      setDiscountPrice(initialData.discountPrice?.toString() || '');
-      setQuantity(initialData.quantity?.toString() || '0');
-      setIsAvailable(initialData.isAvailable ?? true);
-      setIsNew(initialData.isNew ?? false);
-      setBrand(initialData.brand || '');
-      setCategory(initialData.category || '');
-      setSubcategory1(initialData.subcategory1 || '');
-      setSubcategory2(initialData.subcategory2 || '');
-      setImage(initialData.image || null);
-    } else {
-      handleReset();
-    }
-  }, [initialData]);
-
-  const showToast = (message: string, type: 'success' | 'error') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
+  const notify = (message: string, type: 'success' | 'error') => {
+    if (onNotify) onNotify(message, type);
   };
 
   const handleReset = () => {
@@ -84,309 +89,447 @@ export default function AdminProductForm({
     setSubcategory1('');
     setSubcategory2('');
     setImage(null);
+    setShowEmojiPicker(false);
+  };
+
+  useEffect(() => {
+    if (initialData) {
+      setId(initialData.id?.toString() || '');
+      setName({
+        en: initialData.name?.en || '',
+        ru: initialData.name?.ru || '',
+        arm: initialData.name?.arm || '',
+      });
+      setDescription({
+        en: initialData.description?.en || '',
+        ru: initialData.description?.ru || '',
+        arm: initialData.description?.arm || '',
+      });
+      setPrice(initialData.price != null ? String(initialData.price) : '');
+      setDiscountPrice(
+        initialData.discountPrice != null ? String(initialData.discountPrice) : '',
+      );
+      setQuantity(initialData.quantity != null ? String(initialData.quantity) : '0');
+      setIsAvailable(initialData.isAvailable ?? true);
+      setIsNew(initialData.isNew ?? false);
+      setBrand(initialData.brand || '');
+      setCategory(initialData.category || '');
+      setSubcategory1(initialData.subcategory1 || '');
+      setSubcategory2(initialData.subcategory2 || '');
+      setImage(initialData.image || null);
+      setShowEmojiPicker(false);
+    } else {
+      handleReset();
+    }
+  }, [initialData]);
+
+  const uploadImageFile = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      notify('Please upload a valid image file (JPG, PNG, WebP, or GIF).', 'error');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      notify('Image size must be 5 MB or less.', 'error');
+      return;
+    }
+
+    setIsUploadingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const res = await fetch(`${API_URL}/api/admin/upload`, {
+        method: 'POST',
+        credentials: 'include',
+        body: formData,
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.url) {
+        setImage(data.url);
+        setShowEmojiPicker(false);
+      } else {
+        notify(extractApiError(data, 'Failed to upload image.'), 'error');
+      }
+    } catch {
+      notify('Network error while uploading image.', 'error');
+    } finally {
+      setIsUploadingImage(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.en || !category || !subcategory1 || !price) {
-      showToast('Please fill all mandatory fields (Name EN, Category, Subcategory, Price)', 'error');
+
+    const parsedPrice = parseFloat(price);
+    if (!name.en.trim() || !category || !subcategory1 || isNaN(parsedPrice) || parsedPrice < 0) {
+      notify(t('fillRequired'), 'error');
       return;
     }
 
-    setIsLoading(true);
+    let parsedDiscount: number | null = null;
+    if (discountPrice.trim() !== '') {
+      parsedDiscount = parseFloat(discountPrice);
+      if (isNaN(parsedDiscount) || parsedDiscount <= 0 || parsedDiscount >= parsedPrice) {
+        notify(t('invalidDiscount'), 'error');
+        return;
+      }
+    }
 
+    const parsedQty = Math.max(0, parseInt(quantity || '0', 10) || 0);
+
+    setIsLoading(true);
     try {
-      const url = initialData 
-        ? `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/admin/products/${initialData.id}`
-        : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/admin/products`;
-      
+      const url = initialData
+        ? `${API_URL}/api/admin/products/${initialData.id}`
+        : `${API_URL}/api/admin/products`;
       const method = initialData ? 'PATCH' : 'POST';
+
+      const payload: Record<string, any> = {
+        name: {
+          en: name.en.trim(),
+          ru: name.ru.trim(),
+          arm: name.arm.trim(),
+        },
+        description: {
+          en: description.en.trim(),
+          ru: description.ru.trim(),
+          arm: description.arm.trim(),
+        },
+        price: parsedPrice,
+        discountPrice: parsedDiscount,
+        quantity: parsedQty,
+        isAvailable,
+        isNew,
+        brand: brand.trim() || undefined,
+        category,
+        subcategory1,
+        subcategory2: subcategory2 || undefined,
+        image: image || undefined,
+      };
+
+      if (!initialData && id.trim()) {
+        const parsedId = parseInt(id.trim(), 10);
+        if (!isNaN(parsedId) && parsedId > 0) {
+          payload.id = parsedId;
+        }
+      }
 
       const res = await fetch(url, {
         method,
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          id: id ? parseInt(id, 10) : undefined,
-          name,
-          description,
-          price: parseFloat(price),
-          discountPrice: discountPrice ? parseFloat(discountPrice) : null,
-          quantity: parseInt(quantity, 10),
-          isAvailable,
-          isNew,
-          brand,
-          category,
-          subcategory1,
-          subcategory2,
-          image
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       });
 
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        showToast(`Product ${initialData ? 'updated' : 'added'} successfully!`, 'success');
+        const msg = initialData ? t('productUpdated') : t('productSaved');
         if (!initialData) handleReset();
-        if (onSuccess) onSuccess();
+        if (onSuccess) onSuccess(msg);
+        else notify(msg, 'success');
       } else {
-        const err = await res.json();
-        showToast(err.message || 'Failed to save product', 'error');
+        notify(extractApiError(data, 'Failed to save product.'), 'error');
       }
-    } catch (error) {
-      showToast('An unexpected error occurred.', 'error');
+    } catch {
+      notify('An unexpected error occurred.', 'error');
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Drag and Drop Logic
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-  
-  const handleDragLeave = () => {
-    setIsDragging(false);
-  };
-  
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      processFile(e.dataTransfer.files[0]);
-    }
-  };
-  
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      processFile(e.target.files[0]);
-    }
-  };
-
-  const processFile = (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      showToast('Please upload an image file.', 'error');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      setImage(e.target?.result as string);
-      setShowEmojiPicker(false);
-    };
-    reader.readAsDataURL(file);
-  };
-
-  // Category selection data
-  const selectedCatObj = categoriesData.find(c => c.id === category);
-  const selectedSub1Obj = selectedCatObj?.subcategories?.find(s => s.id === subcategory1);
+  const selectedCatObj = categoriesData.find((c) => c.id === category);
+  const selectedSub1Obj = selectedCatObj?.subcategories?.find((s) => s.id === subcategory1);
 
   return (
-    <>
-      <form onSubmit={handleSubmit} className={styles.formGrid}>
-        
-        {/* Media Upload Area */}
-        <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-          <label>Product Image / Icon</label>
-          <div 
-            className={`${styles.dropZone} ${isDragging ? styles.dragging : ''}`}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            onClick={() => !showEmojiPicker && fileInputRef.current?.click()}
-          >
-            {image ? (
-              <div className={styles.imagePreviewContainer}>
-                {image.startsWith('data:') || image.startsWith('http') ? (
-                   <img src={image} alt="Preview" className={styles.imagePreview} />
-                ) : (
-                   <span className={styles.emojiPreview}>{image}</span>
-                )}
-                <div className={styles.previewActions}>
-                   <button type="button" onClick={(e) => { e.stopPropagation(); setImage(null); }} className={styles.clearBtn}>Clear</button>
-                </div>
+    <form onSubmit={handleSubmit} noValidate className={styles.formGrid}>
+      {/* Media Upload Area */}
+      <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+        <label>{t('mediaLabel')}</label>
+        <div
+          className={`${styles.dropZone} ${isDragging ? styles.dragging : ''}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setIsDragging(false);
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+              uploadImageFile(e.dataTransfer.files[0]);
+            }
+          }}
+          onClick={() => !isUploadingImage && !showEmojiPicker && fileInputRef.current?.click()}
+        >
+          {isUploadingImage ? (
+            <div className={styles.dropZoneContent}>
+              <Loader2 size={36} color="var(--salmon)" className="animate-spin" />
+              <p>{t('uploading')}</p>
+            </div>
+          ) : image ? (
+            <div className={styles.imagePreviewContainer}>
+              {isMediaUrl(image) ? (
+                <img
+                  src={resolveMediaUrl(image)}
+                  alt="Preview"
+                  className={styles.imagePreview}
+                />
+              ) : (
+                <span className={styles.emojiPreview}>{image}</span>
+              )}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setImage(null);
+                }}
+                className={styles.actionDangerBtn}
+              >
+                <Trash2 size={14} /> {t('clear')}
+              </button>
+            </div>
+          ) : (
+            <div className={styles.dropZoneContent}>
+              <UploadCloud size={42} color="var(--salmon)" />
+              <p>{t('dropHint')}</p>
+              <div className={styles.dropZoneDivider}>
+                <span>{t('or')}</span>
               </div>
-            ) : (
-              <div className={styles.dropZoneContent}>
-                <UploadCloud size={48} color="#ff7e67" />
-                <p>Drag & Drop an image here or click to browse</p>
-                <div className={styles.dropZoneDivider}>
-                  <span>OR</span>
-                </div>
-                <button type="button" className={styles.emojiToggleBtn} onClick={(e) => { e.stopPropagation(); setShowEmojiPicker(!showEmojiPicker); }}>
-                  <Smile size={18} /> Choose an Emoji
-                </button>
-              </div>
-            )}
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              style={{ display: 'none' }} 
-              accept="image/*"
-              onChange={handleFileChange}
-            />
-          </div>
-          
-          {showEmojiPicker && !image && (
-            <div className={styles.emojiPicker}>
-              {EMOJI_LIST.map(emoji => (
-                <button 
-                  key={emoji} 
-                  type="button" 
-                  className={styles.emojiBtn}
-                  onClick={() => { setImage(emoji); setShowEmojiPicker(false); }}
-                >
-                  {emoji}
-                </button>
-              ))}
+              <button
+                type="button"
+                className={styles.emojiToggleBtn}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowEmojiPicker((prev) => !prev);
+                }}
+              >
+                <Smile size={16} /> {t('chooseEmoji')}
+              </button>
             </div>
           )}
+
+          <input
+            type="file"
+            ref={fileInputRef}
+            style={{ display: 'none' }}
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            onChange={(e) => {
+              if (e.target.files && e.target.files[0]) {
+                uploadImageFile(e.target.files[0]);
+              }
+            }}
+          />
         </div>
 
-        <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-          <div className={styles.langTabs}>
-            <button type="button" className={`${styles.langTab} ${activeLang === 'en' ? styles.active : ''}`} onClick={() => setActiveLang('en')}>English</button>
-            <button type="button" className={`${styles.langTab} ${activeLang === 'ru' ? styles.active : ''}`} onClick={() => setActiveLang('ru')}>Русский</button>
-            <button type="button" className={`${styles.langTab} ${activeLang === 'arm' ? styles.active : ''}`} onClick={() => setActiveLang('arm')}>Հայերեն</button>
+        {showEmojiPicker && !image && (
+          <div className={styles.emojiPicker}>
+            {EMOJI_LIST.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                className={styles.emojiBtn}
+                onClick={() => {
+                  setImage(emoji);
+                  setShowEmojiPicker(false);
+                }}
+              >
+                {emoji}
+              </button>
+            ))}
           </div>
-        </div>
+        )}
+      </div>
 
-        <div className={styles.formGroup}>
-          <label>Product Name ({activeLang.toUpperCase()}) *</label>
-          <input 
-            type="text" 
-            required={activeLang === 'en'} 
-            value={name[activeLang]} 
-            onChange={(e) => setName({...name, [activeLang]: e.target.value})} 
-            placeholder={`Enter name in ${activeLang}`}
-          />
+      {/* Multilingual Tabs with completion indicator dots */}
+      <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+        <div className={styles.langTabs}>
+          {LANG_OPTIONS.map((opt) => {
+            const filled = Boolean(name[opt.code]?.trim());
+            return (
+              <button
+                key={opt.code}
+                type="button"
+                className={`${styles.langTab} ${activeLang === opt.code ? styles.active : ''}`}
+                onClick={() => setActiveLang(opt.code)}
+              >
+                <span className={`${styles.langDot} ${filled ? styles.langDotFilled : ''}`} />
+                {opt.label}
+              </button>
+            );
+          })}
         </div>
+      </div>
 
-        <div className={styles.formGroup}>
-          <label>Description ({activeLang.toUpperCase()})</label>
-          <textarea 
-            value={description[activeLang]} 
-            onChange={(e) => setDescription({...description, [activeLang]: e.target.value})} 
-            placeholder={`Enter description in ${activeLang}`}
-            rows={3}
-          />
-        </div>
-        
-        {/* Hierarchy */}
-        <div className={styles.formGroup}>
-          <label>Category *</label>
-          <select required value={category} onChange={(e) => { setCategory(e.target.value); setSubcategory1(''); setSubcategory2(''); }}>
-            <option value="">Select Category</option>
-            {categoriesData.map(c => (
-              <option key={c.id} value={c.id}>{c.name.en}</option>
-            ))}
-          </select>
-        </div>
+      <div className={styles.formGroup}>
+        <label>
+          {t('productName')} ({activeLang.toUpperCase()}) {activeLang === 'en' ? '*' : ''}
+        </label>
+        <input
+          type="text"
+          value={name[activeLang]}
+          onChange={(e) => setName({ ...name, [activeLang]: e.target.value })}
+          placeholder={`${t('productName')} (${activeLang.toUpperCase()})`}
+        />
+      </div>
 
-        <div className={styles.formGroup}>
-          <label>Subcategory 1 *</label>
-          <select required value={subcategory1} onChange={(e) => { setSubcategory1(e.target.value); setSubcategory2(''); }} disabled={!category}>
-            <option value="">Select Subcategory</option>
-            {selectedCatObj?.subcategories?.map((s: any) => (
-              <option key={s.id} value={s.id}>{s.name.en}</option>
-            ))}
-          </select>
-        </div>
+      <div className={styles.formGroup}>
+        <label>
+          {t('description')} ({activeLang.toUpperCase()})
+        </label>
+        <textarea
+          value={description[activeLang]}
+          onChange={(e) => setDescription({ ...description, [activeLang]: e.target.value })}
+          placeholder={`${t('description')} (${activeLang.toUpperCase()})`}
+          rows={3}
+        />
+      </div>
 
-        <div className={styles.formGroup}>
-          <label>Subcategory 2 (Optional)</label>
-          <select value={subcategory2} onChange={(e) => setSubcategory2(e.target.value)} disabled={!subcategory1 || !selectedSub1Obj?.subcategories}>
-            <option value="">None</option>
-            {selectedSub1Obj?.subcategories?.map((s: any) => (
-              <option key={s.id} value={s.id}>{s.name.en}</option>
-            ))}
-          </select>
-        </div>
+      {/* Category Hierarchy */}
+      <div className={styles.formGroup}>
+        <label>{t('category')} *</label>
+        <select
+          value={category}
+          onChange={(e) => {
+            setCategory(e.target.value);
+            setSubcategory1('');
+            setSubcategory2('');
+          }}
+        >
+          <option value="">{t('selectCategory')}</option>
+          {categoriesData.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name[safeLang] || c.name.en}
+            </option>
+          ))}
+        </select>
+      </div>
 
-        <div className={styles.formGroup}>
-          <label>Brand (Optional)</label>
-          <input 
-            type="text" 
-            value={brand} 
-            onChange={(e) => setBrand(e.target.value)} 
-            placeholder="e.g. L'Oreal"
-          />
-        </div>
+      <div className={styles.formGroup}>
+        <label>{t('subcategory1')} *</label>
+        <select
+          value={subcategory1}
+          onChange={(e) => {
+            setSubcategory1(e.target.value);
+            setSubcategory2('');
+          }}
+          disabled={!category}
+        >
+          <option value="">{t('selectSubcategory')}</option>
+          {selectedCatObj?.subcategories?.map((s: any) => (
+            <option key={s.id} value={s.id}>
+              {s.name[safeLang] || s.name.en}
+            </option>
+          ))}
+        </select>
+      </div>
 
-        <div className={styles.formGroup}>
-          <label>Price (AMD) *</label>
-          <input 
-            type="number" 
-            step="0.01" 
-            required 
-            value={price} 
-            onChange={(e) => setPrice(e.target.value)} 
-          />
-        </div>
+      <div className={styles.formGroup}>
+        <label>{t('subcategory2')}</label>
+        <select
+          value={subcategory2}
+          onChange={(e) => setSubcategory2(e.target.value)}
+          disabled={!subcategory1 || !selectedSub1Obj?.subcategories}
+        >
+          <option value="">{t('none')}</option>
+          {selectedSub1Obj?.subcategories?.map((s: any) => (
+            <option key={s.id} value={s.id}>
+              {s.name[safeLang] || s.name.en}
+            </option>
+          ))}
+        </select>
+      </div>
 
-        <div className={styles.formGroup}>
-          <label>Discount Price (Optional)</label>
-          <input 
-            type="number" 
-            step="0.01" 
-            value={discountPrice} 
-            onChange={(e) => setDiscountPrice(e.target.value)} 
-          />
-        </div>
+      <div className={styles.formGroup}>
+        <label>{t('brand')}</label>
+        <input
+          type="text"
+          value={brand}
+          onChange={(e) => setBrand(e.target.value)}
+          placeholder="e.g. L'Oreal"
+        />
+      </div>
 
-        <div className={styles.formGroup}>
-          <label>Quantity in Stock</label>
-          <input 
-            type="number" 
-            required 
-            value={quantity} 
-            onChange={(e) => setQuantity(e.target.value)} 
-          />
-        </div>
+      {/* Pricing & Inventory */}
+      <div className={styles.formGroup}>
+        <label>{t('priceAmd')} *</label>
+        <input
+          type="number"
+          min="0"
+          step="1"
+          value={price}
+          onChange={(e) => setPrice(e.target.value)}
+          placeholder="8500"
+        />
+      </div>
 
-        <div className={styles.formGroup}>
-          <label>Custom ID (Optional)</label>
-          <input 
-            type="number" 
-            value={id} 
-            onChange={(e) => setId(e.target.value)} 
-            placeholder="Auto-generated if left blank"
-            disabled={!!initialData} // Cannot change ID on edit
-          />
-        </div>
+      <div className={styles.formGroup}>
+        <label>{t('discountPrice')}</label>
+        <input
+          type="number"
+          min="0"
+          step="1"
+          value={discountPrice}
+          onChange={(e) => setDiscountPrice(e.target.value)}
+          placeholder="e.g. 6900"
+        />
+      </div>
 
-        <div className={`${styles.formGroup} ${styles.checkboxGroup}`}>
-          <input 
-            type="checkbox" 
-            id="isAvailable" 
-            checked={isAvailable} 
-            onChange={(e) => setIsAvailable(e.target.checked)} 
-          />
-          <label htmlFor="isAvailable">Is Available for Sale</label>
-        </div>
+      <div className={styles.formGroup}>
+        <label>{t('quantityStock')}</label>
+        <input
+          type="number"
+          min="0"
+          step="1"
+          value={quantity}
+          onChange={(e) => setQuantity(e.target.value)}
+        />
+      </div>
 
-        <div className={`${styles.formGroup} ${styles.checkboxGroup}`}>
-          <input 
-            type="checkbox" 
-            id="isNew" 
-            checked={isNew} 
-            onChange={(e) => setIsNew(e.target.checked)} 
-          />
-          <label htmlFor="isNew">Mark as "New" product</label>
-        </div>
+      <div className={styles.formGroup}>
+        <label>{t('customId')}</label>
+        <input
+          type="number"
+          min="1"
+          value={id}
+          onChange={(e) => setId(e.target.value)}
+          placeholder={t('autoGenerated')}
+          disabled={!!initialData}
+        />
+      </div>
 
-        <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-          <button type="submit" className={styles.submitBtn} disabled={isLoading}>
-            {isLoading ? 'Saving...' : (initialData ? 'Update Product' : 'Add Product')}
-          </button>
-        </div>
-      </form>
+      <label className={styles.toggleSwitchRow}>
+        <input
+          type="checkbox"
+          checked={isAvailable}
+          onChange={(e) => setIsAvailable(e.target.checked)}
+        />
+        <span>{t('availableForSale')}</span>
+      </label>
 
-      {toast && (
-        <div className={`${styles.toast} ${toast.type === 'success' ? styles.toastSuccess : styles.toastError}`}>
-          {toast.message}
-        </div>
-      )}
-    </>
+      <label className={styles.toggleSwitchRow}>
+        <input
+          type="checkbox"
+          checked={isNew}
+          onChange={(e) => setIsNew(e.target.checked)}
+        />
+        <span>{t('markAsNew')}</span>
+      </label>
+
+      <div className={`${styles.formGroup} ${styles.fullWidth}`}>
+        <button
+          type="submit"
+          className={styles.submitBtn}
+          disabled={isLoading || isUploadingImage}
+        >
+          {isLoading
+            ? t('saving')
+            : initialData
+              ? t('updateProduct')
+              : t('saveProduct')}
+        </button>
+      </div>
+    </form>
   );
 }

@@ -1,39 +1,72 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import styles from './admin.module.css';
+import React, { useEffect, useState, useMemo } from 'react';
+import { Edit2, Trash2, Search, Minus, Plus, ImageOff } from 'lucide-react';
+import categoriesData from '@/constants/categories.json';
 import { useLanguage } from '@/context/LanguageContext';
-import { Edit2, Trash2 } from 'lucide-react';
+import { normalizeLang, translateCategory } from '@/utils/categoryTranslations';
+import { isMediaUrl, resolveMediaUrl } from '@/utils/mediaUrl';
+import { useAdminText, extractApiError } from './adminI18n';
+import AdminConfirmModal from './AdminConfirmModal';
+import styles from './admin.module.css';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
 interface Product {
   id: number;
-  name: { en: string; ru: string; arm: string };
+  name: { en: string; ru?: string; arm?: string };
   price: number;
+  discountPrice?: number | null;
   quantity: number;
   category: string;
-  image?: string;
+  subcategory1?: string;
+  brand?: string | null;
+  image?: string | null;
   isAvailable: boolean;
+  isNew?: boolean;
   [key: string]: any;
 }
 
-export default function AdminProductList({ onEdit, refreshKey }: { onEdit: (product: Product) => void, refreshKey?: number }) {
+export default function AdminProductList({
+  onEdit,
+  refreshKey,
+  onDataChange,
+  onNotify,
+}: {
+  onEdit: (product: Product) => void;
+  refreshKey?: number;
+  onDataChange?: () => void;
+  onNotify?: (message: string, type: 'success' | 'error') => void;
+}) {
+  const { lang } = useLanguage();
+  const safeLang = normalizeLang(lang);
+  const t = useAdminText(lang);
+
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
   const [searchTerm, setSearchTerm] = useState('');
-  const { lang } = useLanguage();
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [stockFilter, setStockFilter] = useState<'all' | 'in' | 'low' | 'out'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+
+  const [busyIds, setBusyIds] = useState<Record<number, boolean>>({});
+  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchProducts = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/products`);
+      const res = await fetch(`${API_URL}/api/products`);
       if (res.ok) {
         const data = await res.json();
-        setProducts(data);
+        setProducts(Array.isArray(data) ? data : []);
+        setError(null);
       } else {
-        setError('Failed to fetch products');
+        setError('Failed to fetch products.');
       }
-    } catch (err) {
+    } catch {
       setError('An error occurred while fetching products.');
     } finally {
       setIsLoading(false);
@@ -44,106 +77,366 @@ export default function AdminProductList({ onEdit, refreshKey }: { onEdit: (prod
     fetchProducts();
   }, [refreshKey]);
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this product?')) return;
+  const handleAdjustStock = async (product: Product, delta: number) => {
+    const nextQty = Math.max(0, product.quantity + delta);
+    if (nextQty === product.quantity || busyIds[product.id]) return;
+
+    setBusyIds((prev) => ({ ...prev, [product.id]: true }));
+    setProducts((prev) =>
+      prev.map((p) => (p.id === product.id ? { ...p, quantity: nextQty } : p)),
+    );
+
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/admin/products/${id}`, {
-        method: 'DELETE',
-        credentials: 'include'
+      const res = await fetch(`${API_URL}/api/admin/products/${product.id}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quantity: nextQty }),
       });
+
       if (res.ok) {
-        setProducts(products.filter(p => p.id !== id));
+        onNotify?.(t('stockUpdated'), 'success');
+        onDataChange?.();
       } else {
-        alert('Failed to delete product');
+        const data = await res.json().catch(() => ({}));
+        setProducts((prev) =>
+          prev.map((p) => (p.id === product.id ? { ...p, quantity: product.quantity } : p)),
+        );
+        onNotify?.(extractApiError(data, 'Failed to update stock.'), 'error');
       }
-    } catch (e) {
-      alert('Error deleting product');
+    } catch {
+      setProducts((prev) =>
+        prev.map((p) => (p.id === product.id ? { ...p, quantity: product.quantity } : p)),
+      );
+      onNotify?.('Failed to update stock.', 'error');
+    } finally {
+      setBusyIds((prev) => ({ ...prev, [product.id]: false }));
     }
   };
 
-  const filteredProducts = products.filter(p => {
-    const term = searchTerm.toLowerCase();
-    const nameMatches = (p.name.en?.toLowerCase().includes(term)) || 
-                        (p.name.ru?.toLowerCase().includes(term)) || 
-                        (p.name.arm?.toLowerCase().includes(term));
-    const skuMatches = p.id.toString().includes(term);
-    return nameMatches || skuMatches;
-  });
+  const handleToggleAvailability = async (product: Product) => {
+    if (busyIds[product.id]) return;
+    const nextStatus = !product.isAvailable;
 
-  if (isLoading) return <div>Loading products...</div>;
+    setBusyIds((prev) => ({ ...prev, [product.id]: true }));
+    setProducts((prev) =>
+      prev.map((p) => (p.id === product.id ? { ...p, isAvailable: nextStatus } : p)),
+    );
+
+    try {
+      const res = await fetch(`${API_URL}/api/admin/products/${product.id}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isAvailable: nextStatus }),
+      });
+
+      if (res.ok) {
+        onNotify?.(t('statusUpdated'), 'success');
+        onDataChange?.();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setProducts((prev) =>
+          prev.map((p) =>
+            p.id === product.id ? { ...p, isAvailable: product.isAvailable } : p,
+          ),
+        );
+        onNotify?.(extractApiError(data, 'Failed to update status.'), 'error');
+      }
+    } catch {
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.id === product.id ? { ...p, isAvailable: product.isAvailable } : p,
+        ),
+      );
+      onNotify?.('Failed to update status.', 'error');
+    } finally {
+      setBusyIds((prev) => ({ ...prev, [product.id]: false }));
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget || isDeleting) return;
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`${API_URL}/api/admin/products/${deleteTarget.id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (res.ok) {
+        setProducts((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+        onNotify?.(t('productDeleted'), 'success');
+        onDataChange?.();
+        setDeleteTarget(null);
+      } else {
+        const data = await res.json().catch(() => ({}));
+        onNotify?.(extractApiError(data, 'Failed to delete product.'), 'error');
+        setDeleteTarget(null);
+      }
+    } catch {
+      onNotify?.('Error deleting product.', 'error');
+      setDeleteTarget(null);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const filteredProducts = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    return products.filter((p) => {
+      if (term) {
+        const nameMatches =
+          (p.name?.en?.toLowerCase().includes(term) ?? false) ||
+          (p.name?.ru?.toLowerCase().includes(term) ?? false) ||
+          (p.name?.arm?.toLowerCase().includes(term) ?? false);
+        const skuMatches = String(p.id).includes(term);
+        const brandMatches = p.brand?.toLowerCase().includes(term) ?? false;
+        if (!nameMatches && !skuMatches && !brandMatches) return false;
+      }
+
+      if (categoryFilter !== 'all' && p.category !== categoryFilter) {
+        return false;
+      }
+
+      if (stockFilter === 'in' && p.quantity <= 0) return false;
+      if (stockFilter === 'low' && (p.quantity <= 0 || p.quantity > 5)) return false;
+      if (stockFilter === 'out' && p.quantity > 0) return false;
+
+      if (statusFilter === 'active' && !p.isAvailable) return false;
+      if (statusFilter === 'inactive' && p.isAvailable) return false;
+
+      return true;
+    });
+  }, [products, searchTerm, categoryFilter, stockFilter, statusFilter]);
+
+  if (isLoading) {
+    return (
+      <div style={{ padding: '2rem', textAlign: 'center', color: '#7c645c' }}>
+        {t('loadingProducts')}
+      </div>
+    );
+  }
   if (error) return <div className={styles.errorText}>{error}</div>;
 
   return (
-    <div className={styles.tableContainer}>
-      <div style={{ marginBottom: '1rem' }}>
-        <input 
-          type="text" 
-          placeholder="Search products by Name or SKU..." 
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(0,0,0,0.3)', color: 'white' }}
-        />
-      </div>
-      <table className={styles.dataTable}>
-        <thead>
-          <tr>
-            <th>SKU</th>
-            <th>Image</th>
-            <th>Name</th>
-            <th>Category</th>
-            <th>Price</th>
-            <th>Stock</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {filteredProducts.map(product => (
-            <tr key={product.id}>
-              <td>{product.id}</td>
-              <td>
-                {product.image ? (
-                  product.image.startsWith('http') || product.image.startsWith('data:') || product.image.startsWith('/') ? (
-                    <img src={product.image} alt="product" style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 4 }} />
-                  ) : (
-                    <span style={{ fontSize: '24px' }}>{product.image}</span>
-                  )
-                ) : (
-                  <span style={{ color: '#aaa' }}>No img</span>
-                )}
-              </td>
-              <td>{product.name[lang as keyof typeof product.name] || product.name.en}</td>
-              <td>{product.category}</td>
-              <td>{product.price} AMD</td>
-              <td>
-                <span className={product.quantity <= 5 ? styles.lowStock : ''}>
-                  {product.quantity}
-                </span>
-              </td>
-              <td>
-                {product.isAvailable ? (
-                  <span className={styles.statusActive}>Active</span>
-                ) : (
-                  <span className={styles.statusInactive}>Inactive</span>
-                )}
-              </td>
-              <td style={{ display: 'flex', gap: '0.5rem' }}>
-                <button className={styles.actionBtn} onClick={() => onEdit(product)}>
-                  <Edit2 size={16} /> Edit
-                </button>
-                <button className={styles.actionBtn} style={{ color: '#ff4d4f' }} onClick={() => handleDelete(product.id)}>
-                  <Trash2 size={16} /> Delete
-                </button>
-              </td>
-            </tr>
+    <div>
+      <div className={styles.filterRow}>
+        <div className={styles.searchWrap}>
+          <Search size={16} />
+          <input
+            type="text"
+            placeholder={t('searchProducts')}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+
+        <select
+          className={styles.filterSelect}
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+        >
+          <option value="all">{t('allCategories')}</option>
+          {categoriesData.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name[safeLang] || c.name.en}
+            </option>
           ))}
-          {filteredProducts.length === 0 && (
+        </select>
+
+        <select
+          className={styles.filterSelect}
+          value={stockFilter}
+          onChange={(e) => setStockFilter(e.target.value as any)}
+        >
+          <option value="all">{t('allStock')}</option>
+          <option value="in">{t('inStockOnly')}</option>
+          <option value="low">{t('lowStockOnly')}</option>
+          <option value="out">{t('outOfStockOnly')}</option>
+        </select>
+
+        <select
+          className={styles.filterSelect}
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as any)}
+        >
+          <option value="all">{t('allStatus')}</option>
+          <option value="active">{t('activeOnly')}</option>
+          <option value="inactive">{t('inactiveOnly')}</option>
+        </select>
+      </div>
+
+      <div className={styles.tableContainer}>
+        <table className={styles.dataTable}>
+          <thead>
             <tr>
-              <td colSpan={8} style={{ textAlign: 'center' }}>No products found.</td>
+              <th>{t('sku')}</th>
+              <th>{t('image')}</th>
+              <th>{t('name')}</th>
+              <th>{t('category')}</th>
+              <th>{t('price')}</th>
+              <th>{t('stock')}</th>
+              <th>{t('status')}</th>
+              <th>{t('actions')}</th>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {filteredProducts.map((product) => {
+              const hasValidDiscount =
+                typeof product.discountPrice === 'number' &&
+                product.discountPrice > 0 &&
+                product.discountPrice < product.price;
+              const displayName =
+                product.name?.[safeLang] || product.name?.en || `#${product.id}`;
+              const isRowBusy = Boolean(busyIds[product.id]);
+
+              return (
+                <tr key={product.id}>
+                  <td style={{ fontWeight: 600, color: '#7c645c' }}>#{product.id}</td>
+                  <td>
+                    <div className={styles.productThumbCell}>
+                      {product.image ? (
+                        isMediaUrl(product.image) ? (
+                          <img
+                            src={resolveMediaUrl(product.image)}
+                            alt={displayName}
+                            className={styles.productThumbImg}
+                          />
+                        ) : (
+                          <span style={{ fontSize: '1.45rem' }}>{product.image}</span>
+                        )
+                      ) : (
+                        <ImageOff size={16} color="#b59d95" />
+                      )}
+                    </div>
+                  </td>
+                  <td>
+                    <span className={styles.productNamePrimary}>{displayName}</span>
+                    {(product.brand || product.isNew) && (
+                      <span className={styles.productMetaSub}>
+                        {product.brand && <span>{product.brand}</span>}
+                        {product.isNew && (
+                          <span className={styles.newChip}>{t('newTag')}</span>
+                        )}
+                      </span>
+                    )}
+                  </td>
+                  <td>
+                    <span>{translateCategory(product.category, lang)}</span>
+                    {product.subcategory1 && (
+                      <span className={styles.productMetaSub} style={{ display: 'block' }}>
+                        {translateCategory(product.subcategory1, lang)}
+                      </span>
+                    )}
+                  </td>
+                  <td>
+                    {hasValidDiscount ? (
+                      <>
+                        <span className={styles.priceMain}>
+                          {product.discountPrice!.toLocaleString()} AMD
+                        </span>
+                        <span className={styles.priceStrike}>
+                          {product.price.toLocaleString()} AMD
+                        </span>
+                      </>
+                    ) : (
+                      <span className={styles.priceMain}>
+                        {product.price.toLocaleString()} AMD
+                      </span>
+                    )}
+                  </td>
+                  <td>
+                    <div className={styles.stockStepper}>
+                      <button
+                        type="button"
+                        className={styles.stockStepBtn}
+                        onClick={() => handleAdjustStock(product, -1)}
+                        disabled={isRowBusy || product.quantity <= 0}
+                        aria-label="Decrease stock"
+                      >
+                        <Minus size={13} />
+                      </button>
+                      <span
+                        className={`${styles.stockValue} ${
+                          product.quantity === 0
+                            ? styles.outOfStock
+                            : product.quantity <= 5
+                              ? styles.lowStock
+                              : ''
+                        }`}
+                      >
+                        {product.quantity}
+                      </span>
+                      <button
+                        type="button"
+                        className={styles.stockStepBtn}
+                        onClick={() => handleAdjustStock(product, 1)}
+                        disabled={isRowBusy}
+                        aria-label="Increase stock"
+                      >
+                        <Plus size={13} />
+                      </button>
+                    </div>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className={`${styles.statusToggleBtn} ${
+                        product.isAvailable ? styles.statusActive : styles.statusInactive
+                      }`}
+                      onClick={() => handleToggleAvailability(product)}
+                      disabled={isRowBusy}
+                    >
+                      {product.isAvailable ? t('active') : t('inactive')}
+                    </button>
+                  </td>
+                  <td>
+                    <div className={styles.rowActions}>
+                      <button
+                        type="button"
+                        className={styles.actionBtn}
+                        onClick={() => onEdit(product)}
+                      >
+                        <Edit2 size={14} /> {t('edit')}
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.actionDangerBtn}
+                        onClick={() => setDeleteTarget(product)}
+                      >
+                        <Trash2 size={14} /> {t('delete')}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+            {filteredProducts.length === 0 && (
+              <tr>
+                <td colSpan={8} className={styles.emptyCell}>
+                  {t('noProducts')}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <AdminConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        title={t('deleteProductTitle')}
+        message={
+          deleteTarget
+            ? `${deleteTarget.name?.[safeLang] || deleteTarget.name?.en} — ${t('deleteProductMsg')}`
+            : t('deleteProductMsg')
+        }
+        confirmLabel={t('delete')}
+        cancelLabel={t('cancel')}
+        danger
+        isBusy={isDeleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

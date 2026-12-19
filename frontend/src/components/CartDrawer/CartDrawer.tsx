@@ -21,10 +21,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { translateCategory } from '@/utils/categoryTranslations';
-
-const isImageUrl = (val: unknown): val is string =>
-  typeof val === 'string' &&
-  (val.startsWith('http') || val.startsWith('/') || val.startsWith('data:'));
+import { isMediaUrl, resolveMediaUrl } from '@/utils/mediaUrl';
 
 const getDiscountInfo = (priceRaw: unknown, discountRaw: unknown) => {
   const orig = Number(priceRaw ?? 0);
@@ -431,9 +428,9 @@ const CartDrawer = () => {
                     return (
                       <div key={item.product.id} className={styles.cartItem}>
                         <div className={styles.itemImagePlaceholder}>
-                          {isImageUrl(media) ? (
+                          {isMediaUrl(media) ? (
                             <img
-                              src={media}
+                              src={resolveMediaUrl(media)}
                               alt={
                                 item.product.name?.[lang as keyof typeof item.product.name] ||
                                 item.product.name?.en ||

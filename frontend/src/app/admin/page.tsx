@@ -1,130 +1,399 @@
 'use client';
 
-import React, { useState } from 'react';
-import styles from './admin.module.css';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Package,
+  ShoppingBag,
+  Layers,
+  BookOpen,
+  Plus,
+  FileSpreadsheet,
+  X,
+  TrendingUp,
+  CheckCircle2,
+  AlertCircle,
+} from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
+import { useAuth } from '@/context/AuthContext';
+import { useAdminText } from './adminI18n';
 import AdminProductForm from './AdminProductForm';
 import AdminProductList from './AdminProductList';
+import AdminImportModal from './AdminImportModal';
 import AdminOrdersTable from './AdminOrdersTable';
 import AdminCollectionsList from './AdminCollectionsList';
 import AdminBlogList from './AdminBlogList';
-import { useLanguage } from '@/context/LanguageContext';
+import styles from './admin.module.css';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+
+interface SummaryMetrics {
+  totalProducts: number;
+  lowStockProducts: number;
+  outOfStockProducts: number;
+  pendingOrders: number;
+  confirmedOrders: number;
+  confirmedRevenue: number;
+  totalOrders: number;
+  totalCollections: number;
+  totalBlogs: number;
+}
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState<'products' | 'orders' | 'collections' | 'blog'>('products');
-  const [editingProduct, setEditingProduct] = useState<any | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
   const { lang } = useLanguage();
+  const { isAuthenticated } = useAuth();
+  const t = useAdminText(lang);
 
-  const getTranslation = (key: string) => {
-    const translations: Record<string, Record<string, string>> = {
-      'en': {
-        title: 'Admin Dashboard',
-        subtitle: 'Manage store products, orders, collections, and blog.',
-        tabProducts: 'Product Management',
-        tabOrders: 'Order Management',
-        tabCollections: 'Featured Collections',
-        tabBlog: 'Blog Management',
-        addBtn: 'Add New Product',
-        editBtn: 'Edit Product',
-        cancelEditBtn: 'Cancel Edit',
-        existing: 'Existing Products'
-      },
-      'ru': {
-        title: 'Панель администратора',
-        subtitle: 'Управление товарами, заказами, коллекциями и блогом.',
-        tabProducts: 'Управление товарами',
-        tabOrders: 'Управление заказами',
-        tabCollections: 'Коллекции',
-        tabBlog: 'Управление блогом',
-        addBtn: 'Добавить товар',
-        editBtn: 'Редактировать товар',
-        cancelEditBtn: 'Отменить',
-        existing: 'Существующие товары'
-      },
-      'arm': {
-        title: 'Ադմինիստրատորի վահանակ',
-        subtitle: 'Կառավարեք խանութի ապրանքները, պատվերները, հավաքածուները և բլոգը:',
-        tabProducts: 'Ապրանքների կառավարում',
-        tabOrders: 'Պատվերների կառավարում',
-        tabCollections: 'Հավաքածուներ',
-        tabBlog: 'Բլոգի կառավարում',
-        addBtn: 'Ավելացնել նոր ապրանք',
-        editBtn: 'Խմբագրել ապրանքը',
-        cancelEditBtn: 'Չեղարկել',
-        existing: 'Առկա ապրանքներ'
-      }
+  const [activeTab, setActiveTab] = useState<'products' | 'orders' | 'collections' | 'blog'>(
+    'products',
+  );
+  const [editingProduct, setEditingProduct] = useState<any | null>(null);
+  const [isProductFormOpen, setIsProductFormOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const [metrics, setMetrics] = useState<SummaryMetrics>({
+    totalProducts: 0,
+    lowStockProducts: 0,
+    outOfStockProducts: 0,
+    pendingOrders: 0,
+    confirmedOrders: 0,
+    confirmedRevenue: 0,
+    totalOrders: 0,
+    totalCollections: 0,
+    totalBlogs: 0,
+  });
+
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(
+    null,
+  );
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
+
+  const notify = useCallback((message: string, type: 'success' | 'error') => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast({ message, type });
+    toastTimerRef.current = setTimeout(() => setToast(null), 3800);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
-    return translations[lang]?.[key] || translations['en'][key];
+  }, []);
+
+  const fetchMetrics = useCallback(async () => {
+    if (!isAuthenticated) return;
+    try {
+      const [productsRes, ordersRes, colsRes, blogsRes] = await Promise.all([
+        fetch(`${API_URL}/api/products`),
+        fetch(`${API_URL}/api/admin/orders`, { credentials: 'include' }),
+        fetch(`${API_URL}/api/admin/collections`, { credentials: 'include' }),
+        fetch(`${API_URL}/api/admin/blogs`, { credentials: 'include' }),
+      ]);
+
+      const products = productsRes.ok ? await productsRes.json() : [];
+      const orders = ordersRes.ok ? await ordersRes.json() : [];
+      const collections = colsRes.ok ? await colsRes.json() : [];
+      const blogs = blogsRes.ok ? await blogsRes.json() : [];
+
+      const safeProducts = Array.isArray(products) ? products : [];
+      const safeOrders = Array.isArray(orders) ? orders : [];
+      const safeCollections = Array.isArray(collections) ? collections : [];
+      const safeBlogs = Array.isArray(blogs) ? blogs : [];
+
+      const lowStockProducts = safeProducts.filter(
+        (p: any) => p.quantity > 0 && p.quantity <= 5,
+      ).length;
+      const outOfStockProducts = safeProducts.filter((p: any) => p.quantity <= 0).length;
+
+      const pendingOrders = safeOrders.filter((o: any) => o.status === 'PENDING').length;
+      const confirmedOrdersList = safeOrders.filter((o: any) => o.status === 'APPLIED');
+      const confirmedRevenue = confirmedOrdersList.reduce(
+        (sum: number, o: any) => sum + Number(o.total ?? o.totalPrice ?? 0),
+        0,
+      );
+
+      setMetrics({
+        totalProducts: safeProducts.length,
+        lowStockProducts,
+        outOfStockProducts,
+        pendingOrders,
+        confirmedOrders: confirmedOrdersList.length,
+        confirmedRevenue,
+        totalOrders: safeOrders.length,
+        totalCollections: safeCollections.length,
+        totalBlogs: safeBlogs.length,
+      });
+    } catch {
+      // Silently ignore metrics refresh errors; tab views report their own errors
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    fetchMetrics();
+  }, [fetchMetrics, refreshKey]);
+
+  const handleEditProduct = (product: any) => {
+    setEditingProduct(product);
+    setIsProductFormOpen(true);
+    setTimeout(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  };
+
+  const handleToggleAddProduct = () => {
+    if (isProductFormOpen && !editingProduct) {
+      setIsProductFormOpen(false);
+    } else {
+      setEditingProduct(null);
+      setIsProductFormOpen(true);
+    }
   };
 
   return (
     <>
-      <div className={styles.pageOverlay} />
-      <div className={styles.adminLayout}>
-        <div className={styles.dashboardHeader}>
-        <h1>{getTranslation('title')}</h1>
-        <p>{getTranslation('subtitle')}</p>
+      <div className={styles.dashboardHeader}>
+        <div>
+          <span className={styles.dashboardEyebrow}>ONEGA BEAUTY ATELIER</span>
+          <h1>{t('title')}</h1>
+          <p>{t('subtitle')}</p>
+        </div>
       </div>
 
-      <div className={styles.tabs} style={{ overflowX: 'auto', whiteSpace: 'nowrap' }}>
-        <button 
+      {/* 4-Card KPI Strip */}
+      <div className={styles.kpiGrid}>
+        <button
+          type="button"
+          className={styles.kpiCard}
+          onClick={() => setActiveTab('products')}
+        >
+          <div className={styles.kpiTopRow}>
+            <span className={styles.kpiLabel}>{t('kpiProducts')}</span>
+            <span className={styles.kpiIconBadge}>
+              <Package size={17} />
+            </span>
+          </div>
+          <div className={styles.kpiValue}>{metrics.totalProducts}</div>
+          <div
+            className={`${styles.kpiMeta} ${
+              metrics.lowStockProducts > 0 || metrics.outOfStockProducts > 0
+                ? styles.kpiMetaWarn
+                : ''
+            }`}
+          >
+            {metrics.lowStockProducts} {t('kpiLowStock')} · {metrics.outOfStockProducts}{' '}
+            {t('kpiOutOfStock')}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className={`${styles.kpiCard} ${
+            metrics.pendingOrders > 0 ? styles.kpiCardAlert : ''
+          }`}
+          onClick={() => setActiveTab('orders')}
+        >
+          <div className={styles.kpiTopRow}>
+            <span className={styles.kpiLabel}>{t('kpiPendingOrders')}</span>
+            <span className={styles.kpiIconBadge}>
+              <ShoppingBag size={17} />
+            </span>
+          </div>
+          <div className={styles.kpiValue}>{metrics.pendingOrders}</div>
+          <div
+            className={`${styles.kpiMeta} ${
+              metrics.pendingOrders > 0 ? styles.kpiMetaWarn : ''
+            }`}
+          >
+            {metrics.pendingOrders > 0
+              ? `${metrics.totalOrders} ${t('tabOrders').toLowerCase()}`
+              : t('kpiAllClear')}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className={styles.kpiCard}
+          onClick={() => setActiveTab('orders')}
+        >
+          <div className={styles.kpiTopRow}>
+            <span className={styles.kpiLabel}>{t('kpiRevenue')}</span>
+            <span className={styles.kpiIconBadge}>
+              <TrendingUp size={17} />
+            </span>
+          </div>
+          <div className={styles.kpiValue}>
+            {metrics.confirmedRevenue.toLocaleString()} <span style={{ fontSize: '0.95rem' }}>AMD</span>
+          </div>
+          <div className={styles.kpiMeta}>
+            {metrics.confirmedOrders} {t('kpiConfirmedCount')}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className={styles.kpiCard}
+          onClick={() => setActiveTab('collections')}
+        >
+          <div className={styles.kpiTopRow}>
+            <span className={styles.kpiLabel}>{t('kpiContent')}</span>
+            <span className={styles.kpiIconBadge}>
+              <Layers size={17} />
+            </span>
+          </div>
+          <div className={styles.kpiValue}>
+            {metrics.totalCollections + metrics.totalBlogs}
+          </div>
+          <div className={styles.kpiMeta}>
+            {metrics.totalCollections} {t('kpiCollections')} · {metrics.totalBlogs}{' '}
+            {t('kpiPosts')}
+          </div>
+        </button>
+      </div>
+
+      {/* Segmented Glass Pill Tabs */}
+      <div className={styles.tabsBar}>
+        <button
+          type="button"
           className={`${styles.tab} ${activeTab === 'products' ? styles.activeTab : ''}`}
           onClick={() => setActiveTab('products')}
         >
-          {getTranslation('tabProducts')}
+          <Package size={16} />
+          {t('tabProducts')}
+          <span className={styles.tabBadge}>{metrics.totalProducts}</span>
         </button>
-        <button 
+
+        <button
+          type="button"
           className={`${styles.tab} ${activeTab === 'orders' ? styles.activeTab : ''}`}
           onClick={() => setActiveTab('orders')}
         >
-          {getTranslation('tabOrders')}
+          <ShoppingBag size={16} />
+          {t('tabOrders')}
+          {metrics.pendingOrders > 0 ? (
+            <span className={`${styles.tabBadge} ${styles.tabBadgeAlert}`}>
+              {metrics.pendingOrders}
+            </span>
+          ) : (
+            <span className={styles.tabBadge}>{metrics.totalOrders}</span>
+          )}
         </button>
-        <button 
+
+        <button
+          type="button"
           className={`${styles.tab} ${activeTab === 'collections' ? styles.activeTab : ''}`}
           onClick={() => setActiveTab('collections')}
         >
-          {getTranslation('tabCollections')}
+          <Layers size={16} />
+          {t('tabCollections')}
+          <span className={styles.tabBadge}>{metrics.totalCollections}</span>
         </button>
-        <button 
+
+        <button
+          type="button"
           className={`${styles.tab} ${activeTab === 'blog' ? styles.activeTab : ''}`}
           onClick={() => setActiveTab('blog')}
         >
-          {getTranslation('tabBlog')}
+          <BookOpen size={16} />
+          {t('tabBlog')}
+          <span className={styles.tabBadge}>{metrics.totalBlogs}</span>
         </button>
       </div>
 
+      {/* Main Blush-Ivory Frosted Glass Surface */}
       <div className={styles.glassCard}>
         <AnimatePresence mode="wait">
           {activeTab === 'products' && (
             <motion.div
               key="products"
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.22 }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                <h2>{editingProduct ? getTranslation('editBtn') : getTranslation('addBtn')}</h2>
-                {editingProduct && (
-                  <button className={styles.backBtn} onClick={() => setEditingProduct(null)}>{getTranslation('cancelEditBtn')}</button>
-                )}
+              <div className={styles.sectionToolbar}>
+                <h2 className={styles.sectionHeading}>{t('productsHeading')}</h2>
+                <div className={styles.toolbarActions}>
+                  <button
+                    type="button"
+                    className={styles.secondaryBtn}
+                    onClick={() => setIsImportOpen(true)}
+                  >
+                    <FileSpreadsheet size={16} />
+                    {t('importBtn')}
+                  </button>
+                  <button
+                    type="button"
+                    className={isProductFormOpen ? styles.secondaryBtn : styles.primaryBtn}
+                    onClick={handleToggleAddProduct}
+                  >
+                    {isProductFormOpen ? (
+                      <>
+                        <X size={16} /> {t('cancel')}
+                      </>
+                    ) : (
+                      <>
+                        <Plus size={16} /> {t('addProduct')}
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
-              <AdminProductForm 
-                initialData={editingProduct} 
-                onSuccess={() => {
-                  setEditingProduct(null);
-                  setRefreshKey(prev => prev + 1);
-                }} 
-              />
-              
-              <h2 style={{ marginTop: '3rem', marginBottom: '1rem' }}>{getTranslation('existing')}</h2>
-              <AdminProductList 
+
+              <div ref={formRef}>
+                <AnimatePresence>
+                  {isProductFormOpen && (
+                    <motion.div
+                      key="product-form-drawer"
+                      initial={{ opacity: 0, y: -8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.2 }}
+                      className={styles.subGlassPanel}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          marginBottom: '1.15rem',
+                        }}
+                      >
+                        <h3 className={styles.sectionHeading} style={{ fontSize: '1.3rem' }}>
+                          {editingProduct ? t('editProduct') : t('addProduct')}
+                        </h3>
+                        <button
+                          type="button"
+                          className={styles.secondaryBtn}
+                          onClick={() => {
+                            setIsProductFormOpen(false);
+                            setEditingProduct(null);
+                          }}
+                        >
+                          <X size={15} /> {t('cancel')}
+                        </button>
+                      </div>
+                      <AdminProductForm
+                        initialData={editingProduct}
+                        onNotify={notify}
+                        onSuccess={(msg) => {
+                          notify(msg, 'success');
+                          setEditingProduct(null);
+                          setIsProductFormOpen(false);
+                          setRefreshKey((prev) => prev + 1);
+                        }}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              <AdminProductList
                 refreshKey={refreshKey}
-                onEdit={(product) => {
-                  setEditingProduct(product);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }} 
+                onEdit={handleEditProduct}
+                onDataChange={fetchMetrics}
+                onNotify={notify}
               />
             </motion.div>
           )}
@@ -132,42 +401,71 @@ export default function AdminDashboard() {
           {activeTab === 'orders' && (
             <motion.div
               key="orders"
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.22 }}
             >
-              <h2>Recent Orders</h2>
-              <AdminOrdersTable />
+              <AdminOrdersTable onDataChange={fetchMetrics} onNotify={notify} />
             </motion.div>
           )}
 
           {activeTab === 'collections' && (
             <motion.div
               key="collections"
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.22 }}
             >
-              <AdminCollectionsList />
+              <AdminCollectionsList onDataChange={fetchMetrics} onNotify={notify} />
             </motion.div>
           )}
 
           {activeTab === 'blog' && (
             <motion.div
               key="blog"
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.22 }}
             >
-              <AdminBlogList />
+              <AdminBlogList onDataChange={fetchMetrics} onNotify={notify} />
             </motion.div>
           )}
         </AnimatePresence>
       </div>
-    </div>
+
+      <AdminImportModal
+        isOpen={isImportOpen}
+        onClose={() => setIsImportOpen(false)}
+        onSuccess={(msg) => {
+          notify(msg, 'success');
+          setRefreshKey((prev) => prev + 1);
+        }}
+      />
+
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            key="admin-toast"
+            className={`${styles.toast} ${
+              toast.type === 'success' ? styles.toastSuccess : styles.toastError
+            }`}
+            initial={{ opacity: 0, y: 20, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            transition={{ duration: 0.2 }}
+          >
+            {toast.type === 'success' ? (
+              <CheckCircle2 size={17} />
+            ) : (
+              <AlertCircle size={17} />
+            )}
+            <span>{toast.message}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }
