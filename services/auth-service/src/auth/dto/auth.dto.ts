@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { Match } from '../decorators/match.decorator';
 
 export class LoginDto {
@@ -50,4 +50,11 @@ export class ResetPasswordDto {
   @MinLength(8)
   @MaxLength(128)
   newPassword: string;
+}
+
+export class OAuthExchangeDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(128)
+  ticket: string;
 }

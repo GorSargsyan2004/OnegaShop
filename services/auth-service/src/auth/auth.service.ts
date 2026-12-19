@@ -3,6 +3,8 @@ import {
   ConflictException,
   UnauthorizedException,
   BadRequestException,
+  ServiceUnavailableException,
+  Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import * as bcrypt from 'bcrypt';
@@ -19,11 +21,27 @@ import { MailService } from '../mail/mail.service';
 import * as crypto from 'crypto';
 
 const OTP_TTL_SECONDS = 300;
+const OAUTH_STATE_TTL_SECONDS = 300;
+const OAUTH_TICKET_TTL_SECONDS = 60;
 const MAX_OTP_ATTEMPTS = 5;
 const BCRYPT_ROUNDS = 12;
 
+// Valid dummy bcrypt hash used to equalize login response timing when user doesn't exist
+const DUMMY_BCRYPT_HASH =
+  '$2b$12$C6UzMDM.H6dfI/f/IKxGhu6S9uW4vY0P3J8mN7e6Q1rK9vZ4fW8iG';
+
+interface GoogleUserInfo {
+  sub?: string;
+  email?: string;
+  email_verified?: boolean;
+  name?: string;
+  picture?: string;
+}
+
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
@@ -48,13 +66,81 @@ export class AuthService {
     return crypto.timingSafeEqual(a, b);
   }
 
+  private signUserToken(user: {
+    id: string;
+    role: string;
+    email: string;
+    name?: string | null;
+    avatarUrl?: string | null;
+  }) {
+    const payload = {
+      sub: user.id,
+      role: user.role,
+      email: user.email,
+      name: user.name || undefined,
+      avatarUrl: user.avatarUrl || undefined,
+    };
+    return this.jwtService.sign(payload);
+  }
+
+  isGoogleOAuthConfigured(): boolean {
+    return Boolean(
+      process.env.GOOGLE_CLIENT_ID &&
+        process.env.GOOGLE_CLIENT_SECRET &&
+        process.env.GOOGLE_CALLBACK_URL,
+    );
+  }
+
+  getEnabledProviders() {
+    return {
+      google: this.isGoogleOAuthConfigured(),
+    };
+  }
+
+  getFrontendBaseUrl(): string {
+    return (process.env.FRONTEND_URL || 'http://localhost:3005').replace(/\/+$/, '');
+  }
+
+  async getCurrentUser(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        avatarUrl: true,
+        role: true,
+        isVerified: true,
+        googleId: true,
+        password: true,
+        createdAt: true,
+      },
+    });
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      avatarUrl: user.avatarUrl,
+      role: user.role,
+      isVerified: user.isVerified,
+      hasPassword: Boolean(user.password),
+      googleLinked: Boolean(user.googleId),
+      createdAt: user.createdAt,
+    };
+  }
+
   async login(dto: LoginDto) {
     const email = this.normalizeEmail(dto.email);
     const user = await this.prisma.user.findUnique({
       where: { email },
     });
 
-    if (!user) {
+    if (!user || !user.password) {
+      // Equalize response timing to mitigate email enumeration
+      await bcrypt.compare(dto.password, DUMMY_BCRYPT_HASH);
       throw new UnauthorizedException('Invalid credentials');
     }
 
@@ -64,8 +150,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const payload = { sub: user.id, role: user.role, email: user.email };
-    const accessToken = this.jwtService.sign(payload);
+    const accessToken = this.signUserToken(user);
 
     return {
       message: 'Login successful',
@@ -136,8 +221,7 @@ export class AuthService {
     await this.redisService.del(stateKey);
     await this.redisService.del(attemptsKey);
 
-    const payload = { sub: user.id, role: user.role, email: user.email };
-    const accessToken = this.jwtService.sign(payload);
+    const accessToken = this.signUserToken(user);
 
     return {
       message: 'Registration successful',
@@ -188,12 +272,178 @@ export class AuthService {
     const hashedPassword = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
     await this.prisma.user.update({
       where: { email },
-      data: { password: hashedPassword },
+      data: { password: hashedPassword, isVerified: true },
     });
 
     await this.redisService.del(codeKey);
     await this.redisService.del(attemptsKey);
 
     return { message: 'Password reset successfully' };
+  }
+
+  // --- Google OAuth 2.0 (Authorization Code + PKCE S256 + Single-Use Ticket) ---
+
+  async buildGoogleAuthUrl(returnTo?: string): Promise<string> {
+    if (!this.isGoogleOAuthConfigured()) {
+      throw new ServiceUnavailableException(
+        'Google OAuth is not configured yet. Please set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_CALLBACK_URL in .env.',
+      );
+    }
+
+    const state = crypto.randomBytes(32).toString('base64url');
+    const codeVerifier = crypto.randomBytes(32).toString('base64url');
+    const codeChallenge = crypto
+      .createHash('sha256')
+      .update(codeVerifier)
+      .digest('base64url');
+
+    // Only allow safe relative return paths (prevent open redirects)
+    const safeReturnTo =
+      returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/';
+
+    await this.redisService.set(
+      `oauth_state:${state}`,
+      JSON.stringify({ codeVerifier, returnTo: safeReturnTo }),
+      OAUTH_STATE_TTL_SECONDS,
+    );
+
+    const params = new URLSearchParams({
+      client_id: process.env.GOOGLE_CLIENT_ID!,
+      redirect_uri: process.env.GOOGLE_CALLBACK_URL!,
+      response_type: 'code',
+      scope: 'openid email profile',
+      state,
+      code_challenge: codeChallenge,
+      code_challenge_method: 'S256',
+      prompt: 'select_account',
+    });
+
+    return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+  }
+
+  async handleGoogleCallback(
+    code: string,
+    state: string,
+  ): Promise<{ ticket: string; returnTo: string }> {
+    if (!this.isGoogleOAuthConfigured()) {
+      throw new ServiceUnavailableException('Google OAuth is not configured');
+    }
+
+    const stateKey = `oauth_state:${state}`;
+    const stateRaw = await this.redisService.get(stateKey);
+    // Immediately consume state to prevent replay
+    await this.redisService.del(stateKey);
+
+    if (!stateRaw) {
+      throw new UnauthorizedException('Invalid or expired OAuth state');
+    }
+
+    const { codeVerifier, returnTo } = JSON.parse(stateRaw) as {
+      codeVerifier: string;
+      returnTo: string;
+    };
+
+    // Exchange authorization code for tokens
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: process.env.GOOGLE_CLIENT_ID!,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+        redirect_uri: process.env.GOOGLE_CALLBACK_URL!,
+        grant_type: 'authorization_code',
+        code_verifier: codeVerifier,
+      }).toString(),
+    });
+
+    if (!tokenRes.ok) {
+      const errBody = await tokenRes.text();
+      this.logger.error(`Google token exchange failed (${tokenRes.status}): ${errBody}`);
+      throw new UnauthorizedException('Google authentication failed');
+    }
+
+    const tokenData = (await tokenRes.json()) as { access_token?: string };
+    if (!tokenData.access_token) {
+      throw new UnauthorizedException('Missing Google access token');
+    }
+
+    // Fetch verified OpenID profile
+    const userInfoRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    });
+
+    if (!userInfoRes.ok) {
+      this.logger.error(`Google userinfo request failed (${userInfoRes.status})`);
+      throw new UnauthorizedException('Could not retrieve Google profile');
+    }
+
+    const profile = (await userInfoRes.json()) as GoogleUserInfo;
+    if (!profile.sub || !profile.email || profile.email_verified !== true) {
+      throw new UnauthorizedException('Google account email is not verified');
+    }
+
+    const email = this.normalizeEmail(profile.email);
+
+    // Find by googleId first, then safely link by verified email
+    let user = await this.prisma.user.findUnique({ where: { googleId: profile.sub } });
+    if (!user) {
+      const existingByEmail = await this.prisma.user.findUnique({ where: { email } });
+      if (existingByEmail) {
+        user = await this.prisma.user.update({
+          where: { id: existingByEmail.id },
+          data: {
+            googleId: profile.sub,
+            isVerified: true,
+            name: existingByEmail.name || profile.name || null,
+            avatarUrl: existingByEmail.avatarUrl || profile.picture || null,
+          },
+        });
+      } else {
+        user = await this.prisma.user.create({
+          data: {
+            email,
+            googleId: profile.sub,
+            name: profile.name || null,
+            avatarUrl: profile.picture || null,
+            password: null,
+            isVerified: true,
+          },
+        });
+      }
+    }
+
+    const accessToken = this.signUserToken(user);
+
+    // Store single-use 60s exchange ticket in Redis so JWT is never exposed in URL history/logs
+    const ticket = crypto.randomBytes(32).toString('base64url');
+    await this.redisService.set(
+      `oauth_ticket:${ticket}`,
+      JSON.stringify({ accessToken, userId: user.id }),
+      OAUTH_TICKET_TTL_SECONDS,
+    );
+
+    return { ticket, returnTo: returnTo || '/' };
+  }
+
+  async exchangeOAuthTicket(ticket: string) {
+    const key = `oauth_ticket:${ticket}`;
+    const raw = await this.redisService.get(key);
+    await this.redisService.del(key);
+
+    if (!raw) {
+      throw new UnauthorizedException('OAuth login ticket is invalid or expired');
+    }
+
+    const { accessToken, userId } = JSON.parse(raw) as {
+      accessToken: string;
+      userId: string;
+    };
+
+    return {
+      message: 'Login successful',
+      userId,
+      accessToken,
+    };
   }
 }

@@ -13,7 +13,15 @@ import MegaMenu from '../MegaMenu/MegaMenu';
 const Header = () => {
   const { lang, setLang } = useLanguage();
   const pathname = usePathname();
-  const { isAuthenticated, openLoginModal, logout, openFavoritesDrawer, userEmail } = useAuth();
+  const {
+    isAuthenticated,
+    openLoginModal,
+    logout,
+    openFavoritesDrawer,
+    userEmail,
+    userName,
+    userAvatar,
+  } = useAuth();
   const { openCartDrawer, totalItems } = useCart();
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -109,11 +117,28 @@ const Header = () => {
 
         {isAuthenticated ? (
           <>
-            <div className={styles.userInfo} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', color: '#666' }}>
-              <button className={styles.iconBtn}>
-                <User size={20} />
-              </button>
-              {userEmail && <span className={styles.userEmail}>{userEmail}</span>}
+            <div className={styles.userInfo} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.88rem', color: '#5c4944' }}>
+              {userAvatar ? (
+                <img
+                  src={userAvatar}
+                  alt={userName || userEmail || 'User'}
+                  referrerPolicy="no-referrer"
+                  style={{
+                    width: '28px',
+                    height: '28px',
+                    borderRadius: '50%',
+                    objectFit: 'cover',
+                    border: '1px solid rgba(212, 175, 140, 0.6)',
+                  }}
+                />
+              ) : (
+                <button className={styles.iconBtn} type="button">
+                  <User size={20} />
+                </button>
+              )}
+              {(userName || userEmail) && (
+                <span className={styles.userEmail}>{userName || userEmail}</span>
+              )}
             </div>
             <button className={styles.loginBtn} onClick={logout}>
               {getTranslation('logout')}

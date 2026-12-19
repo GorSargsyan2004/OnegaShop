@@ -1,4 +1,18 @@
-import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Get,
+  Body,
+  Query,
+  Res,
+  Req,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
+import type { Response } from 'express';
+import { Throttle } from '@nestjs/throttler';
+import { DownstreamAuthGuard } from '@onegashop/shared';
 import { AuthService } from './auth.service';
 import {
   LoginDto,
@@ -6,12 +20,64 @@ import {
   VerifyOtpDto,
   ForgotPasswordDto,
   ResetPasswordDto,
+  OAuthExchangeDto,
 } from './dto/auth.dto';
-import { Throttle } from '@nestjs/throttler';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  @Get('providers')
+  getProviders() {
+    return this.authService.getEnabledProviders();
+  }
+
+  @Get('me')
+  @UseGuards(DownstreamAuthGuard)
+  async getMe(@Req() req: any) {
+    return this.authService.getCurrentUser(req.user.id);
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Get('google')
+  async googleLogin(@Query('returnTo') returnTo: string | undefined, @Res() res: Response) {
+    const frontendUrl = this.authService.getFrontendBaseUrl();
+    try {
+      const authUrl = await this.authService.buildGoogleAuthUrl(returnTo);
+      return res.redirect(authUrl);
+    } catch {
+      return res.redirect(`${frontendUrl}/auth/callback?error=oauth_not_configured`);
+    }
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Get('google/callback')
+  async googleCallback(
+    @Query('code') code: string | undefined,
+    @Query('state') state: string | undefined,
+    @Query('error') oauthError: string | undefined,
+    @Res() res: Response,
+  ) {
+    const frontendUrl = this.authService.getFrontendBaseUrl();
+    if (oauthError || !code || !state) {
+      return res.redirect(`${frontendUrl}/auth/callback?error=oauth_cancelled`);
+    }
+
+    try {
+      const { ticket, returnTo } = await this.authService.handleGoogleCallback(code, state);
+      const params = new URLSearchParams({ ticket, returnTo });
+      return res.redirect(`${frontendUrl}/auth/callback?${params.toString()}`);
+    } catch {
+      return res.redirect(`${frontendUrl}/auth/callback?error=oauth_failed`);
+    }
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('oauth/exchange')
+  @HttpCode(HttpStatus.OK)
+  async exchangeOAuthTicket(@Body() dto: OAuthExchangeDto) {
+    return this.authService.exchangeOAuthTicket(dto.ticket);
+  }
 
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('login')
