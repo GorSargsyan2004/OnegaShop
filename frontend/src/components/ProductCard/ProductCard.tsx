@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import styles from './ProductCard.module.css';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -20,6 +20,11 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
   const { isAuthenticated, openLoginModal, favorites, toggleFavorite, getLikesCount } = useAuth();
   const { lang } = useLanguage();
   const { addToCart } = useCart();
+  const [imgFailed, setImgFailed] = useState(false);
+  const rawImg = (product as any).image;
+  useEffect(() => {
+    setImgFailed(false);
+  }, [rawImg]);
   const isFavorite = favorites.includes(product.id);
   const displayedLikes = getLikesCount(product.id, product.likesCount);
 
@@ -75,11 +80,17 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
 
       {product.isNew && <span className={styles.badge}>{getTranslation('new')}</span>}
       <div className={styles.imagePlaceholder}>
-        {isMediaUrl((product as any).image) ? (
-          <img src={resolveMediaUrl((product as any).image)} alt={product.name?.en || 'Product'} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '8px' }} />
+        {isMediaUrl(rawImg) && !imgFailed ? (
+          <img
+            src={resolveMediaUrl(rawImg)}
+            alt={product.name?.en || 'Product'}
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '8px' }}
+          />
         ) : (
           <span style={{ fontSize: '3rem', position: 'relative', zIndex: 10 }}>
-            {((product as any).image) ? (product as any).image : (product.images?.[0] || '🖼️')}
+            {rawImg && !isMediaUrl(rawImg) ? rawImg : (product.images?.[0] || '✨')}
           </span>
         )}
       </div>

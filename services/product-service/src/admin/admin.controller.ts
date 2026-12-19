@@ -6,6 +6,7 @@ import {
   Delete,
   Param,
   Body,
+  Query,
   UseGuards,
   UseInterceptors,
   UploadedFile,
@@ -73,11 +74,15 @@ export class AdminController {
       limits: { fileSize: MAX_UPLOAD_BYTES },
     }),
   )
-  async importProducts(@UploadedFile() file: Express.Multer.File) {
+  async importProducts(
+    @UploadedFile() file: Express.Multer.File,
+    @Query('mode') mode?: string,
+  ) {
     if (!file) {
       throw new BadRequestException('No file uploaded');
     }
-    return this.adminService.importProducts(file);
+    const importMode = mode === 'create_only' ? 'create_only' : 'upsert';
+    return this.adminService.importProducts(file, importMode);
   }
 
   @Post('upload')

@@ -96,9 +96,10 @@ const DICT: Record<AdminLang, Record<string, string>> = {
 
     // Bulk Import Modal
     importTitle: 'Bulk Import Products',
-    importSubtitle: 'Upload an .xlsx or .csv spreadsheet to add products in one batch.',
+    importSubtitle: 'Upload an .xlsx or .csv file (including ProductsRemsRetail.xlsx) to create or sync products.',
     importDrop: 'Drop your .xlsx or .csv file here, or click to browse',
-    importColumns: 'Expected columns: name, category, subcategory1, price (required), quantity, subcategory2, brand, description, new, image, id (optional).',
+    importColumns: 'Columns: Code, Name, Quantity, Category, Subcat1, Subcat2, Brand, New, Price, Description, Link to picture. Armenian, Russian, and English category names are mapped automatically.',
+    importUpsert: 'Update existing products matching Code (Sync / Upsert)',
     downloadTemplate: 'Download CSV Template',
     importNow: 'Import Products',
     importing: 'Importing...',
@@ -254,9 +255,10 @@ const DICT: Record<AdminLang, Record<string, string>> = {
     productUpdated: 'Товар успешно обновлён!',
 
     importTitle: 'Массовый импорт товаров',
-    importSubtitle: 'Загрузите файл .xlsx или .csv для добавления товаров списком.',
+    importSubtitle: 'Загрузите файл .xlsx или .csv (включая формат ProductsRemsRetail.xlsx) для добавления или синхронизации остатков.',
     importDrop: 'Перетащите .xlsx или .csv файл сюда или нажмите',
-    importColumns: 'Колонки: name, category, subcategory1, price (обязательные), quantity, subcategory2, brand, description, new, image, id (опц.).',
+    importColumns: 'Колонки: Code, Name, Quantity, Category, Subcat1, Subcat2, Brand, New, Price, Description, Link to picture. Категории на ARM/RU/EN сопоставляются автоматически.',
+    importUpsert: 'Обновлять существующие товары по Code (Синхронизация)',
     downloadTemplate: 'Скачать CSV-шаблон',
     importNow: 'Импортировать',
     importing: 'Импорт...',
@@ -409,9 +411,10 @@ const DICT: Record<AdminLang, Record<string, string>> = {
     productUpdated: 'Ապրանքը հաջողությամբ թարմացվեց։',
 
     importTitle: 'Ապրանքների զանգվածային ներմուծում',
-    importSubtitle: 'Վերբեռնեք .xlsx կամ .csv ֆայլ՝ միանգամից ապրանքներ ավելացնելու համար։',
+    importSubtitle: 'Վերբեռնեք .xlsx կամ .csv ֆայլ (ներառյալ ProductsRemsRetail.xlsx ձևաչափը)՝ ապրանքներ ավելացնելու կամ թարմացնելու համար։',
     importDrop: 'Քաշեք .xlsx կամ .csv ֆայլը այստեղ կամ սեղմեք',
-    importColumns: 'Սյունակներ՝ name, category, subcategory1, price (պարտադիր), quantity, subcategory2, brand, description, new, image, id (ըստ ցանկության)։',
+    importColumns: 'Սյունակներ՝ Code, Name, Quantity, Category, Subcat1, Subcat2, Brand, New, Price, Description, Link to picture։ Հայերեն, ռուսերեն և անգլերեն բաժինները ավտոմատ համապատասխանեցվում են։',
+    importUpsert: 'Թարմացնել առկա ապրանքները ըստ Code-ի (Սինխրոնիզացիա)',
     downloadTemplate: 'Ներբեռնել CSV օրինակը',
     importNow: 'Ներմուծել',
     importing: 'Ներմուծվում է...',

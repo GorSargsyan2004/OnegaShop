@@ -564,6 +564,14 @@
         }
       },
       {
+        "id": "unisex_perfume",
+        "name": {
+          "en": "Unisex Perfume",
+          "ru": "Унисекс парфюмерия",
+          "arm": "Ունիվերսալ օծանելիք"
+        }
+      },
+      {
         "id": "fragrance_sets",
         "name": {
           "en": "Sets",

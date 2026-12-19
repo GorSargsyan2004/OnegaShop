@@ -26,6 +26,10 @@ const EXTRA_TRANSLATIONS: Record<string, TranslationMap> = {
   masks: { en: 'Masks', ru: 'Маски', arm: 'Դիմակներ' },
   women: { en: 'Women', ru: 'Женская', arm: 'Կանացի' },
   men: { en: 'Men', ru: 'Мужчинам', arm: 'Տղամարդկանց' },
+  unisex: { en: 'Unisex', ru: 'Унисекс', arm: 'Ունիվերսալ' },
+  'կանացի': { en: "Women's Perfume", ru: 'Женская парфюмерия', arm: 'Կանացի օծանելիք' },
+  'տղամարդու': { en: "Men's Perfume", ru: 'Мужская парфюмерия', arm: 'Տղամարդու օծանելիք' },
+  'ունիվերսալ': { en: 'Unisex Perfume', ru: 'Унисекс парфюмерия', arm: 'Ունիվերսալ օծանելիք' },
   nails: { en: 'Nails', ru: 'Ногти', arm: 'Մատնահարդարում' },
   body: { en: 'Body', ru: 'Тело', arm: 'Մարմին' },
 };

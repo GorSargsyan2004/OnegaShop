@@ -14,8 +14,116 @@ import {
   UpdateBlogDto,
   isSafeMediaReference,
 } from './dto/admin.dto';
+import { normalizeCategoryId, normalizeSubcategoryId } from './category-normalizer';
 
 const MAX_IMPORT_ROWS = 1000;
+
+function normalizeHeaderKey(raw: string): string {
+  return raw.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
+}
+
+function unwrapExcelValue(value: any): string | number | boolean | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'boolean' || typeof value === 'number') return value;
+  if (typeof value === 'string') return value.trim();
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === 'object') {
+    if ('hyperlink' in value && typeof value.hyperlink === 'string') {
+      return value.hyperlink.trim();
+    }
+    if ('richText' in value && Array.isArray(value.richText)) {
+      return value.richText.map((part: any) => part?.text || '').join('').trim();
+    }
+    if ('result' in value) {
+      return unwrapExcelValue(value.result);
+    }
+    if ('text' in value && typeof value.text === 'string') {
+      return value.text.trim();
+    }
+  }
+  return String(value).trim();
+}
+
+function pickColumn(record: Record<string, any>, aliases: string[]): any {
+  for (const key of aliases) {
+    const val = record[key];
+    if (val !== undefined && val !== null && val !== '') {
+      return val;
+    }
+  }
+  return undefined;
+}
+
+function parseLocalizedText(
+  rawBase: any,
+  rawEn?: any,
+  rawRu?: any,
+  rawArm?: any,
+): { en: string; ru: string; arm: string } | null {
+  const enVal = rawEn !== undefined && rawEn !== null ? String(rawEn).trim() : '';
+  const ruVal = rawRu !== undefined && rawRu !== null ? String(rawRu).trim() : '';
+  const armVal = rawArm !== undefined && rawArm !== null ? String(rawArm).trim() : '';
+
+  if (enVal || ruVal || armVal) {
+    const fallback =
+      enVal ||
+      armVal ||
+      ruVal ||
+      (rawBase !== undefined && rawBase !== null ? String(rawBase).trim() : '');
+    return {
+      en: enVal || fallback,
+      ru: ruVal || fallback,
+      arm: armVal || fallback,
+    };
+  }
+
+  if (rawBase === undefined || rawBase === null || rawBase === '') {
+    return null;
+  }
+
+  if (typeof rawBase === 'string') {
+    const trimmed = rawBase.trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (typeof parsed === 'object' && parsed !== null) {
+          const fallback = parsed.en || parsed.arm || parsed.ru || trimmed;
+          return {
+            en: String(parsed.en || fallback).trim(),
+            ru: String(parsed.ru || fallback).trim(),
+            arm: String(parsed.arm || fallback).trim(),
+          };
+        }
+      } catch {
+        // Not JSON; fall through as plain string
+      }
+    }
+    return { en: trimmed, ru: trimmed, arm: trimmed };
+  }
+
+  const text = String(rawBase).trim();
+  return text ? { en: text, ru: text, arm: text } : null;
+}
+
+function parseBooleanCell(raw: any): boolean {
+  if (typeof raw === 'boolean') return raw;
+  if (typeof raw === 'number') return raw === 1;
+  if (typeof raw === 'string') {
+    const normalized = raw.trim().toLowerCase();
+    return ['true', '1', 'yes', 'y', 'да', 'այո'].includes(normalized);
+  }
+  return false;
+}
+
+function parseNumberCell(raw: any): number {
+  if (typeof raw === 'number') return raw;
+  const cleaned = String(raw ?? '')
+    .trim()
+    .replace(/[\s,]+/g, '');
+  if (!cleaned) return NaN;
+  return Number(cleaned);
+}
 
 const ALLOWED_IMAGE_MIMES: Record<string, string> = {
   'image/jpeg': '.jpg',
@@ -176,7 +284,10 @@ export class AdminService {
     });
   }
 
-  async importProducts(file: Express.Multer.File) {
+  async importProducts(
+    file: Express.Multer.File,
+    mode: 'upsert' | 'create_only' = 'upsert',
+  ) {
     const ext = path.extname(file.originalname || '').toLowerCase();
     if (ext !== '.xlsx' && ext !== '.csv') {
       throw new BadRequestException('Only .xlsx and .csv files are supported');
@@ -198,20 +309,26 @@ export class AdminService {
       const headerRow = worksheet.getRow(1);
       const headers: string[] = [];
       headerRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-        headers[colNumber] = String(cell.value ?? '').trim().toLowerCase();
+        const val = unwrapExcelValue(cell.value);
+        headers[colNumber] = val !== null ? normalizeHeaderKey(String(val)) : '';
       });
 
       const rows: Array<{ rowNum: number; data: Record<string, any> }> = [];
       worksheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
         if (rowNumber === 1) return;
         const record: Record<string, any> = {};
+        let hasAnyValue = false;
         row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
           const key = headers[colNumber];
           if (key) {
-            record[key] = cell.value;
+            const unwrapped = unwrapExcelValue(cell.value);
+            if (unwrapped !== null && unwrapped !== '') {
+              record[key] = unwrapped;
+              hasAnyValue = true;
+            }
           }
         });
-        if (Object.keys(record).length > 0) {
+        if (hasAnyValue) {
           rows.push({ rowNum: rowNumber, data: record });
         }
       });
@@ -227,38 +344,97 @@ export class AdminService {
 
       // Pre-fetch existing IDs in a single query to avoid N+1 DB lookups
       const existingProducts = await this.prisma.product.findMany({ select: { id: true } });
-      const usedIds = new Set<number>(existingProducts.map((p) => p.id));
+      const existingIds = new Set<number>(existingProducts.map((p) => p.id));
+      const usedIds = new Set<number>(existingIds);
+      const seenFileIds = new Set<number>();
 
       const productsToCreate: any[] = [];
+      const productsToUpdate: Array<{ id: number; data: any }> = [];
 
       for (const { rowNum, data: row } of rows) {
-        if (!row.name || !row.category || !row.subcategory1 || row.price === undefined || row.price === null || row.price === '') {
-          throw new BadRequestException(`Missing required fields at row ${rowNum}`);
+        const rawCode = pickColumn(row, ['code', 'sku', 'id', 'product id', 'article']);
+        const rawName = pickColumn(row, ['name', 'product name', 'title']);
+        const rawCategory = pickColumn(row, ['category', 'cat']);
+        const rawSub1 = pickColumn(row, ['subcat1', 'subcategory1', 'subcat 1', 'subcategory 1']);
+        const rawSub2 = pickColumn(row, ['subcat2', 'subcategory2', 'subcat 2', 'subcategory 2']);
+        const rawPrice = pickColumn(row, ['price', 'retail price']);
+        const rawDiscount = pickColumn(row, ['discountprice', 'discount price', 'sale price']);
+        const rawQty = pickColumn(row, ['quantity', 'qty', 'stock', 'rem', 'remainder']);
+        const rawBrand = pickColumn(row, ['brand', 'manufacturer']);
+        const rawNew = pickColumn(row, ['new', 'isnew', 'is new']);
+        const rawDesc = pickColumn(row, ['description', 'desc']);
+        const rawImg = pickColumn(row, [
+          'link to picture',
+          'picture',
+          'image',
+          'image url',
+          'photo',
+          'img',
+          'link',
+        ]);
+
+        const nameObj = parseLocalizedText(
+          rawName,
+          row['name en'],
+          row['name ru'],
+          row['name arm'],
+        );
+
+        if (!nameObj || !rawCategory || !rawSub1 || rawPrice === undefined) {
+          throw new BadRequestException(
+            `Missing required fields (Name, Category, Subcat1, Price) at row ${rowNum}`,
+          );
         }
 
-        const parsedPrice = parseInt(String(row.price), 10);
-        if (isNaN(parsedPrice) || parsedPrice < 0) {
+        const parsedPriceNum = parseNumberCell(rawPrice);
+        if (!Number.isFinite(parsedPriceNum) || parsedPriceNum < 0) {
           throw new BadRequestException(`Invalid price at row ${rowNum}`);
         }
+        const parsedPrice = Math.round(parsedPriceNum);
 
-        const parsedQty =
-          row.quantity !== undefined && row.quantity !== null && row.quantity !== ''
-            ? parseInt(String(row.quantity), 10)
-            : 0;
-        if (isNaN(parsedQty) || parsedQty < 0) {
-          throw new BadRequestException(`Invalid quantity at row ${rowNum}`);
+        let parsedDiscount: number | null = null;
+        if (rawDiscount !== undefined) {
+          const discNum = parseNumberCell(rawDiscount);
+          if (!Number.isFinite(discNum) || discNum <= 0 || discNum >= parsedPrice) {
+            throw new BadRequestException(
+              `Invalid discount price at row ${rowNum} (must be > 0 and < regular price)`,
+            );
+          }
+          parsedDiscount = discNum;
         }
 
+        const parsedQtyNum = rawQty !== undefined ? parseNumberCell(rawQty) : 0;
+        if (!Number.isFinite(parsedQtyNum) || parsedQtyNum < 0) {
+          throw new BadRequestException(`Invalid quantity at row ${rowNum}`);
+        }
+        const parsedQty = Math.round(parsedQtyNum);
+
         let productId: number;
-        if (row.id !== undefined && row.id !== null && row.id !== '') {
-          productId = parseInt(String(row.id), 10);
-          if (isNaN(productId) || productId <= 0) {
-            throw new BadRequestException(`Invalid ID at row ${rowNum}`);
+        let shouldUpdate = false;
+
+        if (rawCode !== undefined) {
+          const parsedCode = parseInt(String(rawCode).trim(), 10);
+          if (isNaN(parsedCode) || parsedCode <= 0) {
+            throw new BadRequestException(`Invalid Code / ID "${rawCode}" at row ${rowNum}`);
           }
-          if (usedIds.has(productId)) {
-            throw new ConflictException(`Product ID ${productId} already exists (row ${rowNum}).`);
+          if (seenFileIds.has(parsedCode)) {
+            throw new BadRequestException(
+              `Duplicate Code ${parsedCode} inside spreadsheet (row ${rowNum}).`,
+            );
           }
-          usedIds.add(productId);
+          seenFileIds.add(parsedCode);
+
+          if (existingIds.has(parsedCode)) {
+            if (mode === 'create_only') {
+              throw new ConflictException(
+                `Product Code ${parsedCode} already exists (row ${rowNum}). Enable "Update existing products" to sync.`,
+              );
+            }
+            shouldUpdate = true;
+          } else {
+            usedIds.add(parsedCode);
+          }
+          productId = parsedCode;
         } else {
           let candidateId = 0;
           let found = false;
@@ -276,57 +452,64 @@ export class AdminService {
           usedIds.add(productId);
         }
 
-        let nameObj: any = row.name;
-        if (typeof nameObj === 'string') {
-          try {
-            const parsed = JSON.parse(nameObj);
-            nameObj = typeof parsed === 'object' && parsed !== null ? parsed : { en: nameObj };
-          } catch {
-            nameObj = { en: nameObj };
-          }
-        } else if (typeof nameObj !== 'object') {
-          nameObj = { en: String(nameObj) };
-        }
+        const descObj = parseLocalizedText(
+          rawDesc,
+          row['description en'],
+          row['description ru'],
+          row['description arm'],
+        );
 
-        let descObj: any = row.description;
-        if (typeof descObj === 'string') {
-          try {
-            const parsed = JSON.parse(descObj);
-            descObj = typeof parsed === 'object' && parsed !== null ? parsed : { en: descObj };
-          } catch {
-            descObj = { en: descObj };
-          }
-        } else if (descObj !== undefined && descObj !== null && typeof descObj !== 'object') {
-          descObj = { en: String(descObj) };
-        }
+        const normalizedCategory = normalizeCategoryId(String(rawCategory));
+        const normalizedSub1 = normalizeSubcategoryId(normalizedCategory, String(rawSub1));
+        const normalizedSub2 = rawSub2
+          ? normalizeSubcategoryId(normalizedSub1, String(rawSub2))
+          : null;
 
-        const rawImage = row.image ? String(row.image).trim() : null;
-        if (rawImage && !isSafeMediaReference(rawImage)) {
+        const cleanedImage = rawImg !== undefined ? String(rawImg).trim() : null;
+        if (cleanedImage && !isSafeMediaReference(cleanedImage)) {
           throw new BadRequestException(
-            `Invalid image reference at row ${rowNum}. Use /uploads/..., http(s)://..., or a short emoji.`,
+            `Invalid image URL at row ${rowNum}. Use /uploads/..., http(s)://..., or a short emoji.`,
           );
         }
 
-        productsToCreate.push({
-          id: productId,
+        const productFields = {
           name: nameObj,
-          description: descObj || null,
+          description: descObj,
           price: parsedPrice,
+          ...(rawDiscount !== undefined ? { discountPrice: parsedDiscount } : {}),
           quantity: parsedQty,
-          category: String(row.category).trim(),
-          subcategory1: String(row.subcategory1).trim(),
-          subcategory2: row.subcategory2 ? String(row.subcategory2).trim() : null,
-          brand: row.brand ? String(row.brand).trim() : null,
-          isNew: row.new === true || String(row.new).toLowerCase() === 'true' || row.new === 1,
-          image: rawImage,
-        });
+          category: normalizedCategory,
+          subcategory1: normalizedSub1,
+          subcategory2: normalizedSub2,
+          brand: rawBrand !== undefined ? String(rawBrand).trim() || null : null,
+          isNew: parseBooleanCell(rawNew),
+          image: cleanedImage,
+        };
+
+        if (shouldUpdate) {
+          productsToUpdate.push({ id: productId, data: productFields });
+        } else {
+          productsToCreate.push({ id: productId, ...productFields });
+        }
       }
 
-      await this.prisma.$transaction(
-        productsToCreate.map((p) => this.prisma.product.create({ data: p })),
-      );
+      await this.prisma.$transaction([
+        ...productsToCreate.map((p) => this.prisma.product.create({ data: p })),
+        ...productsToUpdate.map((u) =>
+          this.prisma.product.update({ where: { id: u.id }, data: u.data }),
+        ),
+      ]);
 
-      return { message: `Successfully imported ${productsToCreate.length} products.` };
+      const created = productsToCreate.length;
+      const updated = productsToUpdate.length;
+      const total = created + updated;
+
+      return {
+        message: `Imported ${total} products (${created} created, ${updated} updated).`,
+        created,
+        updated,
+        total,
+      };
     } catch (error: any) {
       if (error instanceof ConflictException || error instanceof BadRequestException) {
         throw error;

@@ -16,9 +16,9 @@ interface AdminImportModalProps {
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
 const SAMPLE_CSV = [
-  'name,category,subcategory1,subcategory2,brand,price,quantity,description,new,image',
-  '"Velvet Rose Lipstick",makeup,lips,lipsticks,"Onega Atelier",8500,25,"Rich satin finish infused with botanical oils.",true,💄',
-  '"Hydra Glow Serum",brands,premium,dior,"Dior",24000,12,"Deep hydration serum for radiant skin.",false,💧',
+  'Code,Name,Quantity,Category,Subcat1,Subcat2,Brand,New,Price,Description,Link to picture',
+  '61163,"Օծանելիք KARL LAGERFELD Bois D\'AMBRE EDT 50մլ տղմ.",1,"Օծանելիք","Տղամարդու","","KARL LAGERFELD",false,14000,"Արոմատիկ-ամբրային. Բերգամոտ, դառը նարինջ, սալոր","https://images.kaina24.lt/1568/22/karl-lagerfeld-bois-d-ambre-edt-50-ml-1.jpg"',
+  '61505,"Օծանելիք Ard Al Zaafaran AMIRAL EDP 100մլ",2,"Օծանելիք","Ունիվերսալ","","Ard Al Zaafaran",true,14000,"Թարմ, փայտային և կծու-արոմատիկ","https://orientaldream.b-cdn.net/5936-large_default/ard-al-zaafaran-amiral-edp-100ml.jpg"',
 ].join('\n');
 
 export default function AdminImportModal({
@@ -31,6 +31,7 @@ export default function AdminImportModal({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [upsertExisting, setUpsertExisting] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -72,11 +73,12 @@ export default function AdminImportModal({
   };
 
   const handleDownloadTemplate = () => {
-    const blob = new Blob([SAMPLE_CSV], { type: 'text/csv;charset=utf-8;' });
+    // Prefix UTF-8 BOM so Excel renders Armenian & Cyrillic cleanly when opened
+    const blob = new Blob(['\uFEFF' + SAMPLE_CSV], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'onegashop-products-template.csv';
+    link.download = 'ProductsRemsRetail-template.csv';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -92,7 +94,8 @@ export default function AdminImportModal({
       const formData = new FormData();
       formData.append('file', selectedFile);
 
-      const res = await fetch(`${API_URL}/api/admin/import-products`, {
+      const mode = upsertExisting ? 'upsert' : 'create_only';
+      const res = await fetch(`${API_URL}/api/admin/import-products?mode=${mode}`, {
         method: 'POST',
         credentials: 'include',
         body: formData,
@@ -198,6 +201,19 @@ export default function AdminImportModal({
             </div>
 
             <div className={styles.importHelperText}>{t('importColumns')}</div>
+
+            <label
+              className={styles.toggleSwitchRow}
+              style={{ marginBottom: '1.1rem' }}
+            >
+              <input
+                type="checkbox"
+                checked={upsertExisting}
+                onChange={(e) => setUpsertExisting(e.target.checked)}
+                disabled={isUploading}
+              />
+              <span>{t('importUpsert')}</span>
+            </label>
 
             {errorMsg && (
               <div className={styles.errorText} style={{ marginBottom: '1rem' }}>

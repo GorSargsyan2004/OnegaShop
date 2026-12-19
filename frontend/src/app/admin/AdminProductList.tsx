@@ -52,6 +52,7 @@ export default function AdminProductList({
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
 
   const [busyIds, setBusyIds] = useState<Record<number, boolean>>({});
+  const [failedImgs, setFailedImgs] = useState<Record<number, boolean>>({});
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -297,11 +298,15 @@ export default function AdminProductList({
                   <td style={{ fontWeight: 600, color: '#7c645c' }}>#{product.id}</td>
                   <td>
                     <div className={styles.productThumbCell}>
-                      {product.image ? (
+                      {product.image && !failedImgs[product.id] ? (
                         isMediaUrl(product.image) ? (
                           <img
                             src={resolveMediaUrl(product.image)}
                             alt={displayName}
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setFailedImgs((prev) => ({ ...prev, [product.id]: true }))
+                            }
                             className={styles.productThumbImg}
                           />
                         ) : (
