@@ -32,6 +32,8 @@ export default function AdminImportModal({
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [upsertExisting, setUpsertExisting] = useState(true);
+  const [mirrorImages, setMirrorImages] = useState(true);
+  const [zeroMissing, setZeroMissing] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -94,8 +96,12 @@ export default function AdminImportModal({
       const formData = new FormData();
       formData.append('file', selectedFile);
 
-      const mode = upsertExisting ? 'upsert' : 'create_only';
-      const res = await fetch(`${API_URL}/api/admin/import-products?mode=${mode}`, {
+      const params = new URLSearchParams({
+        mode: upsertExisting ? 'upsert' : 'create_only',
+        mirrorImages: mirrorImages ? 'true' : 'false',
+        zeroMissing: upsertExisting && zeroMissing ? 'true' : 'false',
+      });
+      const res = await fetch(`${API_URL}/api/admin/import-products?${params.toString()}`, {
         method: 'POST',
         credentials: 'include',
         body: formData,
@@ -202,18 +208,60 @@ export default function AdminImportModal({
 
             <div className={styles.importHelperText}>{t('importColumns')}</div>
 
-            <label
-              className={styles.toggleSwitchRow}
-              style={{ marginBottom: '1.1rem' }}
-            >
-              <input
-                type="checkbox"
-                checked={upsertExisting}
-                onChange={(e) => setUpsertExisting(e.target.checked)}
-                disabled={isUploading}
-              />
-              <span>{t('importUpsert')}</span>
-            </label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', marginBottom: '1.1rem' }}>
+              <label className={styles.toggleSwitchRow}>
+                <input
+                  type="checkbox"
+                  checked={upsertExisting}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setUpsertExisting(checked);
+                    if (!checked) setZeroMissing(false);
+                  }}
+                  disabled={isUploading}
+                />
+                <span>{t('importUpsert')}</span>
+              </label>
+
+              <label className={styles.toggleSwitchRow}>
+                <input
+                  type="checkbox"
+                  checked={mirrorImages}
+                  onChange={(e) => setMirrorImages(e.target.checked)}
+                  disabled={isUploading}
+                />
+                <span>{t('importMirror')}</span>
+              </label>
+
+              <label
+                className={styles.toggleSwitchRow}
+                style={{ opacity: upsertExisting ? 1 : 0.55 }}
+              >
+                <input
+                  type="checkbox"
+                  checked={upsertExisting && zeroMissing}
+                  onChange={(e) => setZeroMissing(e.target.checked)}
+                  disabled={isUploading || !upsertExisting}
+                />
+                <span>{t('importZeroMissing')}</span>
+              </label>
+
+              {upsertExisting && zeroMissing && (
+                <div
+                  style={{
+                    fontSize: '0.78rem',
+                    color: '#a66114',
+                    background: 'rgba(235, 174, 68, 0.14)',
+                    border: '1px solid rgba(235, 174, 68, 0.36)',
+                    borderRadius: '11px',
+                    padding: '0.55rem 0.8rem',
+                    lineHeight: 1.45,
+                  }}
+                >
+                  {t('importZeroMissingWarn')}
+                </div>
+              )}
+            </div>
 
             {errorMsg && (
               <div className={styles.errorText} style={{ marginBottom: '1rem' }}>

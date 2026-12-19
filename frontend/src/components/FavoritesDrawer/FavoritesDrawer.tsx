@@ -230,6 +230,10 @@ const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ isOpen, onClose }) =>
                                 product.name?.en ||
                                 'Product'
                               }
+                              referrerPolicy="no-referrer"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                              }}
                               className={styles.itemImg}
                             />
                           ) : (

@@ -15,8 +15,15 @@ import {
   isSafeMediaReference,
 } from './dto/admin.dto';
 import { normalizeCategoryId, normalizeSubcategoryId } from './category-normalizer';
+import { detectImageType, mirrorExternalImagesBatch } from './image-mirror.util';
 
 const MAX_IMPORT_ROWS = 1000;
+
+export interface ImportProductsOptions {
+  mode?: 'upsert' | 'create_only';
+  mirrorImages?: boolean;
+  zeroMissing?: boolean;
+}
 
 function normalizeHeaderKey(raw: string): string {
   return raw.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
@@ -132,46 +139,6 @@ const ALLOWED_IMAGE_MIMES: Record<string, string> = {
   'image/gif': '.gif',
 };
 
-function detectImageType(buffer: Buffer): { mime: string; ext: string } | null {
-  if (buffer.length < 12) return null;
-  // JPEG: FF D8 FF
-  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-    return { mime: 'image/jpeg', ext: '.jpg' };
-  }
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
-  if (
-    buffer[0] === 0x89 &&
-    buffer[1] === 0x50 &&
-    buffer[2] === 0x4e &&
-    buffer[3] === 0x47 &&
-    buffer[4] === 0x0d &&
-    buffer[5] === 0x0a &&
-    buffer[6] === 0x1a &&
-    buffer[7] === 0x0a
-  ) {
-    return { mime: 'image/png', ext: '.png' };
-  }
-  // GIF: GIF87a / GIF89a
-  if (
-    buffer[0] === 0x47 &&
-    buffer[1] === 0x49 &&
-    buffer[2] === 0x46 &&
-    buffer[3] === 0x38 &&
-    (buffer[4] === 0x37 || buffer[4] === 0x39) &&
-    buffer[5] === 0x61
-  ) {
-    return { mime: 'image/gif', ext: '.gif' };
-  }
-  // WebP: RIFF....WEBP
-  if (
-    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
-    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
-  ) {
-    return { mime: 'image/webp', ext: '.webp' };
-  }
-  return null;
-}
-
 @Injectable()
 export class AdminService {
   constructor(private prisma: PrismaService) {}
@@ -286,8 +253,13 @@ export class AdminService {
 
   async importProducts(
     file: Express.Multer.File,
-    mode: 'upsert' | 'create_only' = 'upsert',
+    options: ImportProductsOptions | 'upsert' | 'create_only' = {},
   ) {
+    const resolvedOpts: ImportProductsOptions =
+      typeof options === 'string' ? { mode: options } : options;
+    const mode = resolvedOpts.mode === 'create_only' ? 'create_only' : 'upsert';
+    const mirrorImages = Boolean(resolvedOpts.mirrorImages);
+    const zeroMissing = Boolean(resolvedOpts.zeroMissing) && mode === 'upsert';
     const ext = path.extname(file.originalname || '').toLowerCase();
     if (ext !== '.xlsx' && ext !== '.csv') {
       throw new BadRequestException('Only .xlsx and .csv files are supported');
@@ -493,21 +465,90 @@ export class AdminService {
         }
       }
 
-      await this.prisma.$transaction([
+      // Optionally mirror external http(s) images into local uploads/ with SSRF protection
+      let mirroredImages = 0;
+      let mirrorFailed = 0;
+      if (mirrorImages) {
+        const uploadsPath = path.join(process.cwd(), 'uploads');
+        const allUrls: string[] = [];
+        for (const p of productsToCreate) {
+          if (typeof p.image === 'string' && /^https?:\/\//i.test(p.image)) {
+            allUrls.push(p.image);
+          }
+        }
+        for (const u of productsToUpdate) {
+          if (typeof u.data.image === 'string' && /^https?:\/\//i.test(u.data.image)) {
+            allUrls.push(u.data.image);
+          }
+        }
+
+        const { mapped, failedCount } = await mirrorExternalImagesBatch(allUrls, uploadsPath);
+        mirroredImages = mapped.size;
+        mirrorFailed = failedCount;
+
+        for (const p of productsToCreate) {
+          if (typeof p.image === 'string' && mapped.has(p.image)) {
+            p.image = mapped.get(p.image)!;
+          }
+        }
+        for (const u of productsToUpdate) {
+          if (typeof u.data.image === 'string' && mapped.has(u.data.image)) {
+            u.data.image = mapped.get(u.data.image)!;
+          }
+        }
+      }
+
+      const importedIds = [
+        ...productsToCreate.map((p) => p.id),
+        ...productsToUpdate.map((u) => u.id),
+      ];
+
+      const txOps: any[] = [
         ...productsToCreate.map((p) => this.prisma.product.create({ data: p })),
         ...productsToUpdate.map((u) =>
           this.prisma.product.update({ where: { id: u.id }, data: u.data }),
         ),
-      ]);
+      ];
+
+      if (zeroMissing && importedIds.length > 0) {
+        txOps.push(
+          this.prisma.product.updateMany({
+            where: {
+              id: { notIn: importedIds },
+              quantity: { gt: 0 },
+            },
+            data: { quantity: 0 },
+          }),
+        );
+      }
+
+      const txResults = await this.prisma.$transaction(txOps);
+      const zeroedOut =
+        zeroMissing && importedIds.length > 0
+          ? Number(txResults[txResults.length - 1]?.count ?? 0)
+          : 0;
 
       const created = productsToCreate.length;
       const updated = productsToUpdate.length;
       const total = created + updated;
 
+      const summaryParts = [`${created} created`, `${updated} updated`];
+      if (zeroedOut > 0) summaryParts.push(`${zeroedOut} set out-of-stock`);
+      if (mirrorImages) {
+        summaryParts.push(
+          mirrorFailed > 0
+            ? `${mirroredImages} images cached (${mirrorFailed} kept external)`
+            : `${mirroredImages} images cached locally`,
+        );
+      }
+
       return {
-        message: `Imported ${total} products (${created} created, ${updated} updated).`,
+        message: `Imported ${total} products (${summaryParts.join(', ')}).`,
         created,
         updated,
+        zeroedOut,
+        mirroredImages,
+        mirrorFailed,
         total,
       };
     } catch (error: any) {

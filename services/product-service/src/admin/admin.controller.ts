@@ -77,12 +77,17 @@ export class AdminController {
   async importProducts(
     @UploadedFile() file: Express.Multer.File,
     @Query('mode') mode?: string,
+    @Query('mirrorImages') mirrorImages?: string,
+    @Query('zeroMissing') zeroMissing?: string,
   ) {
     if (!file) {
       throw new BadRequestException('No file uploaded');
     }
-    const importMode = mode === 'create_only' ? 'create_only' : 'upsert';
-    return this.adminService.importProducts(file, importMode);
+    return this.adminService.importProducts(file, {
+      mode: mode === 'create_only' ? 'create_only' : 'upsert',
+      mirrorImages: mirrorImages === 'true',
+      zeroMissing: zeroMissing === 'true',
+    });
   }
 
   @Post('upload')

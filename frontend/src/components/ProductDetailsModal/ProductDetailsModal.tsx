@@ -216,6 +216,9 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
                         src={resolveMediaUrl(currentMedia)}
                         alt={product.name[lang as keyof typeof product.name] || product.name.en}
                         referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
                         className={styles.productPhoto}
                       />
                     ) : (
