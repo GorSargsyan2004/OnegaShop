@@ -409,23 +409,34 @@
   gap: 0.5rem;
   padding: 0.3rem 0.78rem 0.3rem 0.34rem;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.58);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(212, 175, 140, 0.45);
+  background: linear-gradient(
+    135deg,
+    rgba(var(--salmon-rgb), 0.16) 0%,
+    rgba(255, 255, 255, 0.22) 100%
+  );
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  border: 1px solid rgba(var(--salmon-rgb), 0.42);
   color: var(--foreground);
   font-family: inherit;
   font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  transition: all 0.22s ease;
+  box-shadow:
+    0 4px 16px rgba(var(--salmon-rgb), 0.14),
+    inset 0 0 10px rgba(var(--salmon-soft-rgb), 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: all 0.35s ease;
 }
 
 .profilePill:hover {
-  background: rgba(255, 255, 255, 0.85);
-  border-color: rgba(var(--salmon-rgb), 0.55);
-  box-shadow: var(--glow-salmon);
+  background: linear-gradient(
+    135deg,
+    rgba(var(--salmon-rgb), 0.26) 0%,
+    rgba(255, 255, 255, 0.36) 100%
+  );
+  border-color: rgba(var(--salmon-rgb), 0.65);
+  box-shadow: var(--glow-salmon), inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
 .avatarImg {
@@ -433,18 +444,24 @@
   height: 28px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1px solid rgba(212, 175, 140, 0.65);
+  border: 1.5px solid rgba(var(--salmon-rgb), 0.58);
+  transition: border-color 0.45s ease;
 }
 
 .avatarFallback {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgba(var(--salmon-rgb), 0.22) 0%, rgba(212, 175, 140, 0.28) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(var(--salmon-rgb), 0.24) 0%,
+    rgba(var(--salmon-soft-rgb), 0.32) 100%
+  );
   color: var(--salmon);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: background 0.45s ease, color 0.45s ease;
 }
 
 .profileName {
@@ -455,8 +472,9 @@
 }
 
 .profileChevron {
-  color: #8c7068;
-  transition: transform 0.2s ease;
+  color: var(--salmon-ink);
+  opacity: 0.8;
+  transition: transform 0.2s ease, color 0.45s ease;
 }
 
 .profileChevronOpen {
@@ -469,18 +487,26 @@
   right: 0;
   width: 240px;
   border-radius: 20px;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 249, 245, 0.72) 100%);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(var(--salmon-rgb), 0.08) 55%,
+    rgba(255, 249, 245, 0.76) 100%
+  );
   backdrop-filter: blur(26px) saturate(185%);
   -webkit-backdrop-filter: blur(26px) saturate(185%);
-  border: 1px solid var(--glass-border);
-  box-shadow: 0 20px 48px rgba(108, 66, 54, 0.18), var(--glass-inset);
+  border: 1px solid rgba(var(--salmon-rgb), 0.34);
+  box-shadow:
+    0 20px 48px rgba(43, 33, 31, 0.16),
+    0 0 24px rgba(var(--salmon-rgb), 0.14),
+    var(--glass-inset);
   overflow: hidden;
   z-index: 1200;
 }
 
 .profileDropdownHeader {
   padding: 0.95rem 1.05rem;
-  border-bottom: 1px solid rgba(212, 175, 140, 0.28);
+  border-bottom: 1px solid rgba(var(--salmon-rgb), 0.2);
   display: flex;
   flex-direction: column;
   gap: 0.18rem;
