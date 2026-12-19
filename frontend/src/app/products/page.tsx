@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, Suspense, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useRef, Suspense, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Search, X, SlidersHorizontal } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -61,10 +61,14 @@ function ProductsPageContent() {
   // Color-only theme cycling every 30s on /products until the user manually picks a color
   const [themeIndex, setThemeIndex] = useState(0);
   const [isThemeLocked, setIsThemeLocked] = useState(false);
+  const hasMountedThemeRef = useRef(false);
+  const transitionDurationRef = useRef(0);
 
   useEffect(() => {
     const activeTheme = HERO_THEMES[themeIndex] || HERO_THEMES[0];
-    applyColorThemeOnly(activeTheme);
+    const duration = hasMountedThemeRef.current ? transitionDurationRef.current : 0;
+    hasMountedThemeRef.current = true;
+    applyColorThemeOnly(activeTheme, duration);
   }, [themeIndex]);
 
   useEffect(() => {
@@ -76,12 +80,16 @@ function ProductsPageContent() {
   useEffect(() => {
     if (isThemeLocked) return;
     const timer = setInterval(() => {
+      // Ultra-gentle 4.2s ambient dissolve for automatic theme rotation
+      transitionDurationRef.current = 4200;
       setThemeIndex((prev) => (prev + 1) % HERO_THEMES.length);
     }, HERO_ROTATION_INTERVAL_MS);
     return () => clearInterval(timer);
   }, [isThemeLocked]);
 
   const handleSelectTheme = (idx: number) => {
+    // Smooth 1.1s glide when user manually picks a color swatch
+    transitionDurationRef.current = 1100;
     setThemeIndex(idx);
     setIsThemeLocked(true);
   };

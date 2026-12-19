@@ -152,16 +152,123 @@ const THEME_CSS_KEYS = [
   '--salmon-ink',
 ] as const;
 
+type RgbTuple = [number, number, number];
+
+interface ThemeRgbState {
+  salmon: RgbTuple;
+  salmonDeep: RgbTuple;
+  salmonSoft: RgbTuple;
+  salmonInk: RgbTuple;
+}
+
+function parseHexToRgb(hex: string): RgbTuple {
+  const clean = hex.replace('#', '').trim();
+  const num = parseInt(clean, 16);
+  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+}
+
+function rgbToHex([r, g, b]: RgbTuple): string {
+  const toHex = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+function rgbToCssTriplet([r, g, b]: RgbTuple): string {
+  return `${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}`;
+}
+
+/** Gamma-corrected sRGB interpolation keeps mid-transition tones luminous instead of muddy */
+function lerpRgbPerceptual(a: RgbTuple, b: RgbTuple, t: number): RgbTuple {
+  const blend = (c1: number, c2: number) => {
+    const l1 = Math.pow(c1 / 255, 2.2);
+    const l2 = Math.pow(c2 / 255, 2.2);
+    const mixed = l1 + (l2 - l1) * t;
+    return Math.pow(Math.max(0, mixed), 1 / 2.2) * 255;
+  };
+  return [blend(a[0], b[0]), blend(a[1], b[1]), blend(a[2], b[2])];
+}
+
+function easeInOutSine(t: number): number {
+  return -(Math.cos(Math.PI * t) - 1) / 2;
+}
+
+function themeToRgbState(theme: HeroTheme): ThemeRgbState {
+  return {
+    salmon: parseHexToRgb(theme.salmon),
+    salmonDeep: parseHexToRgb(theme.salmonDeep),
+    salmonSoft: parseHexToRgb(theme.salmonSoft),
+    salmonInk: parseHexToRgb(theme.salmonInk),
+  };
+}
+
+let activeThemeRaf: number | null = null;
+let currentRgbState: ThemeRgbState | null = null;
+
+function cancelThemeTransition(): void {
+  if (activeThemeRaf !== null && typeof cancelAnimationFrame !== 'undefined') {
+    cancelAnimationFrame(activeThemeRaf);
+    activeThemeRaf = null;
+  }
+}
+
+function writeRgbStateToRoot(state: ThemeRgbState): void {
+  const root = document.documentElement.style;
+  root.setProperty('--salmon', rgbToHex(state.salmon));
+  root.setProperty('--salmon-rgb', rgbToCssTriplet(state.salmon));
+  root.setProperty('--salmon-deep', rgbToHex(state.salmonDeep));
+  root.setProperty('--salmon-deep-rgb', rgbToCssTriplet(state.salmonDeep));
+  root.setProperty('--salmon-soft', rgbToHex(state.salmonSoft));
+  root.setProperty('--salmon-soft-rgb', rgbToCssTriplet(state.salmonSoft));
+  root.setProperty('--salmon-ink', rgbToHex(state.salmonInk));
+  currentRgbState = state;
+}
+
+function transitionToThemeColors(theme: HeroTheme, durationMs: number): void {
+  cancelThemeTransition();
+  const target = themeToRgbState(theme);
+
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (durationMs <= 0 || prefersReducedMotion || !currentRgbState) {
+    writeRgbStateToRoot(target);
+    return;
+  }
+
+  const startState: ThemeRgbState = {
+    salmon: [...currentRgbState.salmon] as RgbTuple,
+    salmonDeep: [...currentRgbState.salmonDeep] as RgbTuple,
+    salmonSoft: [...currentRgbState.salmonSoft] as RgbTuple,
+    salmonInk: [...currentRgbState.salmonInk] as RgbTuple,
+  };
+  const startTime = performance.now();
+
+  const step = (now: number) => {
+    const rawT = Math.min(1, Math.max(0, (now - startTime) / durationMs));
+    const eased = easeInOutSine(rawT);
+
+    writeRgbStateToRoot({
+      salmon: lerpRgbPerceptual(startState.salmon, target.salmon, eased),
+      salmonDeep: lerpRgbPerceptual(startState.salmonDeep, target.salmonDeep, eased),
+      salmonSoft: lerpRgbPerceptual(startState.salmonSoft, target.salmonSoft, eased),
+      salmonInk: lerpRgbPerceptual(startState.salmonInk, target.salmonInk, eased),
+    });
+
+    if (rawT < 1) {
+      activeThemeRaf = requestAnimationFrame(step);
+    } else {
+      activeThemeRaf = null;
+      writeRgbStateToRoot(target);
+    }
+  };
+
+  activeThemeRaf = requestAnimationFrame(step);
+}
+
 export function applyMainPageTheme(theme: HeroTheme): void {
   if (typeof document === 'undefined') return;
-  const root = document.documentElement.style;
-  root.setProperty('--salmon', theme.salmon);
-  root.setProperty('--salmon-rgb', theme.salmonRgb);
-  root.setProperty('--salmon-deep', theme.salmonDeep);
-  root.setProperty('--salmon-deep-rgb', theme.salmonDeepRgb);
-  root.setProperty('--salmon-soft', theme.salmonSoft);
-  root.setProperty('--salmon-soft-rgb', theme.salmonSoftRgb);
-  root.setProperty('--salmon-ink', theme.salmonInk);
+  transitionToThemeColors(theme, 0);
   document.documentElement.dataset.heroInk = theme.headerInk;
   window.dispatchEvent(
     new CustomEvent<'dark' | 'light'>(HERO_THEME_EVENT, { detail: theme.headerInk }),
@@ -171,23 +278,20 @@ export function applyMainPageTheme(theme: HeroTheme): void {
 /**
  * Applies only the theme's accent color variables (used on /products, where the
  * bright video background stays unchanged and header ink remains dark).
+ * Pass durationMs > 0 for silky perceptual RGB blending across all gradients,
+ * borders, glows, and text tokens.
  */
-export function applyColorThemeOnly(theme: HeroTheme): void {
+export function applyColorThemeOnly(theme: HeroTheme, durationMs = 0): void {
   if (typeof document === 'undefined') return;
-  const root = document.documentElement.style;
-  root.setProperty('--salmon', theme.salmon);
-  root.setProperty('--salmon-rgb', theme.salmonRgb);
-  root.setProperty('--salmon-deep', theme.salmonDeep);
-  root.setProperty('--salmon-deep-rgb', theme.salmonDeepRgb);
-  root.setProperty('--salmon-soft', theme.salmonSoft);
-  root.setProperty('--salmon-soft-rgb', theme.salmonSoftRgb);
-  root.setProperty('--salmon-ink', theme.salmonInk);
+  transitionToThemeColors(theme, durationMs);
   delete document.documentElement.dataset.heroInk;
   window.dispatchEvent(new CustomEvent<'dark' | 'light'>(HERO_THEME_EVENT, { detail: 'dark' }));
 }
 
 export function resetMainPageTheme(): void {
   if (typeof document === 'undefined') return;
+  cancelThemeTransition();
+  currentRgbState = null;
   const root = document.documentElement.style;
   for (const key of THEME_CSS_KEYS) {
     root.removeProperty(key);
