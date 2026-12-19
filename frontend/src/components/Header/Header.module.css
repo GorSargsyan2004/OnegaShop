@@ -485,21 +485,22 @@
   position: absolute;
   top: calc(100% + 12px);
   right: 0;
-  width: 240px;
+  width: 258px;
   border-radius: 20px;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.82) 0%,
-    rgba(var(--salmon-rgb), 0.08) 55%,
-    rgba(255, 249, 245, 0.76) 100%
-  );
-  backdrop-filter: blur(26px) saturate(185%);
-  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  background:
+    linear-gradient(
+      145deg,
+      rgba(var(--salmon-rgb), 0.1) 0%,
+      rgba(var(--salmon-soft-rgb), 0.08) 100%
+    ),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 250, 246, 0.9) 100%);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
   border: 1px solid rgba(var(--salmon-rgb), 0.34);
   box-shadow:
-    0 20px 48px rgba(43, 33, 31, 0.16),
-    0 0 24px rgba(var(--salmon-rgb), 0.14),
-    var(--glass-inset);
+    0 22px 52px rgba(34, 24, 21, 0.2),
+    0 0 26px rgba(var(--salmon-rgb), 0.16),
+    inset 0 1px 1px rgba(255, 255, 255, 0.96);
   overflow: hidden;
   z-index: 1200;
 }
@@ -694,6 +695,56 @@
 
 .headerLightInk .loginBtn {
   border: 1px solid rgba(var(--salmon-soft-rgb), 0.45);
+}
+
+/* Smoked theme-tinted glass + crisp ivory text for profile dropdown over dark hero photos */
+.headerLightInk .profileDropdown {
+  background:
+    linear-gradient(
+      145deg,
+      rgba(var(--salmon-rgb), 0.24) 0%,
+      rgba(var(--salmon-soft-rgb), 0.1) 100%
+    ),
+    linear-gradient(145deg, rgba(20, 18, 19, 0.9) 0%, rgba(15, 13, 14, 0.94) 100%);
+  border-color: rgba(var(--salmon-soft-rgb), 0.42);
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.48),
+    0 0 28px rgba(var(--salmon-soft-rgb), 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22);
+}
+
+.headerLightInk .profileDropdownHeader {
+  border-bottom-color: rgba(var(--salmon-soft-rgb), 0.22);
+}
+
+.headerLightInk .profileDropdownName {
+  color: #fffdfb;
+}
+
+.headerLightInk .profileDropdownEmail {
+  color: rgba(255, 253, 251, 0.72);
+}
+
+.headerLightInk .profileMenuItem {
+  color: rgba(255, 253, 251, 0.94);
+}
+
+.headerLightInk .profileMenuItem:hover {
+  background: rgba(var(--salmon-soft-rgb), 0.2);
+  color: var(--salmon-soft);
+}
+
+.headerLightInk .profileDivider {
+  background: rgba(var(--salmon-soft-rgb), 0.2);
+}
+
+.headerLightInk .profileLogoutItem {
+  color: #ff948a;
+}
+
+.headerLightInk .profileLogoutItem:hover {
+  background: rgba(255, 118, 108, 0.18);
+  color: #ffb0a8;
 }
 
 @media (max-width: 640px) {

@@ -102,12 +102,13 @@
 /* Theme-Coherent Frosted Glass Panels (Light Mode Default) */
 .subcategoryPanel,
 .subSubcategoryPanel {
-  background: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 0.9) 0%,
-    rgba(var(--salmon-rgb), 0.08) 54%,
-    rgba(255, 251, 248, 0.86) 100%
-  );
+  background:
+    linear-gradient(
+      155deg,
+      rgba(var(--salmon-rgb), 0.09) 0%,
+      rgba(var(--salmon-soft-rgb), 0.07) 100%
+    ),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 251, 248, 0.9) 100%);
   backdrop-filter: blur(28px) saturate(185%);
   -webkit-backdrop-filter: blur(28px) saturate(185%);
   border: 1px solid rgba(var(--salmon-rgb), 0.34);
@@ -268,17 +269,18 @@
 /* Adaptive Smoked Crystal Glass Dropdowns over Dark Hero Themes */
 :global([data-header-ink='light']) .subcategoryPanel,
 :global([data-header-ink='light']) .subSubcategoryPanel {
-  background: linear-gradient(
-    155deg,
-    rgba(22, 19, 20, 0.82) 0%,
-    rgba(var(--salmon-rgb), 0.24) 55%,
-    rgba(20, 17, 18, 0.86) 100%
-  );
-  border-color: rgba(var(--salmon-soft-rgb), 0.38);
+  background:
+    linear-gradient(
+      155deg,
+      rgba(var(--salmon-rgb), 0.24) 0%,
+      rgba(var(--salmon-soft-rgb), 0.1) 100%
+    ),
+    linear-gradient(155deg, rgba(20, 18, 19, 0.9) 0%, rgba(15, 13, 14, 0.94) 100%);
+  border-color: rgba(var(--salmon-soft-rgb), 0.42);
   box-shadow:
-    0 24px 56px -6px rgba(0, 0, 0, 0.44),
-    0 0 28px rgba(var(--salmon-soft-rgb), 0.16),
-    inset 0 1px 1px rgba(255, 255, 255, 0.2);
+    0 24px 56px -6px rgba(0, 0, 0, 0.48),
+    0 0 28px rgba(var(--salmon-soft-rgb), 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22);
 }
 
 :global([data-header-ink='light']) .panelHeader {
@@ -357,12 +359,13 @@
   width: 82%;
   max-width: 330px;
   border-radius: 0 24px 24px 0;
-  background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.88) 0%,
-    rgba(var(--salmon-rgb), 0.08) 55%,
-    rgba(255, 250, 246, 0.84) 100%
-  );
+  background:
+    linear-gradient(
+      160deg,
+      rgba(var(--salmon-rgb), 0.08) 0%,
+      rgba(var(--salmon-soft-rgb), 0.06) 100%
+    ),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 250, 246, 0.9) 100%);
   backdrop-filter: blur(28px) saturate(185%);
   -webkit-backdrop-filter: blur(28px) saturate(185%);
   border-right: 1px solid rgba(var(--salmon-rgb), 0.32);

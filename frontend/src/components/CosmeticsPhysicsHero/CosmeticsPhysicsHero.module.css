@@ -205,12 +205,13 @@
   width: fit-content;
   min-width: min(88vw, 600px);
   max-width: min(94vw, 960px);
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.48) 0%,
-    rgba(var(--salmon-rgb), 0.14) 52%,
-    rgba(255, 252, 250, 0.36) 100%
-  );
+  background:
+    linear-gradient(
+      135deg,
+      rgba(var(--salmon-rgb), 0.14) 0%,
+      rgba(var(--salmon-soft-rgb), 0.1) 100%
+    ),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.54) 0%, rgba(255, 252, 250, 0.42) 100%);
   backdrop-filter: blur(26px) saturate(185%);
   -webkit-backdrop-filter: blur(26px) saturate(185%);
   border: 1px solid rgba(var(--salmon-soft-rgb), 0.56);
@@ -254,12 +255,13 @@
 
 /* Smoked theme-tinted glass + luminous ivory ink over darker hero photos */
 .heroCardDark {
-  background: linear-gradient(
-    135deg,
-    rgba(24, 20, 20, 0.36) 0%,
-    rgba(var(--salmon-rgb), 0.22) 52%,
-    rgba(24, 20, 20, 0.28) 100%
-  );
+  background:
+    linear-gradient(
+      135deg,
+      rgba(var(--salmon-rgb), 0.22) 0%,
+      rgba(var(--salmon-soft-rgb), 0.1) 100%
+    ),
+    linear-gradient(135deg, rgba(22, 18, 19, 0.52) 0%, rgba(20, 16, 17, 0.44) 100%);
   border-color: rgba(var(--salmon-soft-rgb), 0.48);
   box-shadow:
     0 22px 58px rgba(0, 0, 0, 0.3),
