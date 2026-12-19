@@ -28,9 +28,9 @@
   top: 96px;
   max-height: calc(100vh - 116px);
   overflow-y: auto;
-  border-radius: 26px;
+  border-radius: 22px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(212, 175, 140, 0.45) transparent;
+  scrollbar-color: rgba(var(--salmon-rgb), 0.38) transparent;
 }
 
 .sidebarColumn::-webkit-scrollbar {
@@ -38,7 +38,7 @@
 }
 
 .sidebarColumn::-webkit-scrollbar-thumb {
-  background: rgba(212, 175, 140, 0.45);
+  background: rgba(var(--salmon-rgb), 0.38);
   border-radius: 9999px;
 }
 
@@ -47,21 +47,30 @@
   min-width: 0;
 }
 
-/* Frosted Glass Catalog Header Bar */
+/* Signature Blush-Ivory Frosted Glass Catalog Header Bar */
 .catalogHeaderBar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 1.25rem;
   flex-wrap: wrap;
-  padding: 1.2rem 1.6rem;
-  margin-bottom: 1.5rem;
-  border-radius: 24px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 249, 245, 0.54) 100%);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow), var(--glass-inset);
+  padding: 1.15rem 1.55rem;
+  margin-bottom: 1.4rem;
+  border-radius: 22px;
+  background:
+    linear-gradient(
+      155deg,
+      rgba(var(--salmon-rgb), 0.09) 0%,
+      rgba(var(--salmon-soft-rgb), 0.07) 100%
+    ),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 251, 248, 0.9) 100%);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border: 1px solid rgba(var(--salmon-rgb), 0.34);
+  box-shadow:
+    0 22px 52px -8px rgba(34, 24, 21, 0.16),
+    0 0 28px rgba(var(--salmon-rgb), 0.14),
+    inset 0 1px 1px rgba(255, 255, 255, 0.94);
 }
 
 .titleBlock {
@@ -80,12 +89,12 @@
 }
 
 .resultsBadge {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: #7c645c;
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(212, 175, 140, 0.35);
-  padding: 0.22rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--salmon-ink);
+  background: rgba(var(--salmon-rgb), 0.1);
+  border: 1px solid rgba(var(--salmon-rgb), 0.24);
+  padding: 0.22rem 0.72rem;
   border-radius: 9999px;
 }
 
@@ -102,14 +111,14 @@
   gap: 0.45rem;
   padding: 0.56rem 1rem;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.68);
-  border: 1px solid rgba(212, 175, 140, 0.5);
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(var(--salmon-rgb), 0.34);
   color: var(--foreground);
   font-family: inherit;
   font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .mobileFilterCount {
@@ -131,23 +140,25 @@
   display: flex;
   align-items: center;
   width: min(330px, 100%);
-  background: rgba(255, 255, 255, 0.64);
+  background: rgba(255, 255, 255, 0.82);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(212, 175, 140, 0.42);
+  border: 1px solid rgba(var(--salmon-rgb), 0.32);
   border-radius: 9999px;
   padding: 0.52rem 0.95rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
 }
 
 .searchBar:focus-within {
-  border-color: rgba(232, 122, 106, 0.7);
-  box-shadow: 0 0 0 3px rgba(232, 122, 106, 0.16);
+  background: #ffffff;
+  border-color: rgba(var(--salmon-rgb), 0.72);
+  box-shadow: 0 0 0 3px rgba(var(--salmon-rgb), 0.16);
 }
 
 .searchIcon {
-  color: #8c7068;
+  color: var(--salmon-ink);
+  opacity: 0.78;
   flex-shrink: 0;
   margin-right: 0.55rem;
 }
@@ -167,7 +178,7 @@
 }
 
 .searchClearBtn {
-  background: rgba(43, 33, 31, 0.08);
+  background: rgba(var(--salmon-rgb), 0.12);
   border: none;
   border-radius: 50%;
   width: 22px;
@@ -176,13 +187,13 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: #5c4944;
+  color: var(--salmon-ink);
   flex-shrink: 0;
-  transition: background 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 .searchClearBtn:hover {
-  background: rgba(232, 122, 106, 0.22);
+  background: rgba(var(--salmon-rgb), 0.24);
   color: var(--salmon);
 }
 
@@ -191,24 +202,32 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.55rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.4rem;
 }
 
 .filterChip {
   display: inline-flex;
   align-items: center;
   gap: 0.42rem;
-  padding: 0.36rem 0.88rem;
+  padding: 0.38rem 0.9rem;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.68);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(232, 122, 106, 0.45);
-  color: var(--foreground);
+  background:
+    linear-gradient(
+      155deg,
+      rgba(var(--salmon-rgb), 0.1) 0%,
+      rgba(var(--salmon-soft-rgb), 0.08) 100%
+    ),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 251, 248, 0.9) 100%);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid rgba(var(--salmon-rgb), 0.38);
+  color: #2b211f;
   font-size: 0.83rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 8px 20px -6px rgba(34, 24, 21, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
   transition: all 0.2s ease;
 }
 
@@ -216,28 +235,43 @@
   background: var(--salmon);
   color: #ffffff;
   border-color: var(--salmon);
+  box-shadow: var(--glow-salmon);
 }
 
 .clearAllBtn {
-  background: transparent;
-  border: none;
-  color: #b25f52;
-  font-size: 0.84rem;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(var(--salmon-rgb), 0.28);
+  border-radius: 9999px;
+  color: var(--salmon-ink);
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  padding: 0.35rem 0.6rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  padding: 0.34rem 0.82rem;
+  transition: all 0.2s ease;
+}
+
+.clearAllBtn:hover {
+  background: rgba(var(--salmon-rgb), 0.14);
+  border-color: rgba(var(--salmon-rgb), 0.48);
 }
 
 .skeletonCard {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 250, 246, 0.48) 100%);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
-  border-radius: 24px;
+  background:
+    linear-gradient(
+      155deg,
+      rgba(var(--salmon-rgb), 0.09) 0%,
+      rgba(var(--salmon-soft-rgb), 0.07) 100%
+    ),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 251, 248, 0.9) 100%);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border: 1px solid rgba(var(--salmon-rgb), 0.32);
+  border-radius: 22px;
   padding: 1.35rem;
-  box-shadow: var(--shadow), var(--glass-inset);
+  box-shadow:
+    0 22px 52px -8px rgba(34, 24, 21, 0.15),
+    0 0 24px rgba(var(--salmon-rgb), 0.12),
+    inset 0 1px 1px rgba(255, 255, 255, 0.94);
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
@@ -249,9 +283,9 @@
 .skeletonBtn {
   background: linear-gradient(
     90deg,
-    rgba(246, 223, 217, 0.36) 25%,
-    rgba(255, 255, 255, 0.78) 50%,
-    rgba(246, 223, 217, 0.36) 75%
+    rgba(var(--salmon-soft-rgb), 0.26) 25%,
+    rgba(255, 255, 255, 0.86) 50%,
+    rgba(var(--salmon-soft-rgb), 0.26) 75%
   );
   background-size: 200% 100%;
   animation: glassShimmer 1.6s ease-in-out infinite;
@@ -286,27 +320,49 @@
 }
 
 .productGrid > * {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 249, 245, 0.58) 100%);
+  background:
+    linear-gradient(
+      155deg,
+      rgba(var(--salmon-rgb), 0.09) 0%,
+      rgba(var(--salmon-soft-rgb), 0.07) 100%
+    ),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 251, 248, 0.9) 100%);
+  border: 1px solid rgba(var(--salmon-rgb), 0.34);
+  border-radius: 22px;
+  box-shadow:
+    0 20px 48px -10px rgba(34, 24, 21, 0.16),
+    0 0 24px rgba(var(--salmon-rgb), 0.13),
+    inset 0 1px 1px rgba(255, 255, 255, 0.94);
 }
 
 .emptyState {
   text-align: center;
-  padding: 4rem;
-  font-size: 1.15rem;
-  color: #5c4944;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 249, 245, 0.54) 100%);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border-radius: 24px;
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow), var(--glass-inset);
+  padding: 4rem 2rem;
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: #3d2f2b;
+  background:
+    linear-gradient(
+      155deg,
+      rgba(var(--salmon-rgb), 0.09) 0%,
+      rgba(var(--salmon-soft-rgb), 0.07) 100%
+    ),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 251, 248, 0.9) 100%);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border-radius: 22px;
+  border: 1px solid rgba(var(--salmon-rgb), 0.34);
+  box-shadow:
+    0 22px 52px -8px rgba(34, 24, 21, 0.16),
+    0 0 28px rgba(var(--salmon-rgb), 0.14),
+    inset 0 1px 1px rgba(255, 255, 255, 0.94);
 }
 
 /* Mobile Slide-Over Frosted Glass Filter Drawer */
 .mobileDrawerOverlay {
   position: fixed;
   inset: 0;
-  background: rgba(43, 33, 31, 0.32);
+  background: rgba(34, 24, 21, 0.34);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   z-index: 1100;
@@ -318,14 +374,24 @@
   left: 0;
   bottom: 0;
   width: min(340px, 88vw);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.82) 0%, rgba(250, 240, 234, 0.72) 100%);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  border-right: 1px solid var(--glass-border);
-  box-shadow: 16px 0 44px rgba(80, 48, 38, 0.2);
+  border-radius: 0 24px 24px 0;
+  background:
+    linear-gradient(
+      160deg,
+      rgba(var(--salmon-rgb), 0.09) 0%,
+      rgba(var(--salmon-soft-rgb), 0.07) 100%
+    ),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 251, 248, 0.92) 100%);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border-right: 1px solid rgba(var(--salmon-rgb), 0.34);
+  box-shadow:
+    16px 0 48px rgba(34, 24, 21, 0.2),
+    0 0 28px rgba(var(--salmon-rgb), 0.14);
   z-index: 1101;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .mobileDrawerTop {
@@ -335,8 +401,8 @@
 }
 
 .mobileCloseBtn {
-  background: rgba(255, 255, 255, 0.65);
-  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(var(--salmon-rgb), 0.3);
   border-radius: 50%;
   width: 36px;
   height: 36px;
@@ -345,6 +411,14 @@
   justify-content: center;
   cursor: pointer;
   color: var(--foreground);
+  transition: all 0.2s ease;
+}
+
+.mobileCloseBtn:hover {
+  background: var(--salmon);
+  border-color: var(--salmon);
+  color: #ffffff;
+  transform: rotate(90deg);
 }
 
 .mobileDrawerScroll {
@@ -355,8 +429,8 @@
 
 .mobileDrawerFooter {
   padding: 0.9rem 1rem;
-  border-top: 1px solid rgba(212, 175, 140, 0.32);
-  background: rgba(255, 253, 250, 0.65);
+  border-top: 1px solid rgba(var(--salmon-rgb), 0.2);
+  background: rgba(255, 253, 250, 0.78);
 }
 
 .showProductsBtn {
@@ -364,7 +438,11 @@
   padding: 0.85rem 1.25rem;
   border-radius: 9999px;
   border: 1px solid rgba(255, 255, 255, 0.45);
-  background: linear-gradient(135deg, rgba(232, 122, 106, 0.94) 0%, rgba(212, 101, 92, 0.98) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(var(--salmon-rgb), 0.94) 0%,
+    rgba(var(--salmon-deep-rgb), 0.98) 100%
+  );
   color: #ffffff;
   font-family: inherit;
   font-size: 0.95rem;

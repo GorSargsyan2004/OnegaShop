@@ -4,13 +4,22 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 249, 245, 0.56) 100%);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  padding: 1.35rem 1.3rem;
-  border-radius: 26px;
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow), var(--glass-inset);
+  background:
+    linear-gradient(
+      155deg,
+      rgba(var(--salmon-rgb), 0.09) 0%,
+      rgba(var(--salmon-soft-rgb), 0.07) 100%
+    ),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 251, 248, 0.9) 100%);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  padding: 1.25rem 1.2rem;
+  border-radius: 22px;
+  border: 1px solid rgba(var(--salmon-rgb), 0.34);
+  box-shadow:
+    0 22px 52px -8px rgba(34, 24, 21, 0.16),
+    0 0 28px rgba(var(--salmon-rgb), 0.14),
+    inset 0 1px 1px rgba(255, 255, 255, 0.94);
 }
 
 .panelHeader {
@@ -19,7 +28,7 @@
   justify-content: space-between;
   padding-bottom: 0.85rem;
   margin-bottom: 0.35rem;
-  border-bottom: 1px solid rgba(212, 175, 140, 0.38);
+  border-bottom: 1px solid rgba(var(--salmon-rgb), 0.18);
 }
 
 .panelTitleGroup {
@@ -34,7 +43,7 @@
 
 .panelTitle {
   font-family: var(--font-display), var(--font-display-arm), Georgia, serif;
-  font-size: 1.5rem;
+  font-size: 1.48rem;
   font-weight: 600;
   color: var(--foreground);
   line-height: 1;
@@ -44,7 +53,7 @@
   font-size: 0.72rem;
   font-weight: 700;
   color: #ffffff;
-  background: linear-gradient(135deg, #e87a6a 0%, #d4655c 100%);
+  background: linear-gradient(135deg, var(--salmon) 0%, var(--salmon-deep) 100%);
   min-width: 20px;
   height: 20px;
   padding: 0 0.4rem;
@@ -52,19 +61,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 3px 10px rgba(var(--salmon-rgb), 0.28);
 }
 
 .resetBtn {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(212, 175, 140, 0.42);
+  background: rgba(var(--salmon-rgb), 0.08);
+  border: 1px solid rgba(var(--salmon-rgb), 0.28);
   border-radius: 9999px;
   padding: 0.28rem 0.68rem;
   font-size: 0.76rem;
   font-weight: 600;
-  color: #a85449;
+  color: var(--salmon-ink);
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -73,21 +83,22 @@
   background: var(--salmon);
   color: #ffffff;
   border-color: var(--salmon);
+  box-shadow: 0 6px 16px rgba(var(--salmon-rgb), 0.28);
 }
 
 .section {
-  padding: 0.75rem 0;
-  border-bottom: 1px solid rgba(212, 175, 140, 0.26);
+  padding: 0.78rem 0;
+  border-bottom: 1px solid rgba(var(--salmon-rgb), 0.16);
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 0.68rem;
 }
 
 .sectionLast {
-  padding: 0.75rem 0 0.15rem;
+  padding: 0.78rem 0 0.15rem;
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 0.68rem;
 }
 
 .sectionToggle {
@@ -98,21 +109,21 @@
   background: transparent;
   border: none;
   cursor: pointer;
-  padding: 0.15rem 0;
+  padding: 0.12rem 0;
   text-align: left;
 }
 
 .sectionTitle {
-  font-family: var(--font-display), var(--font-display-arm), Georgia, serif;
-  font-size: 1.2rem;
-  font-weight: 600;
-  color: var(--foreground);
-  letter-spacing: -0.01em;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--salmon-ink);
 }
 
 .chevron {
-  color: #8c7068;
-  transition: transform 0.22s ease;
+  color: rgba(var(--salmon-rgb), 0.78);
+  transition: transform 0.22s ease, color 0.2s ease;
 }
 
 .chevronOpen {
@@ -123,7 +134,7 @@
 .treeList {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.2rem;
 }
 
 .treeGroup {
@@ -136,26 +147,27 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.45rem;
-  padding: 0.42rem 0.55rem;
+  padding: 0.46rem 0.6rem;
   border-radius: 12px;
-  color: #4f3d38;
+  color: #2b211f;
   font-size: 0.9rem;
+  font-weight: 500;
   transition: background 0.18s ease, color 0.18s ease;
 }
 
 .treeRow:hover {
-  background: rgba(255, 255, 255, 0.52);
-  color: var(--salmon);
+  background: rgba(var(--salmon-rgb), 0.12);
+  color: var(--salmon-ink);
 }
 
 .treeRowActive {
-  background: rgba(232, 122, 106, 0.13);
-  color: var(--foreground);
+  background: rgba(var(--salmon-rgb), 0.15);
+  color: var(--salmon-ink);
   font-weight: 600;
 }
 
 .treeRowDimmed {
-  opacity: 0.54;
+  opacity: 0.52;
 }
 
 .checkboxLeft {
@@ -178,18 +190,18 @@
   width: 17px;
   height: 17px;
   flex-shrink: 0;
-  border: 1.5px solid rgba(212, 175, 140, 0.78);
+  border: 1.5px solid rgba(var(--salmon-rgb), 0.45);
   border-radius: 5px;
-  background-color: rgba(255, 255, 255, 0.68);
+  background-color: rgba(255, 255, 255, 0.85);
   cursor: pointer;
   position: relative;
   transition: all 0.2s ease;
 }
 
 .checkboxLeft input[type="checkbox"]:checked {
-  background: linear-gradient(135deg, #e87a6a 0%, #d4655c 100%);
-  border-color: #d4655c;
-  box-shadow: 0 3px 10px rgba(232, 122, 106, 0.3);
+  background: linear-gradient(135deg, var(--salmon) 0%, var(--salmon-deep) 100%);
+  border-color: var(--salmon-deep);
+  box-shadow: 0 3px 10px rgba(var(--salmon-rgb), 0.3);
 }
 
 .checkboxLeft input[type="checkbox"]:checked::after {
@@ -213,9 +225,9 @@
 .countBadge {
   font-size: 0.72rem;
   font-weight: 600;
-  color: #7c645c;
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(212, 175, 140, 0.32);
+  color: var(--salmon-ink);
+  background: rgba(var(--salmon-rgb), 0.1);
+  border: 1px solid rgba(var(--salmon-rgb), 0.22);
   padding: 0.08rem 0.45rem;
   border-radius: 9999px;
   min-width: 22px;
@@ -232,22 +244,22 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: #8a7068;
+  color: rgba(var(--salmon-rgb), 0.78);
   transition: background 0.18s ease, color 0.18s ease;
 }
 
 .expandToggle:hover {
-  background: rgba(232, 122, 106, 0.15);
+  background: rgba(var(--salmon-rgb), 0.15);
   color: var(--salmon);
 }
 
 .subList {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-  margin: 0.15rem 0 0.25rem 1.05rem;
+  gap: 0.14rem;
+  margin: 0.18rem 0 0.25rem 1.05rem;
   padding-left: 0.65rem;
-  border-left: 1.5px solid rgba(212, 175, 140, 0.36);
+  border-left: 1.5px solid rgba(var(--salmon-rgb), 0.24);
 }
 
 .subGroup {
@@ -260,26 +272,26 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.35rem;
-  padding: 0.32rem 0.48rem;
+  padding: 0.34rem 0.5rem;
   border-radius: 10px;
   transition: background 0.18s ease;
 }
 
 .subRow:hover {
-  background: rgba(255, 255, 255, 0.5);
+  background: rgba(var(--salmon-rgb), 0.11);
 }
 
 .subRowActive {
-  background: rgba(232, 122, 106, 0.15);
+  background: rgba(var(--salmon-rgb), 0.15);
 }
 
 .subSelectBtn {
   background: transparent;
   border: none;
   font-family: inherit;
-  font-size: 0.84rem;
+  font-size: 0.85rem;
   font-weight: 500;
-  color: #5c4742;
+  color: #3d2f2b;
   cursor: pointer;
   text-align: left;
   flex: 1;
@@ -291,13 +303,14 @@
 
 .subRowActive .subSelectBtn,
 .subRow:hover .subSelectBtn {
-  color: var(--salmon);
+  color: var(--salmon-ink);
   font-weight: 600;
 }
 
 .subCount {
   font-size: 0.7rem;
-  color: #8c7068;
+  color: var(--salmon-ink);
+  opacity: 0.8;
   font-weight: 600;
 }
 
@@ -305,9 +318,9 @@
   display: flex;
   flex-direction: column;
   gap: 0.12rem;
-  margin: 0.1rem 0 0.2rem 0.65rem;
+  margin: 0.12rem 0 0.2rem 0.65rem;
   padding-left: 0.55rem;
-  border-left: 1px dashed rgba(212, 175, 140, 0.42);
+  border-left: 1px dashed rgba(var(--salmon-rgb), 0.28);
 }
 
 .subSubBtn {
@@ -318,24 +331,24 @@
   width: 100%;
   background: transparent;
   border: none;
-  border-radius: 8px;
-  padding: 0.28rem 0.5rem;
+  border-radius: 9px;
+  padding: 0.3rem 0.52rem;
   font-family: inherit;
-  font-size: 0.8rem;
-  color: #6b5650;
+  font-size: 0.81rem;
+  color: #4f3d38;
   cursor: pointer;
   text-align: left;
   transition: background 0.18s ease, color 0.18s ease;
 }
 
 .subSubBtn:hover {
-  background: rgba(255, 255, 255, 0.55);
-  color: var(--salmon);
+  background: rgba(var(--salmon-rgb), 0.11);
+  color: var(--salmon-ink);
 }
 
 .subSubBtnActive {
-  background: rgba(232, 122, 106, 0.18);
-  color: #b24d43;
+  background: rgba(var(--salmon-rgb), 0.16);
+  color: var(--salmon-ink);
   font-weight: 600;
 }
 
@@ -343,7 +356,7 @@
 .quickToggles {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.42rem;
 }
 
 .togglePill {
@@ -351,30 +364,39 @@
   align-items: center;
   gap: 0.55rem;
   width: 100%;
-  padding: 0.55rem 0.85rem;
-  border-radius: 13px;
-  background: rgba(255, 255, 255, 0.48);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  color: #54413c;
+  padding: 0.54rem 0.82rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(var(--salmon-rgb), 0.22);
+  color: #2b211f;
   font-family: inherit;
   font-size: 0.86rem;
   font-weight: 500;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   transition: all 0.2s ease;
 }
 
 .togglePill:hover {
-  background: rgba(255, 255, 255, 0.76);
-  border-color: rgba(232, 122, 106, 0.45);
+  background: rgba(var(--salmon-rgb), 0.12);
+  border-color: rgba(var(--salmon-rgb), 0.42);
+  color: var(--salmon-ink);
 }
 
 .togglePillActive {
-  background: linear-gradient(135deg, rgba(232, 122, 106, 0.9) 0%, rgba(212, 101, 92, 0.94) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(var(--salmon-rgb), 0.92) 0%,
+    rgba(var(--salmon-deep-rgb), 0.96) 100%
+  );
   border-color: rgba(255, 255, 255, 0.45);
   color: #ffffff;
   font-weight: 600;
   box-shadow: var(--glow-salmon);
+}
+
+.togglePillActive:hover {
+  color: #ffffff;
 }
 
 .togglePillGold {
@@ -403,22 +425,23 @@
   min-width: 0;
   padding: 0.5rem 0.65rem;
   border-radius: 12px;
-  border: 1px solid rgba(212, 175, 140, 0.45);
-  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(var(--salmon-rgb), 0.28);
+  background: rgba(255, 255, 255, 0.78);
   color: var(--foreground);
   font-family: inherit;
   font-size: 0.82rem;
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
 .priceInput:focus {
+  background: #ffffff;
   border-color: var(--salmon);
-  box-shadow: 0 0 0 3px rgba(232, 122, 106, 0.16);
+  box-shadow: 0 0 0 3px rgba(var(--salmon-rgb), 0.16);
 }
 
 .priceDash {
-  color: #8c7068;
+  color: var(--salmon-ink);
   font-weight: 600;
 }
 
@@ -433,9 +456,9 @@
   min-width: 72px;
   padding: 0.36rem 0.55rem;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.52);
-  border: 1px solid rgba(212, 175, 140, 0.4);
-  color: #5c4944;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(var(--salmon-rgb), 0.26);
+  color: #3d2f2b;
   font-family: inherit;
   font-size: 0.75rem;
   font-weight: 600;
@@ -445,15 +468,16 @@
 }
 
 .presetPill:hover {
-  border-color: var(--salmon);
-  color: var(--salmon);
+  background: rgba(var(--salmon-rgb), 0.12);
+  border-color: rgba(var(--salmon-rgb), 0.48);
+  color: var(--salmon-ink);
 }
 
 .presetPillActive {
-  background: linear-gradient(135deg, #e87a6a 0%, #d4655c 100%);
+  background: linear-gradient(135deg, var(--salmon) 0%, var(--salmon-deep) 100%);
   border-color: transparent;
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(232, 122, 106, 0.28);
+  box-shadow: 0 4px 12px rgba(var(--salmon-rgb), 0.28);
 }
 
 /* Dynamic Brands */
@@ -467,14 +491,15 @@
   position: relative;
   display: flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.6);
-  border: 1px solid rgba(212, 175, 140, 0.42);
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(var(--salmon-rgb), 0.28);
   border-radius: 9999px;
-  padding: 0.35rem 0.7rem;
+  padding: 0.36rem 0.72rem;
 }
 
 .brandSearchIcon {
-  color: #8c7068;
+  color: var(--salmon-ink);
+  opacity: 0.75;
   margin-right: 0.4rem;
   flex-shrink: 0;
 }
@@ -501,7 +526,7 @@
 .sortPillList {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.42rem;
 }
 
 .sortPill {
@@ -509,28 +534,32 @@
   align-items: center;
   gap: 0.55rem;
   width: 100%;
-  padding: 0.55rem 0.85rem;
-  border-radius: 13px;
-  background: rgba(255, 255, 255, 0.48);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  color: #54413c;
+  padding: 0.54rem 0.82rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(var(--salmon-rgb), 0.22);
+  color: #2b211f;
   font-family: inherit;
   font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
   text-align: left;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   transition: all 0.2s ease;
 }
 
 .sortPill:hover {
-  background: rgba(255, 255, 255, 0.76);
-  border-color: rgba(232, 122, 106, 0.45);
-  color: var(--foreground);
+  background: rgba(var(--salmon-rgb), 0.12);
+  border-color: rgba(var(--salmon-rgb), 0.42);
+  color: var(--salmon-ink);
 }
 
 .sortPillActive {
-  background: linear-gradient(135deg, rgba(232, 122, 106, 0.92) 0%, rgba(212, 101, 92, 0.96) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(var(--salmon-rgb), 0.92) 0%,
+    rgba(var(--salmon-deep-rgb), 0.96) 100%
+  );
   border-color: rgba(255, 255, 255, 0.45);
   color: #ffffff;
   font-weight: 600;
