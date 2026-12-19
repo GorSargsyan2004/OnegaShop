@@ -9,14 +9,19 @@ export const CATEGORIES = ['Brands', 'Makeup', 'Care', 'Men', 'Hair', 'Fragrance
 interface CategorySidebarProps {
   selectedCategories: string[];
   onCategoryChange: (category: string) => void;
+  categoryCounts?: Record<string, number>;
 }
 
-const CategorySidebar: React.FC<CategorySidebarProps> = ({ selectedCategories, onCategoryChange }) => {
+const CategorySidebar: React.FC<CategorySidebarProps> = ({
+  selectedCategories,
+  onCategoryChange,
+  categoryCounts,
+}) => {
   const { lang } = useLanguage();
 
   const getTranslation = (key: string) => {
     const translations: Record<string, Record<string, string>> = {
-      'en': {
+      en: {
         categories: 'Categories',
         Brands: 'Brands',
         Makeup: 'Makeup',
@@ -25,7 +30,7 @@ const CategorySidebar: React.FC<CategorySidebarProps> = ({ selectedCategories, o
         Hair: 'Hair',
         Fragrance: 'Fragrance',
       },
-      'ru': {
+      ru: {
         categories: 'Категории',
         Brands: 'Бренды',
         Makeup: 'Макияж',
@@ -34,17 +39,17 @@ const CategorySidebar: React.FC<CategorySidebarProps> = ({ selectedCategories, o
         Hair: 'Волосы',
         Fragrance: 'Парфюмерия',
       },
-      'arm': {
+      arm: {
         categories: 'Կատեգորիաներ',
         Brands: 'Բրենդներ',
         Makeup: 'Դիմահարդարում',
         Care: 'Խնամք',
         Men: 'Տղամարդկանց',
-        Hair: 'Մազեր',
+        Hair: 'Մազերի խնամք',
         Fragrance: 'Օծանելիք',
-      }
+      },
     };
-    return translations[lang]?.[key] || translations['en'][key];
+    return translations[lang]?.[key] || translations.en[key];
   };
 
   return (
@@ -52,16 +57,28 @@ const CategorySidebar: React.FC<CategorySidebarProps> = ({ selectedCategories, o
       <div className={styles.filterSection}>
         <h3 className={styles.filterTitle}>{getTranslation('categories')}</h3>
         <div className={styles.checkboxList}>
-          {CATEGORIES.map(cat => (
-            <label key={cat} className={styles.checkboxItem}>
-              <input 
-                type="checkbox" 
-                checked={selectedCategories.includes(cat)}
-                onChange={() => onCategoryChange(cat)}
-              />
-              {getTranslation(cat)}
-            </label>
-          ))}
+          {CATEGORIES.map((cat) => {
+            const isChecked = selectedCategories.some(
+              (c) => c.toLowerCase() === cat.toLowerCase(),
+            );
+            const count = categoryCounts?.[cat.toLowerCase()];
+            return (
+              <label
+                key={cat}
+                className={`${styles.checkboxItem} ${isChecked ? styles.checkboxItemActive : ''}`}
+              >
+                <span className={styles.checkboxLeft}>
+                  <input
+                    type="checkbox"
+                    checked={isChecked}
+                    onChange={() => onCategoryChange(cat)}
+                  />
+                  <span>{getTranslation(cat)}</span>
+                </span>
+                {count !== undefined && <span className={styles.countBadge}>{count}</span>}
+              </label>
+            );
+          })}
         </div>
       </div>
     </aside>
