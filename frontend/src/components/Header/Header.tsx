@@ -130,7 +130,6 @@ const Header = () => {
               aria-hidden="true"
               className={`${styles.logoImage} ${styles.logoHover}`}
             />
-            <span className={styles.logoSheen} aria-hidden="true" />
           </span>
         </Link>
       </div>

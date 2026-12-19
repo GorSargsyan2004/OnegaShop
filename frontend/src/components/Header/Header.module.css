@@ -187,32 +187,6 @@
   pointer-events: none;
 }
 
-.logoSheen {
-  position: absolute;
-  inset: -2px;
-  z-index: 3;
-  pointer-events: none;
-  overflow: hidden;
-  border-radius: 14px;
-}
-
-.logoSheen::before {
-  content: '';
-  position: absolute;
-  top: -20%;
-  left: -65%;
-  width: 44%;
-  height: 140%;
-  background: linear-gradient(
-    110deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.55) 50%,
-    transparent 100%
-  );
-  transform: skewX(-22deg);
-  opacity: 0;
-}
-
 .logo:hover {
   transform: translateY(-1.5px) scale(1.035);
 }
@@ -236,25 +210,6 @@
   filter: drop-shadow(0 1px 2px rgba(122, 46, 38, 0.4))
     drop-shadow(0 0 11px rgba(102, 184, 236, 0.42))
     drop-shadow(0 0 14px rgba(218, 115, 105, 0.34));
-}
-
-.logo:hover .logoSheen::before {
-  opacity: 1;
-  animation: logoGlintSweep 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes logoGlintSweep {
-  0% {
-    left: -65%;
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.9;
-  }
-  100% {
-    left: 135%;
-    opacity: 0;
-  }
 }
 
 @keyframes logoAuraPulse {
