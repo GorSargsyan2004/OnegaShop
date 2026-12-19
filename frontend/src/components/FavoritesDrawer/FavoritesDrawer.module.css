@@ -2,8 +2,8 @@
   position: fixed;
   inset: 0;
   background: rgba(18, 14, 13, 0.22);
-  backdrop-filter: blur(8px) saturate(130%);
-  -webkit-backdrop-filter: blur(8px) saturate(130%);
+  backdrop-filter: blur(8px) saturate(135%);
+  -webkit-backdrop-filter: blur(8px) saturate(135%);
   z-index: 1050;
 }
 
@@ -15,51 +15,29 @@
   width: 440px;
   max-width: calc(100vw - 24px);
   border-radius: 26px;
-  /* Pure crystal glass with subtle active theme tint — no opaque white layer */
-  background: linear-gradient(
-    155deg,
-    rgba(var(--salmon-rgb), 0.14) 0%,
-    rgba(var(--salmon-soft-rgb), 0.07) 48%,
-    rgba(var(--salmon-rgb), 0.12) 100%
-  );
-  backdrop-filter: blur(34px) saturate(185%);
-  -webkit-backdrop-filter: blur(34px) saturate(185%);
-  border: 1px solid rgba(var(--salmon-rgb), 0.36);
+  /* Header-style pure crystal glass with a whisper-light theme tint & glowing edges */
+  background:
+    linear-gradient(
+      160deg,
+      rgba(var(--salmon-rgb), 0.045) 0%,
+      rgba(var(--salmon-soft-rgb), 0.015) 52%,
+      rgba(var(--salmon-rgb), 0.035) 100%
+    ),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 252, 250, 0.16) 100%);
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  border: 1px solid rgba(var(--salmon-rgb), 0.44);
   box-shadow:
-    -18px 24px 64px -10px rgba(20, 14, 12, 0.26),
-    0 0 38px rgba(var(--salmon-rgb), 0.18),
-    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+    0 0 20px rgba(var(--salmon-rgb), 0.2),
+    0 0 42px rgba(var(--salmon-rgb), 0.09),
+    -16px 20px 56px -10px rgba(34, 24, 21, 0.16),
+    inset 0 0 16px rgba(var(--salmon-soft-rgb), 0.14),
+    inset 0 1px 1px rgba(255, 255, 255, 0.62);
   z-index: 1051;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-}
-
-/* Soft ambient theme glows inside the glass */
-.drawer::before {
-  content: '';
-  position: absolute;
-  top: -70px;
-  right: -60px;
-  width: 240px;
-  height: 240px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(var(--salmon-rgb), 0.22) 0%, transparent 70%);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.drawer::after {
-  content: '';
-  position: absolute;
-  bottom: -80px;
-  left: -60px;
-  width: 240px;
-  height: 240px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(var(--salmon-soft-rgb), 0.18) 0%, transparent 70%);
-  pointer-events: none;
-  z-index: 0;
+  transition: border-color 0.5s ease, box-shadow 0.5s ease;
 }
 
 /* Header */
@@ -70,7 +48,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 1.3rem 1.4rem 1.1rem;
-  border-bottom: 1px solid rgba(var(--salmon-rgb), 0.22);
+  border-bottom: 1px solid rgba(var(--salmon-rgb), 0.2);
 }
 
 .headerTitleGroup {
@@ -80,25 +58,26 @@
 }
 
 .headerIcon {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  background: rgba(var(--salmon-rgb), 0.16);
-  border: 1px solid rgba(var(--salmon-rgb), 0.34);
+  background: rgba(255, 255, 255, 0.28);
+  border: 1px solid rgba(var(--salmon-rgb), 0.36);
   color: var(--salmon);
   display: flex;
   align-items: center;
   justify-content: center;
   box-shadow:
-    0 6px 16px rgba(var(--salmon-rgb), 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.36);
+    0 0 14px rgba(var(--salmon-rgb), 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62);
 }
 
 .title {
   font-family: var(--font-display), var(--font-display-arm), Georgia, serif;
   font-size: 1.42rem;
   font-weight: 700;
-  color: #1f1715;
+  color: #1c1412;
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.65);
   line-height: 1.15;
 }
 
@@ -106,7 +85,8 @@
   display: block;
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--salmon-ink);
+  color: #463631;
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.6);
   margin-top: 0.1rem;
 }
 
@@ -114,14 +94,14 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1px solid rgba(var(--salmon-rgb), 0.34);
-  background: rgba(var(--salmon-rgb), 0.1);
-  color: #1f1715;
+  border: 1px solid rgba(var(--salmon-rgb), 0.36);
+  background: rgba(255, 255, 255, 0.26);
+  color: #1c1412;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
   transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -141,7 +121,7 @@
   overflow-y: auto;
   flex: 1;
   scrollbar-width: thin;
-  scrollbar-color: rgba(var(--salmon-rgb), 0.4) transparent;
+  scrollbar-color: rgba(var(--salmon-rgb), 0.38) transparent;
 }
 
 .listStack {
@@ -153,40 +133,40 @@
   margin: 0;
 }
 
-/* Pure Glass Wishlist Cards */
+/* Crystal Glass Wishlist Cards */
 .favoriteItem {
   display: flex;
   align-items: center;
   gap: 0.88rem;
   padding: 0.82rem;
   border-radius: 18px;
-  background: rgba(var(--salmon-rgb), 0.08);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(255, 255, 255, 0.34);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(var(--salmon-rgb), 0.26);
   box-shadow:
-    0 8px 20px -8px rgba(20, 14, 12, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.36);
+    0 6px 18px -8px rgba(20, 14, 12, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62);
   cursor: pointer;
   transition: transform 0.22s ease, background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
 .favoriteItem:hover {
   transform: translateY(-2px);
-  background: rgba(var(--salmon-rgb), 0.15);
+  background: rgba(255, 255, 255, 0.46);
   border-color: rgba(var(--salmon-rgb), 0.48);
   box-shadow:
-    0 12px 28px -8px rgba(20, 14, 12, 0.16),
-    0 0 20px rgba(var(--salmon-rgb), 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    0 10px 24px -8px rgba(20, 14, 12, 0.14),
+    0 0 16px rgba(var(--salmon-rgb), 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 
 .itemImagePlaceholder {
   width: 70px;
   height: 70px;
   border-radius: 14px;
-  background: rgba(var(--salmon-rgb), 0.1);
-  border: 1px solid rgba(var(--salmon-rgb), 0.26);
+  background: rgba(255, 255, 255, 0.38);
+  border: 1px solid rgba(var(--salmon-rgb), 0.24);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -245,7 +225,7 @@
   overflow: hidden;
   font-size: 0.93rem;
   font-weight: 600;
-  color: #1f1715;
+  color: #1c1412;
   line-height: 1.26;
 }
 
@@ -255,7 +235,7 @@
   border-radius: 50%;
   border: none;
   background: transparent;
-  color: #5c4944;
+  color: #4f3e38;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -297,7 +277,7 @@
 
 .originalPrice {
   font-size: 0.76rem;
-  color: #6b5650;
+  color: #5b4842;
   opacity: 0.75;
   text-decoration: line-through;
 }
@@ -308,7 +288,7 @@
   gap: 0.28rem;
   font-size: 0.76rem;
   font-weight: 600;
-  color: #55433d;
+  color: #463631;
 }
 
 .quickAddBtn {
@@ -318,7 +298,7 @@
   padding: 0.42rem 0.85rem;
   border-radius: 9999px;
   border: 1px solid rgba(var(--salmon-rgb), 0.38);
-  background: rgba(var(--salmon-rgb), 0.14);
+  background: rgba(255, 255, 255, 0.34);
   color: var(--salmon-ink);
   font-family: inherit;
   font-size: 0.78rem;
@@ -332,11 +312,11 @@
   background: linear-gradient(135deg, var(--salmon) 0%, var(--salmon-deep) 100%);
   border-color: transparent;
   color: #ffffff;
-  box-shadow: 0 8px 18px rgba(var(--salmon-rgb), 0.34);
+  box-shadow: 0 8px 18px rgba(var(--salmon-rgb), 0.32);
   transform: translateY(-1px);
 }
 
-/* Pure Glass Empty State */
+/* Crystal Glass Empty State */
 .emptyState {
   display: flex;
   flex-direction: column;
@@ -346,43 +326,41 @@
   padding: 3rem 1.5rem;
   margin-top: 1.75rem;
   border-radius: 22px;
-  background: rgba(var(--salmon-rgb), 0.08);
-  border: 1px solid rgba(var(--salmon-rgb), 0.26);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.26);
+  border: 1px solid rgba(var(--salmon-rgb), 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.56);
 }
 
 .emptyIconCircle {
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: linear-gradient(
-    135deg,
-    rgba(var(--salmon-rgb), 0.2) 0%,
-    rgba(var(--salmon-soft-rgb), 0.14) 100%
-  );
-  border: 1px solid rgba(var(--salmon-rgb), 0.4);
+  background: rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(var(--salmon-rgb), 0.38);
   color: var(--salmon);
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 1.15rem;
   box-shadow:
-    0 12px 28px rgba(var(--salmon-rgb), 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    0 0 22px rgba(var(--salmon-rgb), 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62);
 }
 
 .emptyTitle {
   font-family: var(--font-display), var(--font-display-arm), Georgia, serif;
   font-size: 1.28rem;
   font-weight: 700;
-  color: #1f1715;
+  color: #1c1412;
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.65);
   margin-bottom: 0.48rem;
 }
 
 .emptySub {
   font-size: 0.88rem;
   line-height: 1.55;
-  color: #473631;
+  color: #3a2c27;
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.55);
   max-width: 270px;
   margin-bottom: 1.45rem;
 }
@@ -397,16 +375,16 @@
   color: #ffffff;
   font-size: 0.88rem;
   font-weight: 600;
-  border: 1px solid rgba(255, 255, 255, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.44);
   box-shadow:
-    0 12px 26px rgba(var(--salmon-rgb), 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.38);
+    0 10px 24px rgba(var(--salmon-rgb), 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
   transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
 }
 
 .emptyCtaBtn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 16px 32px rgba(var(--salmon-rgb), 0.44);
+  box-shadow: 0 14px 30px rgba(var(--salmon-rgb), 0.4);
   filter: brightness(1.04);
 }
 
@@ -414,7 +392,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 3px solid rgba(var(--salmon-rgb), 0.24);
+  border: 3px solid rgba(var(--salmon-rgb), 0.22);
   border-top-color: var(--salmon);
   animation: spin 0.8s linear infinite;
   margin-bottom: 0.9rem;
@@ -426,19 +404,19 @@
   }
 }
 
-/* Pure Glass Footer */
+/* Footer */
 .footer {
   position: relative;
   z-index: 1;
   padding: 1.1rem 1.35rem 1.3rem;
-  border-top: 1px solid rgba(var(--salmon-rgb), 0.24);
+  border-top: 1px solid rgba(var(--salmon-rgb), 0.22);
   background: linear-gradient(
     180deg,
-    rgba(var(--salmon-rgb), 0.08) 0%,
-    rgba(var(--salmon-rgb), 0.15) 100%
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.3) 100%
   );
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
@@ -453,14 +431,15 @@
 .footerLabel {
   font-size: 0.88rem;
   font-weight: 600;
-  color: #4a3a35;
+  color: #3a2c27;
 }
 
 .footerValue {
   font-family: var(--font-display), var(--font-display-arm), Georgia, serif;
   font-size: 1.32rem;
   font-weight: 700;
-  color: #1f1715;
+  color: #1c1412;
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.6);
 }
 
 .addAllBtn {
@@ -471,7 +450,7 @@
   width: 100%;
   background: linear-gradient(135deg, var(--salmon) 0%, var(--salmon-deep) 100%);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.44);
   border-radius: 9999px;
   padding: 0.86rem 1.25rem;
   font-family: inherit;
@@ -479,30 +458,33 @@
   font-weight: 600;
   cursor: pointer;
   box-shadow:
-    0 12px 26px rgba(var(--salmon-rgb), 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.38);
+    0 10px 24px rgba(var(--salmon-rgb), 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
   transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
 }
 
 .addAllBtn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 16px 32px rgba(var(--salmon-rgb), 0.44);
+  box-shadow: 0 14px 30px rgba(var(--salmon-rgb), 0.42);
   filter: brightness(1.04);
 }
 
-/* Adaptive luminous ivory ink when pure glass floats over dark hero themes on / */
+/* Header-matched smoked crystal glass + crisp ivory ink over dark hero photos on / */
 :global(html[data-hero-ink='light']) .drawer {
-  background: linear-gradient(
-    155deg,
-    rgba(var(--salmon-rgb), 0.22) 0%,
-    rgba(16, 13, 14, 0.36) 50%,
-    rgba(var(--salmon-rgb), 0.18) 100%
-  );
-  border-color: rgba(var(--salmon-soft-rgb), 0.42);
+  background:
+    linear-gradient(
+      160deg,
+      rgba(var(--salmon-rgb), 0.07) 0%,
+      rgba(var(--salmon-soft-rgb), 0.02) 52%,
+      rgba(var(--salmon-rgb), 0.05) 100%
+    ),
+    linear-gradient(145deg, rgba(22, 18, 18, 0.36) 0%, rgba(18, 15, 16, 0.26) 100%);
+  border-color: rgba(var(--salmon-soft-rgb), 0.44);
   box-shadow:
-    -18px 24px 64px -10px rgba(0, 0, 0, 0.42),
-    0 0 38px rgba(var(--salmon-soft-rgb), 0.2),
-    inset 0 1px 1px rgba(255, 255, 255, 0.24);
+    0 0 22px rgba(var(--salmon-soft-rgb), 0.18),
+    -18px 24px 60px -10px rgba(0, 0, 0, 0.38),
+    inset 0 0 14px rgba(var(--salmon-soft-rgb), 0.12),
+    inset 0 1px 1px rgba(255, 255, 255, 0.3);
 }
 
 :global(html[data-hero-ink='light']) .title,
@@ -511,7 +493,7 @@
 :global(html[data-hero-ink='light']) .closeBtn,
 :global(html[data-hero-ink='light']) .footerValue {
   color: #fffdfb;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.26);
+  text-shadow: 0 1px 6px rgba(10, 8, 8, 0.45);
 }
 
 :global(html[data-hero-ink='light']) .subtitleCount,
@@ -521,24 +503,35 @@
 :global(html[data-hero-ink='light']) .emptyIconCircle,
 :global(html[data-hero-ink='light']) .quickAddBtn {
   color: var(--salmon-soft);
+  text-shadow: 0 1px 5px rgba(10, 8, 8, 0.35);
 }
 
 :global(html[data-hero-ink='light']) .emptySub,
 :global(html[data-hero-ink='light']) .footerLabel,
 :global(html[data-hero-ink='light']) .itemLikes,
 :global(html[data-hero-ink='light']) .unlikeBtn {
-  color: rgba(255, 250, 246, 0.8);
+  color: rgba(255, 252, 248, 0.86);
+  text-shadow: 0 1px 5px rgba(10, 8, 8, 0.38);
 }
 
+:global(html[data-hero-ink='light']) .headerIcon,
+:global(html[data-hero-ink='light']) .closeBtn,
+:global(html[data-hero-ink='light']) .emptyIconCircle,
 :global(html[data-hero-ink='light']) .favoriteItem,
 :global(html[data-hero-ink='light']) .emptyState {
-  background: rgba(var(--salmon-rgb), 0.14);
+  background: rgba(20, 16, 17, 0.3);
   border-color: rgba(var(--salmon-soft-rgb), 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 :global(html[data-hero-ink='light']) .quickAddBtn {
-  background: rgba(var(--salmon-rgb), 0.22);
-  border-color: rgba(var(--salmon-soft-rgb), 0.45);
+  background: rgba(20, 16, 17, 0.32);
+  border-color: rgba(var(--salmon-soft-rgb), 0.44);
+}
+
+:global(html[data-hero-ink='light']) .footer {
+  background: linear-gradient(180deg, rgba(20, 16, 17, 0.24) 0%, rgba(16, 13, 14, 0.38) 100%);
+  border-top-color: rgba(var(--salmon-soft-rgb), 0.24);
 }
 
 @media (max-width: 480px) {
