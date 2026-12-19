@@ -266,9 +266,9 @@ function transitionToThemeColors(theme: HeroTheme, durationMs: number): void {
   activeThemeRaf = requestAnimationFrame(step);
 }
 
-export function applyMainPageTheme(theme: HeroTheme): void {
+export function applyMainPageTheme(theme: HeroTheme, durationMs = 0): void {
   if (typeof document === 'undefined') return;
-  transitionToThemeColors(theme, 0);
+  transitionToThemeColors(theme, durationMs);
   document.documentElement.dataset.heroInk = theme.headerInk;
   window.dispatchEvent(
     new CustomEvent<'dark' | 'light'>(HERO_THEME_EVENT, { detail: theme.headerInk }),

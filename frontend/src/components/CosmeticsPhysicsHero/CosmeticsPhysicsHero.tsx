@@ -70,14 +70,18 @@ export default function CosmeticsPhysicsHero() {
   const [themeIndex, setThemeIndex] = useState(0);
   const activeTheme = HERO_THEMES[themeIndex] || HERO_THEMES[0];
   const sparkleColorsRef = useRef<string[]>(activeTheme.sparkleColors);
+  const hasMountedThemeRef = useRef(false);
+  const transitionDurationRef = useRef(0);
 
   const [selectedItem, setSelectedItem] = useState<CosmeticSpec | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Sync main-page-only CSS variables with the active hero theme
+  // Sync main-page-only CSS variables with the active hero theme (silky perceptual RGB glide)
   useEffect(() => {
     sparkleColorsRef.current = activeTheme.sparkleColors;
-    applyMainPageTheme(activeTheme);
+    const duration = hasMountedThemeRef.current ? transitionDurationRef.current : 0;
+    hasMountedThemeRef.current = true;
+    applyMainPageTheme(activeTheme, duration);
   }, [activeTheme]);
 
   // Reset theme variables immediately when leaving the main page (/)
@@ -90,10 +94,16 @@ export default function CosmeticsPhysicsHero() {
   // Rotate hero background & synchronized accent color every 30s (resets timer on manual pick)
   useEffect(() => {
     const timer = setInterval(() => {
+      transitionDurationRef.current = 4200;
       setThemeIndex((prev) => (prev + 1) % HERO_THEMES.length);
     }, HERO_ROTATION_INTERVAL_MS);
     return () => clearInterval(timer);
   }, [themeIndex]);
+
+  const handleSelectTheme = (idx: number) => {
+    transitionDurationRef.current = 1100;
+    setThemeIndex(idx);
+  };
 
   const showItemToast = useCallback((spec: CosmeticSpec) => {
     setSelectedItem(spec);
@@ -666,7 +676,7 @@ export default function CosmeticsPhysicsHero() {
               type="button"
               className={`${styles.themeDot} ${idx === themeIndex ? styles.themeDotActive : ''}`}
               style={{ backgroundColor: theme.salmon }}
-              onClick={() => setThemeIndex(idx)}
+              onClick={() => handleSelectTheme(idx)}
               aria-label={`Switch to ${theme.label} theme`}
               title={theme.label}
             />
