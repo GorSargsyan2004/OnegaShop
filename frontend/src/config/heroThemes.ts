@@ -47,7 +47,7 @@ export const HERO_THEMES: HeroTheme[] = [
     salmonDeepRgb: '212, 101, 92',
     salmonSoft: '#F5A495',
     salmonSoftRgb: '245, 164, 149',
-    salmonInk: '#B25F52',
+    salmonInk: '#7A3229',
     sparkleColors: ['#F7D9A8', '#F49D8F', '#FFF7EC', '#E87A6A'],
   },
   {
@@ -92,7 +92,7 @@ export const HERO_THEMES: HeroTheme[] = [
     salmonDeepRgb: '180, 67, 105',
     salmonSoft: '#F2A3BE',
     salmonSoftRgb: '242, 163, 190',
-    salmonInk: '#9E345A',
+    salmonInk: '#6E1E3E',
     sparkleColors: ['#F7C5D6', '#F2A3BE', '#FFF5F8', '#D15B82'],
   },
   {
