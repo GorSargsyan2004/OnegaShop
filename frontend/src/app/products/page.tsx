@@ -186,12 +186,12 @@ function ProductsPageContent() {
       />
       <div className={styles.pageOverlay} />
       <div className={styles.container}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <div className={styles.sidebarColumn}>
           <CategorySidebar
             selectedCategories={selectedCategories}
             onCategoryChange={handleCategoryChange}
           />
-          <aside className={styles.sidebar} style={{ top: 'auto', position: 'static' }}>
+          <aside className={styles.sidebar}>
             <div className={styles.filterSection} style={{ marginBottom: 0 }}>
               <h3 className={styles.filterTitle}>{getTranslation('sortByPrice')}</h3>
               <select
