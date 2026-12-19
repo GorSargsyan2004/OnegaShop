@@ -17,7 +17,7 @@ interface ProductDetailsModalProps {
 }
 
 const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({ product, isOpen, onClose }) => {
-  const { isAuthenticated, openLoginModal, favorites, toggleFavorite } = useAuth();
+  const { isAuthenticated, openLoginModal, favorites, toggleFavorite, getLikesCount } = useAuth();
   const { lang } = useLanguage();
   const { addToCart } = useCart();
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -30,6 +30,7 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({ product, isOp
   if (!isOpen || !product) return null;
 
   const isFavorite = favorites.includes(product.id);
+  const displayedLikes = getLikesCount(product.id, product.likesCount);
 
   const getTranslation = (key: string) => {
     const translations: Record<string, Record<string, string>> = {
@@ -45,7 +46,7 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({ product, isOp
     if (!isAuthenticated) {
       openLoginModal();
     } else {
-      toggleFavorite(product.id);
+      toggleFavorite(product.id, product.likesCount);
     }
   };
 
@@ -122,9 +123,7 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({ product, isOp
                 >
                   <Heart size={24} fill={isFavorite ? '#FA8072' : 'none'} />
                 </motion.div>
-                <span className={styles.likesCount}>
-                  {isFavorite ? product.likesCount + 1 : product.likesCount}
-                </span>
+                <span className={styles.likesCount}>{displayedLikes}</span>
               </button>
             </div>
           </div>

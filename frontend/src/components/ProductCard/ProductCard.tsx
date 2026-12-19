@@ -16,10 +16,11 @@ interface ProductCardProps {
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
-  const { isAuthenticated, openLoginModal, favorites, toggleFavorite } = useAuth();
+  const { isAuthenticated, openLoginModal, favorites, toggleFavorite, getLikesCount } = useAuth();
   const { lang } = useLanguage();
   const { addToCart } = useCart();
   const isFavorite = favorites.includes(product.id);
+  const displayedLikes = getLikesCount(product.id, product.likesCount);
 
   const getTranslation = (key: string) => {
     const translations: Record<string, Record<string, string>> = {
@@ -35,7 +36,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
     if (!isAuthenticated) {
       openLoginModal();
     } else {
-      toggleFavorite(product.id);
+      toggleFavorite(product.id, product.likesCount);
     }
   };
 
@@ -68,9 +69,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
         >
           <Heart size={16} fill={isFavorite ? '#FA8072' : 'none'} />
         </motion.div>
-        <span className={styles.likesCount}>
-          {isFavorite ? product.likesCount + 1 : product.likesCount}
-        </span>
+        <span className={styles.likesCount}>{displayedLikes}</span>
       </motion.button>
 
       {product.isNew && <span className={styles.badge}>{getTranslation('new')}</span>}

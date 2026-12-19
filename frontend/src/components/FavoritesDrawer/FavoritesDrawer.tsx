@@ -15,7 +15,7 @@ interface FavoritesDrawerProps {
 }
 
 const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ isOpen, onClose }) => {
-  const { favorites } = useAuth();
+  const { favorites, getLikesCount } = useAuth();
   const { lang } = useLanguage();
 
   const getTranslation = (key: string) => {
@@ -116,7 +116,7 @@ const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ isOpen, onClose }) =>
                           </span>
                           <span className={styles.itemLikes}>
                             <Heart size={14} fill="#FA8072" color="#FA8072" />
-                            {product.likesCount + 1}
+                            {getLikesCount(product.id, product.likesCount)}
                           </span>
                         </div>
                       </li>

@@ -114,6 +114,7 @@ export class AuthService {
         googleId: true,
         password: true,
         createdAt: true,
+        likedProducts: { select: { id: true } },
       },
     });
     if (!user) {
@@ -128,6 +129,7 @@ export class AuthService {
       isVerified: user.isVerified,
       hasPassword: Boolean(user.password),
       googleLinked: Boolean(user.googleId),
+      likedProductIds: user.likedProducts.map((p) => p.id),
       createdAt: user.createdAt,
     };
   }

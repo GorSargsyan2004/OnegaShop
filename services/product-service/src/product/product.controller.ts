@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query, Post, ParseIntPipe, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, Query, Post, ParseIntPipe, UseGuards, Req } from '@nestjs/common';
 import { DownstreamAuthGuard } from '@onegashop/shared';
 import { ProductService } from './product.service';
 
@@ -27,6 +27,12 @@ export class ProductController {
   @Get(':id')
   async getProductById(@Param('id', ParseIntPipe) id: number) {
     return this.productService.getProductById(id);
+  }
+
+  @Post(':id/like')
+  @UseGuards(DownstreamAuthGuard)
+  async toggleLike(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
+    return this.productService.toggleLike(id, req.user.id);
   }
 
   @Post(':id/request')

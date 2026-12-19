@@ -12,7 +12,8 @@ interface AuthContextType {
   refreshSession: () => Promise<boolean>;
   logout: () => Promise<void>;
   favorites: number[];
-  toggleFavorite: (productId: number) => void;
+  toggleFavorite: (productId: number, currentLikesCount?: number) => Promise<void>;
+  getLikesCount: (productId: number, serverLikesCount?: number) => number;
   isLoginModalOpen: boolean;
   openLoginModal: () => void;
   closeLoginModal: () => void;
@@ -23,6 +24,11 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function safeCount(value?: number): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
@@ -32,6 +38,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [userAvatar, setUserAvatar] = useState<string | null>(null);
 
   const [favorites, setFavorites] = useState<number[]>([]);
+  const [likeCountOverrides, setLikeCountOverrides] = useState<Record<number, number>>({});
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isFavoritesDrawerOpen, setIsFavoritesDrawerOpen] = useState(false);
 
@@ -40,6 +47,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUserEmail(null);
     setUserName(null);
     setUserAvatar(null);
+    setFavorites([]);
+    setLikeCountOverrides({});
     setIsAuthenticated(false);
   }, []);
 
@@ -58,6 +67,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUserEmail(me.email || null);
       setUserName(me.name || null);
       setUserAvatar(me.avatarUrl || null);
+      setFavorites(Array.isArray(me.likedProductIds) ? me.likedProductIds : []);
       setIsAuthenticated(true);
       return true;
     } catch {
@@ -69,7 +79,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [clearClientState]);
 
   useEffect(() => {
-    // Remove any legacy localStorage JWT tokens now that sessions use HttpOnly cookies
     try {
       localStorage.removeItem('token');
     } catch {}
@@ -90,13 +99,62 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [clearClientState]);
 
-  const toggleFavorite = (productId: number) => {
-    setFavorites((prevFavorites) =>
-      prevFavorites.includes(productId)
-        ? prevFavorites.filter((id) => id !== productId)
-        : [...prevFavorites, productId],
-    );
-  };
+  const getLikesCount = useCallback(
+    (productId: number, serverLikesCount?: number): number => {
+      if (likeCountOverrides[productId] !== undefined) {
+        return likeCountOverrides[productId];
+      }
+      return safeCount(serverLikesCount);
+    },
+    [likeCountOverrides],
+  );
+
+  const toggleFavorite = useCallback(
+    async (productId: number, currentLikesCount?: number) => {
+      const wasLiked = favorites.includes(productId);
+      const currentCount = getLikesCount(productId, currentLikesCount);
+      const optimisticCount = wasLiked ? Math.max(0, currentCount - 1) : currentCount + 1;
+
+      // Optimistic UI update
+      setFavorites((prev) =>
+        wasLiked ? prev.filter((id) => id !== productId) : [...prev, productId],
+      );
+      setLikeCountOverrides((prev) => ({ ...prev, [productId]: optimisticCount }));
+
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+      try {
+        const res = await fetch(`${apiUrl}/api/products/${productId}/like`, {
+          method: 'POST',
+          credentials: 'include',
+        });
+        if (!res.ok) {
+          throw new Error('Failed to toggle like');
+        }
+        const data = await res.json();
+        setFavorites((prev) => {
+          const exists = prev.includes(productId);
+          if (data.liked && !exists) return [...prev, productId];
+          if (!data.liked && exists) return prev.filter((id) => id !== productId);
+          return prev;
+        });
+        setLikeCountOverrides((prev) => ({
+          ...prev,
+          [productId]: safeCount(data.likesCount),
+        }));
+      } catch {
+        // Revert optimistic update on failure
+        setFavorites((prev) =>
+          wasLiked
+            ? prev.includes(productId)
+              ? prev
+              : [...prev, productId]
+            : prev.filter((id) => id !== productId),
+        );
+        setLikeCountOverrides((prev) => ({ ...prev, [productId]: currentCount }));
+      }
+    },
+    [favorites, getLikesCount],
+  );
 
   const openLoginModal = () => setIsLoginModalOpen(true);
   const closeLoginModal = () => setIsLoginModalOpen(false);
@@ -117,6 +175,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         logout,
         favorites,
         toggleFavorite,
+        getLikesCount,
         isLoginModalOpen,
         openLoginModal,
         closeLoginModal,
