@@ -991,6 +991,67 @@
   color: #ffffff;
 }
 
+.inlineConfirmGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.16rem;
+  border-radius: 9999px;
+  background: rgba(214, 69, 69, 0.12);
+  border: 1px solid rgba(214, 69, 69, 0.34);
+}
+
+.actionDangerSolidBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: linear-gradient(135deg, #df5349 0%, #c0392f 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  padding: 0.34rem 0.78rem;
+  border-radius: 9999px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(206, 62, 52, 0.28);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.actionDangerSolidBtn:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-0.5px);
+}
+
+.actionDangerSolidBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.actionCancelIconBtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(var(--salmon-rgb), 0.28);
+  background: rgba(255, 255, 255, 0.9);
+  color: #6b544d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.actionCancelIconBtn:hover:not(:disabled) {
+  background: #ffffff;
+  color: var(--foreground);
+}
+
+.confirmingRow {
+  background: rgba(214, 69, 69, 0.08) !important;
+}
+
 /* Order Expandable Details Row */
 .orderExpandBtn {
   display: inline-flex;

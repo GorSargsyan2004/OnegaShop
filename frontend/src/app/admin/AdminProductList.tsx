@@ -1,13 +1,12 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { Edit2, Trash2, Search, Minus, Plus, ImageOff } from 'lucide-react';
+import { Edit2, Trash2, Search, Minus, Plus, ImageOff, Check, X } from 'lucide-react';
 import categoriesData from '@/constants/categories.json';
 import { useLanguage } from '@/context/LanguageContext';
 import { normalizeLang, translateCategory } from '@/utils/categoryTranslations';
 import { isMediaUrl, resolveMediaUrl } from '@/utils/mediaUrl';
 import { useAdminText, extractApiError } from './adminI18n';
-import AdminConfirmModal from './AdminConfirmModal';
 import styles from './admin.module.css';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -53,8 +52,25 @@ export default function AdminProductList({
 
   const [busyIds, setBusyIds] = useState<Record<number, boolean>>({});
   const [failedImgs, setFailedImgs] = useState<Record<number, boolean>>({});
-  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (confirmingDeleteId === null) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && deletingId === null) {
+        setConfirmingDeleteId(null);
+      }
+    };
+    const timer = setTimeout(() => {
+      if (deletingId === null) setConfirmingDeleteId(null);
+    }, 6000);
+    window.addEventListener('keydown', onEsc);
+    return () => {
+      window.removeEventListener('keydown', onEsc);
+      clearTimeout(timer);
+    };
+  }, [confirmingDeleteId, deletingId]);
 
   const fetchProducts = async () => {
     setIsLoading(true);
@@ -158,29 +174,29 @@ export default function AdminProductList({
     }
   };
 
-  const confirmDelete = async () => {
-    if (!deleteTarget || isDeleting) return;
-    setIsDeleting(true);
+  const confirmDelete = async (productId: number) => {
+    if (deletingId !== null) return;
+    setDeletingId(productId);
     try {
-      const res = await fetch(`${API_URL}/api/admin/products/${deleteTarget.id}`, {
+      const res = await fetch(`${API_URL}/api/admin/products/${productId}`, {
         method: 'DELETE',
         credentials: 'include',
       });
       if (res.ok) {
-        setProducts((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+        setProducts((prev) => prev.filter((p) => p.id !== productId));
         onNotify?.(t('productDeleted'), 'success');
         onDataChange?.();
-        setDeleteTarget(null);
+        setConfirmingDeleteId(null);
       } else {
         const data = await res.json().catch(() => ({}));
         onNotify?.(extractApiError(data, 'Failed to delete product.'), 'error');
-        setDeleteTarget(null);
+        setConfirmingDeleteId(null);
       }
     } catch {
       onNotify?.('Error deleting product.', 'error');
-      setDeleteTarget(null);
+      setConfirmingDeleteId(null);
     } finally {
-      setIsDeleting(false);
+      setDeletingId(null);
     }
   };
 
@@ -291,10 +307,11 @@ export default function AdminProductList({
                 product.discountPrice < product.price;
               const displayName =
                 product.name?.[safeLang] || product.name?.en || `#${product.id}`;
-              const isRowBusy = Boolean(busyIds[product.id]);
+              const isRowBusy = Boolean(busyIds[product.id]) || deletingId === product.id;
+              const isConfirming = confirmingDeleteId === product.id;
 
               return (
-                <tr key={product.id}>
+                <tr key={product.id} className={isConfirming ? styles.confirmingRow : undefined}>
                   <td style={{ fontWeight: 600, color: '#7c645c' }}>#{product.id}</td>
                   <td>
                     <div className={styles.productThumbCell}>
@@ -399,20 +416,46 @@ export default function AdminProductList({
                   </td>
                   <td>
                     <div className={styles.rowActions}>
-                      <button
-                        type="button"
-                        className={styles.actionBtn}
-                        onClick={() => onEdit(product)}
-                      >
-                        <Edit2 size={14} /> {t('edit')}
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.actionDangerBtn}
-                        onClick={() => setDeleteTarget(product)}
-                      >
-                        <Trash2 size={14} /> {t('delete')}
-                      </button>
+                      {isConfirming ? (
+                        <div className={styles.inlineConfirmGroup}>
+                          <button
+                            type="button"
+                            className={styles.actionDangerSolidBtn}
+                            onClick={() => confirmDelete(product.id)}
+                            disabled={deletingId !== null}
+                          >
+                            <Check size={14} />
+                            {deletingId === product.id ? '...' : t('confirmAction')}
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.actionCancelIconBtn}
+                            onClick={() => setConfirmingDeleteId(null)}
+                            disabled={deletingId !== null}
+                            aria-label={t('cancel')}
+                            title={t('cancel')}
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className={styles.actionBtn}
+                            onClick={() => onEdit(product)}
+                          >
+                            <Edit2 size={14} /> {t('edit')}
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.actionDangerBtn}
+                            onClick={() => setConfirmingDeleteId(product.id)}
+                          >
+                            <Trash2 size={14} /> {t('delete')}
+                          </button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -428,22 +471,6 @@ export default function AdminProductList({
           </tbody>
         </table>
       </div>
-
-      <AdminConfirmModal
-        isOpen={Boolean(deleteTarget)}
-        title={t('deleteProductTitle')}
-        message={
-          deleteTarget
-            ? `${deleteTarget.name?.[safeLang] || deleteTarget.name?.en} — ${t('deleteProductMsg')}`
-            : t('deleteProductMsg')
-        }
-        confirmLabel={t('delete')}
-        cancelLabel={t('cancel')}
-        danger
-        isBusy={isDeleting}
-        onConfirm={confirmDelete}
-        onCancel={() => setDeleteTarget(null)}
-      />
     </div>
   );
 }
