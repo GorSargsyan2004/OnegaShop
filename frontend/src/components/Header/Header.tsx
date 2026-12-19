@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import styles from './Header.module.css';
@@ -15,6 +15,14 @@ const Header = () => {
   const pathname = usePathname();
   const { isAuthenticated, openLoginModal, logout, openFavoritesDrawer, userEmail } = useAuth();
   const { openCartDrawer, totalItems } = useCart();
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 70);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const languages = [
     { code: 'arm', label: '🇦🇲 arm' },
@@ -79,7 +87,7 @@ const Header = () => {
   };
 
   return (
-    <header className={styles.header}>
+    <header className={`${styles.header} ${isScrolled ? styles.headerScrolled : ''}`}>
       <div className={styles.leftSection}>
         <Link href="/" className={styles.logo}>
           <img src="/logo.png" alt="OnegaShop" className={styles.logoImage} />

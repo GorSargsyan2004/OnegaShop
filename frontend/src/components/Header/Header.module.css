@@ -26,6 +26,18 @@
   box-shadow: 0 14px 36px rgba(108, 66, 54, 0.13), var(--glass-inset);
 }
 
+.headerScrolled {
+  top: 0.75rem;
+  padding: 0.22rem 1.2rem;
+  min-width: 82%;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.76) 0%, rgba(255, 250, 246, 0.62) 100%);
+  box-shadow: 0 14px 38px rgba(108, 66, 54, 0.14), var(--glass-inset);
+}
+
+.headerScrolled .logoImage {
+  height: 52px;
+}
+
 .leftSection {
   flex: 1;
   display: flex;

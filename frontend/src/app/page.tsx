@@ -1,5 +1,6 @@
 'use client';
 
+import Link from "next/link";
 import styles from "./page.module.css";
 import ProductCard from "@/components/ProductCard/ProductCard";
 import BlogCard from "@/components/BlogCard/BlogCard";
@@ -9,10 +10,20 @@ import { Product } from "@/data/mockProducts";
 import ProductDetailsModal from "@/components/ProductDetailsModal/ProductDetailsModal";
 import BlogDetailsModal from "@/components/BlogDetailsModal/BlogDetailsModal";
 import { useState, useEffect, useRef } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sparkles, Droplets, Flower2, Scissors, Gem, Star } from "lucide-react";
+
+const CATEGORY_PILLS = [
+  { key: 'all', href: '/products', icon: Sparkles, label: { en: 'All Catalog', ru: 'Весь каталог', arm: 'Ամբողջ տեսականին' } },
+  { key: 'Makeup', href: '/products?category=Makeup', icon: Gem, label: { en: 'Makeup', ru: 'Макияж', arm: 'Դիմահարդարում' } },
+  { key: 'Care', href: '/products?category=Care', icon: Droplets, label: { en: 'Skincare', ru: 'Уход', arm: 'Խնամք' } },
+  { key: 'Fragrance', href: '/products?category=Fragrance', icon: Flower2, label: { en: 'Fragrance', ru: 'Парфюмерия', arm: 'Օծանելիք' } },
+  { key: 'Hair', href: '/products?category=Hair', icon: Scissors, label: { en: 'Hair', ru: 'Для волос', arm: 'Մազերի խնամք' } },
+  { key: 'New', href: '/products?category=New', icon: Star, label: { en: 'New In', ru: 'Новинки', arm: 'Նորույթներ' } },
+];
 
 export default function Home() {
   const { lang } = useLanguage();
+  const langKey = (lang === 'arm' || lang === 'ru' ? lang : 'en') as 'en' | 'ru' | 'arm';
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedBlog, setSelectedBlog] = useState<any | null>(null);
@@ -53,6 +64,7 @@ export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
   const [blogs, setBlogs] = useState<any[]>([]);
   const [collections, setCollections] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -80,6 +92,8 @@ export default function Home() {
         }
       } catch (err) {
         console.error("Failed to fetch data", err);
+      } finally {
+        setIsLoading(false);
       }
     };
     fetchData();
@@ -91,88 +105,131 @@ export default function Home() {
       <CosmeticsPhysicsHero />
 
       <div className={styles.main}>
-        {/* Featured Collections */}
-        {collections.map((collection) => (
-          <section id={`collection-${collection.id}`} key={collection.id} className={styles.section}>
-            <h2 className={styles.sectionTitle}>{collection.title[lang] || collection.title.en}</h2>
-            <div className={styles.grid}>
-              {collection.products?.map((product: Product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  onClick={(p) => {
-                    setSelectedProduct(p);
-                    setIsModalOpen(true);
-                  }}
-                />
-              ))}
-            </div>
-          </section>
-        ))}
+        {/* Floating Glass Category Quick-Pills */}
+        <nav className={styles.quickPillsBar} aria-label="Shop by category">
+          {CATEGORY_PILLS.map((pill) => {
+            const Icon = pill.icon;
+            return (
+              <Link key={pill.key} href={pill.href} className={styles.quickPill}>
+                <Icon size={15} className={styles.quickPillIcon} />
+                <span>{pill.label[langKey]}</span>
+              </Link>
+            );
+          })}
+        </nav>
 
-        {collections.length === 0 && products.length > 0 && (
-          <section id="products" className={styles.section}>
+        {/* Featured Collections */}
+        {isLoading ? (
+          <section className={styles.section}>
             <h2 className={styles.sectionTitle}>{getTranslation('featured')}</h2>
             <div className={styles.grid}>
-              {products.slice(0, 4).map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  onClick={(p) => {
-                    setSelectedProduct(p);
-                    setIsModalOpen(true);
-                  }}
-                />
+              {[0, 1, 2, 3].map((idx) => (
+                <div key={idx} className={styles.skeletonCard} aria-hidden="true">
+                  <div className={styles.skeletonImage} />
+                  <div className={styles.skeletonLineLg} />
+                  <div className={styles.skeletonLineSm} />
+                  <div className={styles.skeletonBtn} />
+                </div>
               ))}
             </div>
           </section>
+        ) : (
+          <>
+            {collections.map((collection) => (
+              <section id={`collection-${collection.id}`} key={collection.id} className={styles.section}>
+                <h2 className={styles.sectionTitle}>{collection.title[lang] || collection.title.en}</h2>
+                <div className={styles.grid}>
+                  {collection.products?.map((product: Product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      onClick={(p) => {
+                        setSelectedProduct(p);
+                        setIsModalOpen(true);
+                      }}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
+
+            {collections.length === 0 && products.length > 0 && (
+              <section id="products" className={styles.section}>
+                <h2 className={styles.sectionTitle}>{getTranslation('featured')}</h2>
+                <div className={styles.grid}>
+                  {products.slice(0, 4).map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      onClick={(p) => {
+                        setSelectedProduct(p);
+                        setIsModalOpen(true);
+                      }}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+          </>
         )}
 
         {/* Blog Preview */}
         <section id="blog" className={styles.section}>
           <h2 className={styles.sectionTitle}>{getTranslation('blog')}</h2>
 
-          <div className={styles.scrollWrapper}>
-            <button
-              className={`${styles.scrollButton} ${styles.scrollLeft}`}
-              onClick={scrollLeft}
-              aria-label="Scroll left"
-            >
-              <ChevronLeft size={24} />
-            </button>
-
-            <div className={styles.horizontalScroll} ref={scrollRef}>
-              {[...blogs]
-                .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-                .map((post) => (
-                  <div key={post.id} className={styles.scrollItem}>
-                    <BlogCard
-                      title={post.title[lang] || post.title.en}
-                      excerpt={(post.content[lang] || post.content.en).substring(0, 80) + '...'}
-                      date={new Date(post.date).toLocaleDateString()}
-                      imageIcon={post.images?.[0] || "📝"}
-                      onClick={() => {
-                        setSelectedBlog(post);
-                        setIsBlogModalOpen(true);
-                      }}
-                    />
-                  </div>
-                ))}
-              {blogs.length === 0 && (
-                <p style={{ textAlign: 'center', width: '100%', color: '#7a6862' }}>
-                  No posts found.
-                </p>
-              )}
+          {isLoading ? (
+            <div className={styles.grid}>
+              {[0, 1, 2].map((idx) => (
+                <div key={idx} className={styles.skeletonCard} aria-hidden="true">
+                  <div className={styles.skeletonBlogImage} />
+                  <div className={styles.skeletonLineSm} />
+                  <div className={styles.skeletonLineLg} />
+                </div>
+              ))}
             </div>
+          ) : (
+            <div className={styles.scrollWrapper}>
+              <button
+                className={`${styles.scrollButton} ${styles.scrollLeft}`}
+                onClick={scrollLeft}
+                aria-label="Scroll left"
+              >
+                <ChevronLeft size={24} />
+              </button>
 
-            <button
-              className={`${styles.scrollButton} ${styles.scrollRight}`}
-              onClick={scrollRight}
-              aria-label="Scroll right"
-            >
-              <ChevronRight size={24} />
-            </button>
-          </div>
+              <div className={styles.horizontalScroll} ref={scrollRef}>
+                {[...blogs]
+                  .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+                  .map((post) => (
+                    <div key={post.id} className={styles.scrollItem}>
+                      <BlogCard
+                        title={post.title[lang] || post.title.en}
+                        excerpt={(post.content[lang] || post.content.en).substring(0, 80) + '...'}
+                        date={new Date(post.date).toLocaleDateString()}
+                        imageIcon={post.images?.[0] || "📝"}
+                        onClick={() => {
+                          setSelectedBlog(post);
+                          setIsBlogModalOpen(true);
+                        }}
+                      />
+                    </div>
+                  ))}
+                {blogs.length === 0 && (
+                  <p style={{ textAlign: 'center', width: '100%', color: '#7a6862' }}>
+                    No posts found.
+                  </p>
+                )}
+              </div>
+
+              <button
+                className={`${styles.scrollButton} ${styles.scrollRight}`}
+                onClick={scrollRight}
+                aria-label="Scroll right"
+              >
+                <ChevronRight size={24} />
+              </button>
+            </div>
+          )}
         </section>
       </div>
 

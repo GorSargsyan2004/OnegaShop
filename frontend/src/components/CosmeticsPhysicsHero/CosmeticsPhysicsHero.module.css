@@ -8,6 +8,23 @@
   justify-content: center;
   background: linear-gradient(180deg, #fdf8f4 0%, #f8eee7 55%, #f4e6de 100%);
   border-bottom: 1px solid rgba(255, 255, 255, 0.7);
+  --mx: 50%;
+  --my: 45%;
+}
+
+/* Interactive cursor-following spotlight behind frosted glass */
+.cursorSpotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(
+    460px circle at var(--mx) var(--my),
+    rgba(255, 198, 178, 0.42) 0%,
+    rgba(244, 152, 134, 0.16) 38%,
+    transparent 70%
+  );
+  transition: opacity 0.3s ease;
 }
 
 /* Luminous Animated Ambient Glows */

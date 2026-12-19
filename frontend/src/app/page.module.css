@@ -4,9 +4,60 @@
 }
 
 .main {
-  padding: 2rem 2rem 5rem;
+  padding: 2.5rem 2rem 5rem;
   max-width: 1240px;
   margin: 0 auto;
+}
+
+/* Floating Glass Category Quick-Pills */
+.quickPillsBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.5rem auto 1.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 9999px;
+  width: fit-content;
+  max-width: 100%;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.54) 0%, rgba(255, 250, 246, 0.34) 100%);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow), var(--glass-inset);
+}
+
+.quickPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1.15rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  color: var(--foreground);
+  font-size: 0.88rem;
+  font-weight: 600;
+  transition: all 0.25s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.quickPillIcon {
+  color: var(--salmon);
+  transition: color 0.25s ease;
+}
+
+.quickPill:hover {
+  background: linear-gradient(135deg, rgba(232, 122, 106, 0.9) 0%, rgba(212, 101, 92, 0.94) 100%);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.5);
+  transform: translateY(-2px);
+  box-shadow: var(--glow-salmon);
+}
+
+.quickPill:hover .quickPillIcon {
+  color: #ffffff;
 }
 
 .section {
@@ -17,7 +68,7 @@
   font-family: var(--font-display), var(--font-display-arm), Georgia, serif;
   font-size: clamp(2rem, 3.2vw, 2.75rem);
   font-weight: 600;
-  margin: 4rem 0 2.25rem;
+  margin: 3.5rem 0 2.25rem;
   text-align: center;
   color: var(--foreground);
   letter-spacing: -0.01em;
@@ -27,6 +78,63 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
   gap: 2rem;
+}
+
+/* Frosted Glass Skeleton Shimmer Cards */
+.skeletonCard {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 250, 246, 0.36) 100%);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  padding: 1.35rem;
+  box-shadow: var(--shadow), var(--glass-inset);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.skeletonImage,
+.skeletonBlogImage,
+.skeletonLineLg,
+.skeletonLineSm,
+.skeletonBtn {
+  background: linear-gradient(
+    90deg,
+    rgba(246, 223, 217, 0.32) 25%,
+    rgba(255, 255, 255, 0.72) 50%,
+    rgba(246, 223, 217, 0.32) 75%
+  );
+  background-size: 200% 100%;
+  animation: glassShimmer 1.6s ease-in-out infinite;
+  border-radius: 14px;
+}
+
+.skeletonImage {
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.skeletonBlogImage {
+  width: 100%;
+  height: 180px;
+}
+
+.skeletonLineLg {
+  height: 20px;
+  width: 78%;
+}
+
+.skeletonLineSm {
+  height: 14px;
+  width: 46%;
+}
+
+.skeletonBtn {
+  height: 38px;
+  width: 100%;
+  border-radius: 9999px;
+  margin-top: 0.3rem;
 }
 
 .scrollWrapper {
@@ -54,9 +162,10 @@
 }
 
 .scrollButton {
-  background: rgba(255, 253, 250, 0.88);
-  border: 1px solid rgba(212, 175, 140, 0.42);
-  backdrop-filter: blur(10px);
+  background: rgba(255, 253, 250, 0.72);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   color: var(--foreground);
   width: 46px;
   height: 46px;
@@ -69,7 +178,7 @@
   z-index: 10;
   top: 50%;
   transform: translateY(-50%);
-  box-shadow: 0 6px 18px rgba(80, 48, 38, 0.1);
+  box-shadow: var(--shadow), var(--glass-inset);
   transition: all 0.2s ease;
 }
 
@@ -94,7 +203,12 @@
 
 @media (max-width: 768px) {
   .main {
-    padding: 1.25rem 1.25rem 4rem;
+    padding: 1.5rem 1.25rem 4rem;
+  }
+
+  .quickPillsBar {
+    border-radius: 24px;
+    padding: 0.75rem;
   }
 
   .scrollLeft {

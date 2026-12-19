@@ -17,6 +17,20 @@ interface CosmeticBody extends Matter.Body {
   cosmeticSpec?: CosmeticSpec;
 }
 
+interface SparkleParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  alpha: number;
+  decay: number;
+  color: string;
+  rotation: number;
+}
+
+const SPARKLE_COLORS = ['#F7D9A8', '#F49D8F', '#FFF7EC', '#E8B87E'];
+
 const MAX_BODIES = 26;
 
 const INITIAL_ORDER: CosmeticSpec['kind'][] = [
@@ -338,11 +352,13 @@ export default function CosmeticsPhysicsHero() {
     };
 
     const handlePointerMove = (e: PointerEvent) => {
+      const pt = getCanvasPoint(e.clientX, e.clientY);
+      section.style.setProperty('--mx', `${pt.x}px`);
+      section.style.setProperty('--my', `${pt.y}px`);
       if (mouseConstraint.body) {
         canvas.style.cursor = 'grabbing';
         return;
       }
-      const pt = getCanvasPoint(e.clientX, e.clientY);
       const hits = Matter.Query.point(cosmeticBodiesRef.current, pt);
       canvas.style.cursor = hits.length > 0 ? 'grab' : 'default';
     };
@@ -397,9 +413,32 @@ export default function CosmeticsPhysicsHero() {
     );
     io.observe(section);
 
-    // Main 60fps render loop
+    // Main 60fps render loop with micro-sparkle throw trails
+    const sparkles: SparkleParticle[] = [];
     let rafId = 0;
     let lastTime = performance.now();
+
+    const drawFourPointStar = (
+      context: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      r: number,
+      rot: number,
+    ) => {
+      context.save();
+      context.translate(x, y);
+      context.rotate(rot);
+      context.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        context.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        const mid = a + Math.PI / 4;
+        context.lineTo(Math.cos(mid) * r * 0.28, Math.sin(mid) * r * 0.28);
+      }
+      context.closePath();
+      context.fill();
+      context.restore();
+    };
 
     const render = (now: number) => {
       rafId = requestAnimationFrame(render);
@@ -410,7 +449,7 @@ export default function CosmeticsPhysicsHero() {
 
       Matter.Engine.update(engine, delta);
 
-      // Rescue any item thrown way off horizontally or below floor
+      // Rescue any item thrown way off horizontally or below floor, and emit sparkles on fast throws
       for (const body of cosmeticBodiesRef.current) {
         if (body.position.y > height + 180 || body.position.x < -160 || body.position.x > width + 160) {
           Matter.Body.setPosition(body, {
@@ -419,11 +458,46 @@ export default function CosmeticsPhysicsHero() {
           });
           Matter.Body.setVelocity(body, { x: 0, y: 0 });
         }
+
+        const speed = Math.hypot(body.velocity.x, body.velocity.y);
+        if (speed > 8.5 && sparkles.length < 64 && Math.random() < 0.45) {
+          sparkles.push({
+            x: body.position.x + (Math.random() - 0.5) * 26,
+            y: body.position.y + (Math.random() - 0.5) * 26,
+            vx: -body.velocity.x * 0.08 + (Math.random() - 0.5) * 1.1,
+            vy: -body.velocity.y * 0.08 + (Math.random() - 0.5) * 1.1 - 0.3,
+            size: 3.5 + Math.random() * 4.5,
+            alpha: 0.9,
+            decay: 0.022 + Math.random() * 0.016,
+            color: SPARKLE_COLORS[Math.floor(Math.random() * SPARKLE_COLORS.length)],
+            rotation: Math.random() * Math.PI,
+          });
+        }
       }
 
       ctx.save();
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, width, height);
+
+      // Update and render fading shimmer sparkles behind cosmetics
+      for (let i = sparkles.length - 1; i >= 0; i--) {
+        const sp = sparkles[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.alpha -= sp.decay;
+        sp.rotation += 0.06;
+        if (sp.alpha <= 0) {
+          sparkles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = sp.alpha;
+        ctx.fillStyle = sp.color;
+        ctx.shadowColor = sp.color;
+        ctx.shadowBlur = 8;
+        drawFourPointStar(ctx, sp.x, sp.y, sp.size * sp.alpha + 1.2, sp.rotation);
+        ctx.restore();
+      }
 
       const scale = getScale();
       const heldBody = mouseConstraint.body;
@@ -498,6 +572,7 @@ export default function CosmeticsPhysicsHero() {
         <div className={`${styles.glowOrb} ${styles.glowOrbBlush}`} />
         <div className={`${styles.glowOrb} ${styles.glowOrbCenter}`} />
       </div>
+      <div className={styles.cursorSpotlight} aria-hidden="true" />
 
       <div className={styles.floorHighlight} />
       <canvas ref={canvasRef} className={styles.physicsCanvas} aria-label="Interactive falling cosmetics showcase" />

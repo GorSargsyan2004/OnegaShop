@@ -15,6 +15,25 @@
   cursor: pointer;
 }
 
+.card::after {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.48) 50%,
+    transparent 62%
+  );
+  transform: translateX(-120%) rotate(8deg);
+  transition: transform 0.75s ease;
+  pointer-events: none;
+}
+
+.card:hover::after {
+  transform: translateX(120%) rotate(8deg);
+}
+
 .card:hover {
   transform: translateY(-8px);
   border-color: rgba(232, 122, 106, 0.58);
