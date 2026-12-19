@@ -9,21 +9,22 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.4rem 1.4rem;
+  padding: 0.52rem 1.4rem;
+  overflow: visible;
   /* Tweak this line to change the padding */
   background:
     radial-gradient(
-      ellipse 175px 68px at 88px 50%,
+      ellipse 210px 76px at 104px 50%,
       rgba(218, 115, 105, 0.18) 0%,
       transparent 74%
     ),
     linear-gradient(
       90deg,
       rgba(218, 115, 105, 0.38) 0px,
-      rgba(218, 115, 105, 0.27) 115px,
-      rgba(218, 115, 105, 0.13) 215px,
-      rgba(218, 115, 105, 0.04) 295px,
-      rgba(218, 115, 105, 0) 360px
+      rgba(218, 115, 105, 0.27) 148px,
+      rgba(218, 115, 105, 0.13) 252px,
+      rgba(218, 115, 105, 0.04) 338px,
+      rgba(218, 115, 105, 0) 410px
     ),
     linear-gradient(135deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 250, 246, 0.42) 100%);
   backdrop-filter: var(--glass-blur);
@@ -38,52 +39,61 @@
 .header:hover {
   background:
     radial-gradient(
-      ellipse 180px 70px at 88px 50%,
+      ellipse 215px 78px at 104px 50%,
       rgba(218, 115, 105, 0.22) 0%,
       transparent 74%
     ),
     linear-gradient(
       90deg,
       rgba(218, 115, 105, 0.42) 0px,
-      rgba(218, 115, 105, 0.3) 115px,
-      rgba(218, 115, 105, 0.15) 215px,
-      rgba(218, 115, 105, 0.05) 295px,
-      rgba(218, 115, 105, 0) 360px
+      rgba(218, 115, 105, 0.3) 148px,
+      rgba(218, 115, 105, 0.15) 252px,
+      rgba(218, 115, 105, 0.05) 338px,
+      rgba(218, 115, 105, 0) 410px
     ),
     linear-gradient(135deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 250, 246, 0.52) 100%);
   box-shadow: 0 14px 36px rgba(108, 66, 54, 0.13), var(--glass-inset);
 }
 
 .headerScrolled {
-  top: 0.75rem;
-  padding: 0.22rem 1.2rem;
+  top: 0.9rem;
+  padding: 0.32rem 1.2rem;
   min-width: 82%;
   background:
     radial-gradient(
-      ellipse 150px 58px at 72px 50%,
+      ellipse 170px 62px at 84px 50%,
       rgba(218, 115, 105, 0.18) 0%,
       transparent 74%
     ),
     linear-gradient(
       90deg,
       rgba(218, 115, 105, 0.38) 0px,
-      rgba(218, 115, 105, 0.27) 96px,
-      rgba(218, 115, 105, 0.12) 182px,
-      rgba(218, 115, 105, 0.04) 250px,
-      rgba(218, 115, 105, 0) 305px
+      rgba(218, 115, 105, 0.27) 118px,
+      rgba(218, 115, 105, 0.12) 210px,
+      rgba(218, 115, 105, 0.04) 280px,
+      rgba(218, 115, 105, 0) 340px
     ),
     linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 250, 246, 0.58) 100%);
   box-shadow: 0 14px 38px rgba(108, 66, 54, 0.14), var(--glass-inset);
 }
 
+.headerScrolled .logo {
+  height: 36px;
+}
+
 .headerScrolled .logoImage {
-  height: 46px;
+  height: 66px;
+}
+
+.headerScrolled .logo::after {
+  bottom: -11px;
 }
 
 .leftSection {
   flex: 1;
   display: flex;
   align-items: center;
+  overflow: visible;
 }
 
 .logo {
@@ -92,25 +102,28 @@
   display: inline-flex;
   align-items: center;
   width: fit-content;
-  padding: 4px 6px;
+  height: 46px;
+  padding: 0 6px;
+  margin-left: -4px;
   border-radius: 16px;
   overflow: visible;
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 5;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), height 0.3s ease;
 }
 
 /* Soft whisper aura behind logo on hover (no opaque oval blob) */
 .logo::before {
   content: '';
   position: absolute;
-  inset: -4px -8px;
-  border-radius: 20px;
+  inset: -16px -10px;
+  border-radius: 24px;
   background: radial-gradient(
     ellipse at 44% 52%,
     rgba(218, 115, 105, 0.26) 0%,
     rgba(116, 185, 228, 0.2) 52%,
     transparent 76%
   );
-  filter: blur(11px);
+  filter: blur(12px);
   opacity: 0;
   transform: scale(0.92);
   transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
@@ -124,7 +137,7 @@
   position: absolute;
   left: 14%;
   right: 14%;
-  bottom: 0;
+  bottom: -16px;
   height: 1.5px;
   border-radius: 9999px;
   background: linear-gradient(
@@ -146,13 +159,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   z-index: 1;
   overflow: visible;
 }
 
 .logoImage {
-  height: 60px;
+  height: 92px;
   width: auto;
+  max-width: none;
   display: block;
   object-fit: contain;
   border-radius: 0;
@@ -618,11 +633,19 @@
       linear-gradient(
         90deg,
         rgba(218, 115, 105, 0.36) 0px,
-        rgba(218, 115, 105, 0.22) 86px,
-        rgba(218, 115, 105, 0.09) 145px,
-        rgba(218, 115, 105, 0) 205px
+        rgba(218, 115, 105, 0.22) 105px,
+        rgba(218, 115, 105, 0.09) 170px,
+        rgba(218, 115, 105, 0) 230px
       ),
       linear-gradient(135deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 250, 246, 0.48) 100%);
+  }
+
+  .logo {
+    height: 38px;
+  }
+
+  .logoImage {
+    height: 68px;
   }
 
   .profileName {
