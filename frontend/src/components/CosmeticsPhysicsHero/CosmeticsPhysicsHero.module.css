@@ -249,6 +249,33 @@
   letter-spacing: -0.01em;
   white-space: nowrap;
   text-shadow: 0 1px 16px rgba(255, 255, 255, 0.78);
+  transition: color 0.7s ease, text-shadow 0.7s ease;
+}
+
+/* Smoked theme-tinted glass + luminous ivory ink over darker hero photos */
+.heroCardDark {
+  background: linear-gradient(
+    135deg,
+    rgba(24, 20, 20, 0.36) 0%,
+    rgba(var(--salmon-rgb), 0.22) 52%,
+    rgba(24, 20, 20, 0.28) 100%
+  );
+  border-color: rgba(var(--salmon-soft-rgb), 0.48);
+  box-shadow:
+    0 22px 58px rgba(0, 0, 0, 0.3),
+    0 0 38px rgba(var(--salmon-soft-rgb), 0.2),
+    inset 0 0 22px rgba(var(--salmon-soft-rgb), 0.12),
+    inset 0 1px 1px rgba(255, 255, 255, 0.34);
+}
+
+.heroCardDark .eyebrow {
+  color: var(--salmon-soft);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+.heroCardDark .sloganMain {
+  color: #fffdfb;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
 }
 
 /* Top-Right Controls Bar (unobtrusive, clear of bottom slogan) */

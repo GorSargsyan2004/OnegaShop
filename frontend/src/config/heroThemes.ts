@@ -4,13 +4,15 @@ export interface HeroTheme {
   image: string;
   /** CSS object-position to keep portrait focal points (eyes/face) framed */
   imagePosition: string;
+  /** Adaptive ink tone for transparent glass header & hero card over this photo */
+  headerInk: 'dark' | 'light';
   /** Primary accent color replacing --salmon on the main page */
   salmon: string;
   salmonRgb: string;
   /** Deeper shade for gradients & hover states */
   salmonDeep: string;
   salmonDeepRgb: string;
-  /** Soft luminous highlight shade for glows & sparkles */
+  /** Soft luminous highlight shade for glows, sparkles & dark-backdrop hovers */
   salmonSoft: string;
   salmonSoftRgb: string;
   /** High-contrast editorial text tint (eyebrow, links) */
@@ -25,6 +27,8 @@ export interface HeroTheme {
  */
 export const HERO_ROTATION_INTERVAL_MS = 30_000;
 
+export const HERO_THEME_EVENT = 'onega-hero-theme-change';
+
 /**
  * Main-page hero themes paired with images in /public/hero_background/.
  * Starts with salmon_default.jpg and cycles every HERO_ROTATION_INTERVAL_MS.
@@ -36,6 +40,7 @@ export const HERO_THEMES: HeroTheme[] = [
     label: 'Soft Salmon',
     image: '/hero_background/salmon_default.jpg',
     imagePosition: 'center 24%',
+    headerInk: 'dark',
     salmon: '#E87A6A',
     salmonRgb: '232, 122, 106',
     salmonDeep: '#D4655C',
@@ -50,70 +55,75 @@ export const HERO_THEMES: HeroTheme[] = [
     label: 'Botanical Sage',
     image: '/hero_background/light_green.jpg',
     imagePosition: 'center 32%',
+    headerInk: 'light',
     salmon: '#4F9A6E',
     salmonRgb: '79, 154, 110',
     salmonDeep: '#3B7D56',
     salmonDeepRgb: '59, 125, 86',
-    salmonSoft: '#88C9A1',
-    salmonSoftRgb: '136, 201, 161',
+    salmonSoft: '#9FE0B8',
+    salmonSoftRgb: '159, 224, 184',
     salmonInk: '#2F6B48',
-    sparkleColors: ['#B7E5C6', '#88C9A1', '#F5FFF8', '#4F9A6E'],
+    sparkleColors: ['#B7E5C6', '#9FE0B8', '#F5FFF8', '#4F9A6E'],
   },
   {
     id: 'light_brown',
     label: 'Warm Caramel',
     image: '/hero_background/light_brown.jpg',
     imagePosition: 'center 35%',
+    headerInk: 'light',
     salmon: '#B67A4B',
     salmonRgb: '182, 122, 75',
     salmonDeep: '#996136',
     salmonDeepRgb: '153, 97, 54',
-    salmonSoft: '#DDA97E',
-    salmonSoftRgb: '221, 169, 126',
+    salmonSoft: '#ECC29B',
+    salmonSoftRgb: '236, 194, 155',
     salmonInk: '#855029',
-    sparkleColors: ['#F2D3B1', '#DDA97E', '#FFF9F2', '#B67A4B'],
+    sparkleColors: ['#F2D3B1', '#ECC29B', '#FFF9F2', '#B67A4B'],
   },
   {
     id: 'magenta',
     label: 'Velvet Rose Magenta',
     image: '/hero_background/magenta.jpg',
     imagePosition: 'center 26%',
+    headerInk: 'dark',
     salmon: '#D15B82',
     salmonRgb: '209, 91, 130',
     salmonDeep: '#B44369',
     salmonDeepRgb: '180, 67, 105',
-    salmonSoft: '#EE9BB7',
-    salmonSoftRgb: '238, 155, 183',
+    salmonSoft: '#F2A3BE',
+    salmonSoftRgb: '242, 163, 190',
     salmonInk: '#9E345A',
-    sparkleColors: ['#F7C5D6', '#EE9BB7', '#FFF5F8', '#D15B82'],
+    sparkleColors: ['#F7C5D6', '#F2A3BE', '#FFF5F8', '#D15B82'],
   },
   {
     id: 'light_gray',
     label: 'Pearl Slate',
     image: '/hero_background/light_gray.jpg',
     imagePosition: 'center 42%',
+    headerInk: 'light',
     salmon: '#7E8791',
     salmonRgb: '126, 135, 145',
     salmonDeep: '#636C76',
     salmonDeepRgb: '99, 108, 118',
-    salmonSoft: '#B5BFC9',
-    salmonSoftRgb: '181, 191, 201',
+    salmonSoft: '#CED7E0',
+    salmonSoftRgb: '206, 215, 224',
     salmonInk: '#535C66',
-    sparkleColors: ['#DFE6ED', '#B5BFC9', '#FFFFFF', '#8D97A2'],
+    sparkleColors: ['#E6ECF2', '#CED7E0', '#FFFFFF', '#8D97A2'],
   },
   {
     id: 'black',
     label: 'Velvet Obsidian',
     image: '/hero_background/black.jpg',
     imagePosition: 'center 26%',
+    headerInk: 'light',
     salmon: '#2F343A',
     salmonRgb: '47, 52, 58',
     salmonDeep: '#1E2226',
     salmonDeepRgb: '30, 34, 38',
-    salmonSoft: '#707985',
-    salmonSoftRgb: '112, 121, 133',
+    salmonSoft: '#C8D1DB',
+    salmonSoftRgb: '200, 209, 219',
     salmonInk: '#24282E',
-    sparkleColors: ['#DCE2E8', '#9BA5B0', '#FFFFFF', '#535C66'],
+    sparkleColors: ['#E2E8F0', '#C8D1DB', '#FFFFFF', '#7D8794'],
   },
 ];
 
@@ -137,6 +147,10 @@ export function applyMainPageTheme(theme: HeroTheme): void {
   root.setProperty('--salmon-soft', theme.salmonSoft);
   root.setProperty('--salmon-soft-rgb', theme.salmonSoftRgb);
   root.setProperty('--salmon-ink', theme.salmonInk);
+  document.documentElement.dataset.heroInk = theme.headerInk;
+  window.dispatchEvent(
+    new CustomEvent<'dark' | 'light'>(HERO_THEME_EVENT, { detail: theme.headerInk }),
+  );
 }
 
 export function resetMainPageTheme(): void {
@@ -145,4 +159,6 @@ export function resetMainPageTheme(): void {
   for (const key of THEME_CSS_KEYS) {
     root.removeProperty(key);
   }
+  delete document.documentElement.dataset.heroInk;
+  window.dispatchEvent(new CustomEvent<'dark' | 'light'>(HERO_THEME_EVENT, { detail: 'dark' }));
 }

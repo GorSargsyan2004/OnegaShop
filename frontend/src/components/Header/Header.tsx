@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Heart,
@@ -17,8 +18,10 @@ import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useCart } from '@/context/CartContext';
 import MegaMenu from '../MegaMenu/MegaMenu';
+import { HERO_THEME_EVENT } from '@/config/heroThemes';
 
 const Header = () => {
+  const pathname = usePathname();
   const { lang, setLang } = useLanguage();
   const {
     isAuthenticated,
@@ -34,14 +37,37 @@ const Header = () => {
   const { openCartDrawer, openOrdersDrawer, closeCartDrawer, totalItems } = useCart();
 
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isPastHero, setIsPastHero] = useState(false);
+  const [heroInk, setHeroInk] = useState<'dark' | 'light'>('dark');
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 70);
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 70);
+      setIsPastHero(window.scrollY > Math.max(240, window.innerHeight - 120));
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    const syncInk = () => {
+      const current = document.documentElement.dataset.heroInk;
+      setHeroInk(current === 'light' ? 'light' : 'dark');
+    };
+    syncInk();
+    const handleThemeEvent = (e: Event) => {
+      const detail = (e as CustomEvent<'dark' | 'light'>).detail;
+      setHeroInk(detail === 'light' ? 'light' : 'dark');
+    };
+    window.addEventListener(HERO_THEME_EVENT, handleThemeEvent);
+    return () => window.removeEventListener(HERO_THEME_EVENT, handleThemeEvent);
   }, []);
 
   useEffect(() => {
@@ -113,9 +139,15 @@ const Header = () => {
   };
 
   const displayName = userName || (userEmail ? userEmail.split('@')[0] : '');
+  const useLightInk = pathname === '/' && !isPastHero && heroInk === 'light';
 
   return (
-    <header className={`${styles.header} ${isScrolled ? styles.headerScrolled : ''}`}>
+    <header
+      className={`${styles.header} ${isScrolled ? styles.headerScrolled : ''} ${
+        useLightInk ? styles.headerLightInk : ''
+      }`}
+      data-header-ink={useLightInk ? 'light' : 'dark'}
+    >
       <div className={styles.leftSection}>
         <Link href="/" className={styles.logo} aria-label="OnegaShop Home">
           <span className={styles.logoMark}>

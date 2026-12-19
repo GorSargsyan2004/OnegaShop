@@ -63,6 +63,26 @@
   width: 100%;
 }
 
+/* Adaptive light ink when header floats over dark hero photos */
+:global([data-header-ink='light']) .catLinkWithIcon {
+  color: #fffdfb;
+  text-shadow: 0 1px 6px rgba(12, 10, 10, 0.48);
+}
+
+:global([data-header-ink='light']) .categoryItem:hover .catLinkWithIcon,
+:global([data-header-ink='light']) .categoryItem.active .catLinkWithIcon {
+  color: var(--salmon-soft) !important;
+}
+
+:global([data-header-ink='light']) .catLinkWithIcon::after {
+  background-color: var(--salmon-soft);
+}
+
+:global([data-header-ink='light']) .iconBtn {
+  color: #fffdfb;
+  filter: drop-shadow(0 1px 4px rgba(12, 10, 10, 0.4));
+}
+
 /* Panel Containers */
 .panelContainer {
   position: absolute;

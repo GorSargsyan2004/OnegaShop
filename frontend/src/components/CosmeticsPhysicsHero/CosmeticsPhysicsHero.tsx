@@ -618,7 +618,9 @@ export default function CosmeticsPhysicsHero() {
       <div className={styles.bottomOverlay}>
         <motion.div
           ref={heroCardRef}
-          className={styles.heroCard}
+          className={`${styles.heroCard} ${
+            activeTheme.headerInk === 'light' ? styles.heroCardDark : ''
+          }`}
           initial={{ opacity: 0, y: 26, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.85, ease: 'easeOut' }}
