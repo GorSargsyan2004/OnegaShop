@@ -28,7 +28,7 @@
   border: 1px solid var(--glass-border);
   box-shadow:
     0 28px 68px rgba(108, 66, 54, 0.22),
-    0 0 40px rgba(244, 152, 134, 0.16),
+    0 0 40px rgba(var(--salmon-soft-rgb), 0.16),
     var(--glass-inset);
   display: flex;
   flex-direction: column;
@@ -86,9 +86,9 @@
 }
 
 .segmentedTabActive {
-  background: linear-gradient(135deg, rgba(232, 122, 106, 0.92) 0%, rgba(212, 101, 92, 0.96) 100%);
+  background: linear-gradient(135deg, rgba(var(--salmon-rgb), 0.92) 0%, rgba(var(--salmon-deep-rgb), 0.96) 100%);
   color: #ffffff;
-  box-shadow: 0 6px 16px rgba(232, 122, 106, 0.28);
+  box-shadow: 0 6px 16px rgba(var(--salmon-rgb), 0.28);
 }
 
 .backLink {
@@ -141,7 +141,7 @@
 
 .googleBtn:hover:not(:disabled) {
   background: #ffffff;
-  border-color: rgba(232, 122, 106, 0.55);
+  border-color: rgba(var(--salmon-rgb), 0.55);
   transform: translateY(-2px);
   box-shadow: 0 10px 24px rgba(108, 66, 54, 0.13);
 }
@@ -223,7 +223,7 @@
 .inputWrap input:focus {
   background: rgba(255, 255, 255, 0.86);
   border-color: var(--salmon);
-  box-shadow: 0 0 0 3px rgba(232, 122, 106, 0.16);
+  box-shadow: 0 0 0 3px rgba(var(--salmon-rgb), 0.16);
 }
 
 .otpBoxes {
@@ -252,12 +252,12 @@
 .otpBox:focus {
   border-color: var(--salmon);
   background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 0 0 3px rgba(232, 122, 106, 0.18);
+  box-shadow: 0 0 0 3px rgba(var(--salmon-rgb), 0.18);
   transform: translateY(-1px);
 }
 
 .otpBoxFilled {
-  border-color: rgba(232, 122, 106, 0.65);
+  border-color: rgba(var(--salmon-rgb), 0.65);
   background: rgba(255, 255, 255, 0.85);
 }
 
@@ -361,7 +361,7 @@
 }
 
 .submitBtn {
-  background: linear-gradient(135deg, rgba(232, 122, 106, 0.94) 0%, rgba(212, 101, 92, 0.98) 100%);
+  background: linear-gradient(135deg, rgba(var(--salmon-rgb), 0.94) 0%, rgba(var(--salmon-deep-rgb), 0.98) 100%);
   color: #ffffff;
   padding: 0.92rem;
   border-radius: 9999px;
@@ -377,7 +377,7 @@
 
 .submitBtn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 16px 34px rgba(232, 122, 106, 0.38);
+  box-shadow: 0 16px 34px rgba(var(--salmon-rgb), 0.38);
 }
 
 .submitBtn:disabled {

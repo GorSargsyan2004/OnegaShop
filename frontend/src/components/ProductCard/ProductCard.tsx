@@ -63,11 +63,11 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
         <motion.div
           animate={{
             scale: isFavorite ? 1.2 : 1,
-            color: isFavorite ? '#FA8072' : '#999',
+            color: isFavorite ? 'var(--salmon)' : '#999',
           }}
           transition={{ duration: 0.3, ease: 'easeInOut' }}
         >
-          <Heart size={16} fill={isFavorite ? '#FA8072' : 'none'} />
+          <Heart size={16} fill={isFavorite ? 'var(--salmon)' : 'none'} />
         </motion.div>
         <span className={styles.likesCount}>{displayedLikes}</span>
       </motion.button>

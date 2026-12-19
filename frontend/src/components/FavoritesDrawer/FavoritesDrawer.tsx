@@ -176,7 +176,7 @@ const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ isOpen, onClose }) =>
             <div className={styles.header}>
               <div className={styles.headerTitleGroup}>
                 <span className={styles.headerIcon}>
-                  <Heart size={18} fill="#E87A6A" color="#E87A6A" />
+                  <Heart size={18} fill="var(--salmon)" color="var(--salmon)" />
                 </span>
                 <div>
                   <h2 className={styles.title}>{getTranslation('title')}</h2>
@@ -276,7 +276,7 @@ const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ isOpen, onClose }) =>
                                 )}
                               </div>
                               <span className={styles.itemLikes}>
-                                <Heart size={12} fill="#E87A6A" color="#E87A6A" />
+                                <Heart size={12} fill="var(--salmon)" color="var(--salmon)" />
                                 {getLikesCount(product.id, product.likesCount)}
                               </span>
                             </div>

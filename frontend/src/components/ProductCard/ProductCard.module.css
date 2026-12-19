@@ -36,7 +36,7 @@
 
 .card:hover {
   transform: translateY(-8px);
-  border-color: rgba(232, 122, 106, 0.58);
+  border-color: rgba(var(--salmon-rgb), 0.58);
   box-shadow: var(--glow-salmon), var(--glass-inset);
 }
 

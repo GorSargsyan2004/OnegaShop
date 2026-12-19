@@ -44,7 +44,7 @@
 
 /* Category Hover Color and Underline */
 .categoryItem:hover .catLinkWithIcon, .categoryItem.active .catLinkWithIcon {
-  color: #ff7e67 !important;
+  color: var(--salmon) !important;
 }
 
 .catLinkWithIcon::after {
@@ -54,8 +54,8 @@
   height: 2px;
   bottom: 5px;
   left: 0;
-  background-color: #ff7e67;
-  transition: width 0.3s ease;
+  background-color: var(--salmon);
+  transition: width 0.3s ease, background-color 0.4s ease;
 }
 
 .categoryItem:hover .catLinkWithIcon::after,
@@ -120,7 +120,7 @@
   width: 100%;
   display: block;
   padding: 0.5rem 0.8rem;
-  color: #ff7e67 !important; /* Forces salmon color */
+  color: var(--salmon) !important;
   font-weight: 500;
   text-decoration: none;
   transition: all 0.2s;
@@ -128,15 +128,15 @@
 }
 
 .menuItem:hover > .menuLinkWithIcon, .menuItem.active > .menuLinkWithIcon {
-  background: rgba(255, 126, 103, 0.1);
-  color: #ff5744 !important; /* Darker salmon on hover */
+  background: rgba(var(--salmon-rgb), 0.1);
+  color: var(--salmon-deep) !important;
 }
 
 /* Sub-Subcategory Links */
 .menuLink {
   display: block;
   text-decoration: none;
-  color: #ff7e67 !important;
+  color: var(--salmon) !important;
   padding: 0.5rem 0.8rem;
   border-radius: 6px;
   transition: all 0.2s;
@@ -144,8 +144,8 @@
 }
 
 .menuLink:hover {
-  background: rgba(255, 126, 103, 0.1);
-  color: #ff5744 !important;
+  background: rgba(var(--salmon-rgb), 0.1);
+  color: var(--salmon-deep) !important;
 }
 
 /* Mobile Drawer */
@@ -251,20 +251,20 @@
 
 .mobileSubLink {
   text-decoration: none;
-  color: #ff7e67;
+  color: var(--salmon);
   font-weight: 500;
   flex: 1;
 }
 
 .mobileSubSubcategories {
-  background: rgba(246, 223, 217, 0.3);
+  background: rgba(var(--salmon-rgb), 0.08);
   overflow: hidden;
 }
 
 .mobileSubSubLink {
   display: block;
   text-decoration: none;
-  color: #ff7e67;
+  color: var(--salmon);
   padding: 0.5rem 1rem 0.5rem 3rem;
   font-size: 0.95rem;
 }

@@ -2,8 +2,14 @@
   --background: #FAF5F0;
   --foreground: #2B211F;
 
-  /* Luxury Cosmetics Palette */
+  /* Luxury Cosmetics Palette (dynamically themed on the main page only) */
   --salmon: #E87A6A;
+  --salmon-rgb: 232, 122, 106;
+  --salmon-deep: #D4655C;
+  --salmon-deep-rgb: 212, 101, 92;
+  --salmon-soft: #F5A495;
+  --salmon-soft-rgb: 245, 164, 149;
+  --salmon-ink: #B25F52;
   --gold: #D4AF7A;
   --cyan: #E5C49F; /* Harmonized champagne-gold accent */
   --blush: #F6DFD9;
@@ -18,7 +24,7 @@
   --glass-blur: blur(22px) saturate(175%);
   --glass-inset: inset 0 1px 1px rgba(255, 255, 255, 0.88), inset 0 -1px 1px rgba(255, 255, 255, 0.2);
   --shadow: 0 14px 36px -10px rgba(108, 66, 54, 0.11), 0 4px 12px -4px rgba(108, 66, 54, 0.05);
-  --glow-salmon: 0 14px 32px rgba(232, 122, 106, 0.24), 0 0 24px rgba(244, 152, 134, 0.22);
+  --glow-salmon: 0 14px 32px rgba(var(--salmon-rgb), 0.24), 0 0 24px rgba(var(--salmon-soft-rgb), 0.22);
   --glow-cyan: 0 14px 32px rgba(212, 175, 122, 0.26);
 }
 
@@ -83,7 +89,8 @@ body {
   height: 560px;
   top: -120px;
   left: -100px;
-  background: radial-gradient(circle, rgba(244, 146, 132, 0.55) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(var(--salmon-rgb), 0.42) 0%, transparent 70%);
+  transition: background 1.2s ease;
 }
 
 .ambient-glow-orb-2 {
@@ -144,7 +151,7 @@ a {
 
 @keyframes edge-glow {
   0% {
-    border-color: rgba(232, 122, 106, 0.55);
+    border-color: rgba(var(--salmon-rgb), 0.55);
     box-shadow: var(--glow-salmon);
   }
 
@@ -154,7 +161,7 @@ a {
   }
 
   100% {
-    border-color: rgba(232, 122, 106, 0.55);
+    border-color: rgba(var(--salmon-rgb), 0.55);
     box-shadow: var(--glow-salmon);
   }
 }

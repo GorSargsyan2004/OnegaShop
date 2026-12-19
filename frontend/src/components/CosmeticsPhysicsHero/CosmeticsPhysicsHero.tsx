@@ -7,6 +7,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Sparkles, RotateCcw, Plus, Hand } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import {
+  HERO_THEMES,
+  HERO_ROTATION_INTERVAL_MS,
+  applyMainPageTheme,
+  resetMainPageTheme,
+} from '@/config/heroThemes';
+import {
   COSMETIC_SPECS,
   CosmeticSpec,
   createCosmeticSpriteMap,
@@ -28,8 +34,6 @@ interface SparkleParticle {
   color: string;
   rotation: number;
 }
-
-const SPARKLE_COLORS = ['#F7D9A8', '#F49D8F', '#FFF7EC', '#E8B87E'];
 
 const MAX_BODIES = 26;
 
@@ -63,8 +67,33 @@ export default function CosmeticsPhysicsHero() {
   const spawnItemRef = useRef<((spec: CosmeticSpec, xRatio?: number, yOffset?: number) => void) | null>(null);
   const shakeAllRef = useRef<(() => void) | null>(null);
 
+  const [themeIndex, setThemeIndex] = useState(0);
+  const activeTheme = HERO_THEMES[themeIndex] || HERO_THEMES[0];
+  const sparkleColorsRef = useRef<string[]>(activeTheme.sparkleColors);
+
   const [selectedItem, setSelectedItem] = useState<CosmeticSpec | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Sync main-page-only CSS variables with the active hero theme
+  useEffect(() => {
+    sparkleColorsRef.current = activeTheme.sparkleColors;
+    applyMainPageTheme(activeTheme);
+  }, [activeTheme]);
+
+  // Reset theme variables immediately when leaving the main page (/)
+  useEffect(() => {
+    return () => {
+      resetMainPageTheme();
+    };
+  }, []);
+
+  // Rotate hero background & synchronized accent color every 30s (resets timer on manual pick)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setThemeIndex((prev) => (prev + 1) % HERO_THEMES.length);
+    }, HERO_ROTATION_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [themeIndex]);
 
   const showItemToast = useCallback((spec: CosmeticSpec) => {
     setSelectedItem(spec);
@@ -78,7 +107,6 @@ export default function CosmeticsPhysicsHero() {
         return {
           eyebrow: 'ONEGA BEAUTY ATELIER',
           slogan: 'Գեղեցիկը մեր աչքերով',
-          cta: 'Դիտել տեսականին',
           hint: 'Բռնեք և նետեք',
           dropMore: 'Ավելացնել',
           shake: 'Թափահարել',
@@ -87,7 +115,6 @@ export default function CosmeticsPhysicsHero() {
         return {
           eyebrow: 'ONEGA BEAUTY ATELIER',
           slogan: 'Красота нашими глазами',
-          cta: 'Перейти в каталог',
           hint: 'Хватайте и бросайте',
           dropMore: 'Ещё косметики',
           shake: 'Встряхнуть',
@@ -97,7 +124,6 @@ export default function CosmeticsPhysicsHero() {
         return {
           eyebrow: 'ONEGA BEAUTY ATELIER',
           slogan: 'Beauty through our eyes',
-          cta: 'Explore Collection',
           hint: 'Grab & toss',
           dropMore: 'Drop More',
           shake: 'Shake',
@@ -149,8 +175,8 @@ export default function CosmeticsPhysicsHero() {
           const y = height - spec.height / 2 - 20;
           ctx.save();
           ctx.translate(x, y);
-          ctx.rotate(((i % 2 === 0 ? 1 : -1) * 0.14));
-          ctx.shadowColor = 'rgba(60, 35, 30, 0.14)';
+          ctx.rotate((i % 2 === 0 ? 1 : -1) * 0.14);
+          ctx.shadowColor = 'rgba(60, 35, 30, 0.18)';
           ctx.shadowBlur = 16;
           ctx.shadowOffsetY = 8;
           ctx.drawImage(sprite, -spec.width / 2, -spec.height / 2, spec.width, spec.height);
@@ -205,7 +231,7 @@ export default function CosmeticsPhysicsHero() {
     let boundaries = createBoundaries(width, height);
     Matter.Composite.add(world, boundaries);
 
-    // Static collider matching the central frosted hero slogan card
+    // Static collider matching the bottom frosted hero slogan card
     let cardCollider: Matter.Body | null = null;
     const syncCardCollider = () => {
       if (cardCollider) {
@@ -266,7 +292,6 @@ export default function CosmeticsPhysicsHero() {
       Matter.Composite.add(world, body);
       cosmeticBodiesRef.current.push(body);
 
-      // Keep total body count bounded for steady 60fps
       while (cosmeticBodiesRef.current.length > MAX_BODIES) {
         const oldest = cosmeticBodiesRef.current.shift();
         if (oldest) {
@@ -293,7 +318,6 @@ export default function CosmeticsPhysicsHero() {
     for (let i = 0; i < initialCount; i++) {
       const kind = INITIAL_ORDER[i % INITIAL_ORDER.length];
       const spec = COSMETIC_SPECS.find((item) => item.kind === kind) || COSMETIC_SPECS[0];
-      // Spread across left/right sides and center so items bounce off the glass card & floor
       const spreadX = (i + 0.5) / initialCount;
       const jitterX = Math.max(0.04, Math.min(0.96, spreadX + (Math.random() - 0.5) * 0.12));
       const timer = setTimeout(() => {
@@ -306,7 +330,6 @@ export default function CosmeticsPhysicsHero() {
     const mouse = Matter.Mouse.create(canvas);
     mouse.pixelRatio = dpr;
 
-    // Remove Matter's wheel listeners so vertical page scrolling never gets hijacked
     const mouseAny = mouse as any;
     if (mouseAny.mousewheel) {
       mouse.element.removeEventListener('wheel', mouseAny.mousewheel);
@@ -324,7 +347,6 @@ export default function CosmeticsPhysicsHero() {
     });
     Matter.Composite.add(world, mouseConstraint);
 
-    // Track clicks vs drags + cursor styling + scroll-friendly touch
     let pointerDownPos: { x: number; y: number } | null = null;
     let pointerDownBody: CosmeticBody | null = null;
     let isDraggingTouchBody = false;
@@ -388,7 +410,6 @@ export default function CosmeticsPhysicsHero() {
     window.addEventListener('pointerup', handlePointerUp);
     canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
 
-    // ResizeObserver for responsive walls & slogan card collider
     const resizeObserver = new ResizeObserver(() => {
       resizeCanvas();
       for (const b of boundaries) {
@@ -403,7 +424,6 @@ export default function CosmeticsPhysicsHero() {
       resizeObserver.observe(heroCardRef.current);
     }
 
-    // Pause simulation when hero is scrolled out of viewport
     let isVisible = true;
     const io = new IntersectionObserver(
       (entries) => {
@@ -413,7 +433,6 @@ export default function CosmeticsPhysicsHero() {
     );
     io.observe(section);
 
-    // Main 60fps render loop with micro-sparkle throw trails
     const sparkles: SparkleParticle[] = [];
     let rafId = 0;
     let lastTime = performance.now();
@@ -449,7 +468,8 @@ export default function CosmeticsPhysicsHero() {
 
       Matter.Engine.update(engine, delta);
 
-      // Rescue any item thrown way off horizontally or below floor, and emit sparkles on fast throws
+      const palette = sparkleColorsRef.current;
+
       for (const body of cosmeticBodiesRef.current) {
         if (body.position.y > height + 180 || body.position.x < -160 || body.position.x > width + 160) {
           Matter.Body.setPosition(body, {
@@ -469,7 +489,7 @@ export default function CosmeticsPhysicsHero() {
             size: 3.5 + Math.random() * 4.5,
             alpha: 0.9,
             decay: 0.022 + Math.random() * 0.016,
-            color: SPARKLE_COLORS[Math.floor(Math.random() * SPARKLE_COLORS.length)],
+            color: palette[Math.floor(Math.random() * palette.length)],
             rotation: Math.random() * Math.PI,
           });
         }
@@ -479,7 +499,6 @@ export default function CosmeticsPhysicsHero() {
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, width, height);
 
-      // Update and render fading shimmer sparkles behind cosmetics
       for (let i = sparkles.length - 1; i >= 0; i--) {
         const sp = sparkles[i];
         sp.x += sp.vx;
@@ -515,10 +534,10 @@ export default function CosmeticsPhysicsHero() {
         ctx.save();
         ctx.translate(body.position.x, body.position.y);
         ctx.rotate(body.angle);
-        ctx.shadowColor = isHeld ? 'rgba(130, 62, 54, 0.28)' : 'rgba(72, 42, 36, 0.16)';
-        ctx.shadowBlur = isHeld ? 26 : 14;
+        ctx.shadowColor = isHeld ? 'rgba(30, 18, 16, 0.36)' : 'rgba(24, 14, 12, 0.24)';
+        ctx.shadowBlur = isHeld ? 26 : 16;
         ctx.shadowOffsetX = isHeld ? 4 : 2;
-        ctx.shadowOffsetY = isHeld ? 14 : 7;
+        ctx.shadowOffsetY = isHeld ? 14 : 8;
 
         ctx.drawImage(sprite, -drawW / 2, -drawH / 2, drawW, drawH);
         ctx.restore();
@@ -565,34 +584,47 @@ export default function CosmeticsPhysicsHero() {
 
   return (
     <section ref={sectionRef} className={styles.heroSection}>
-      {/* Animated Ambient Luminous Glow Layer */}
+      {/* Smooth Crossfading Hero Background Photo Stack (rotates every 30s) */}
+      <div className={styles.heroBgLayer} aria-hidden="true">
+        {HERO_THEMES.map((theme, idx) => (
+          <img
+            key={theme.id}
+            src={theme.image}
+            alt=""
+            className={`${styles.heroBgImage} ${idx === themeIndex ? styles.heroBgImageActive : ''}`}
+            style={{ objectPosition: theme.imagePosition }}
+            loading={idx === 0 ? 'eager' : 'lazy'}
+          />
+        ))}
+        <div className={styles.heroPhotoVeil} />
+      </div>
+
+      {/* Synchronized Ambient Luminous Glow Layer */}
       <div className={styles.glowLayer} aria-hidden="true">
-        <div className={`${styles.glowOrb} ${styles.glowOrbRose}`} />
-        <div className={`${styles.glowOrb} ${styles.glowOrbGold}`} />
-        <div className={`${styles.glowOrb} ${styles.glowOrbBlush}`} />
+        <div className={`${styles.glowOrb} ${styles.glowOrbPrimary}`} />
+        <div className={`${styles.glowOrb} ${styles.glowOrbSoft}`} />
         <div className={`${styles.glowOrb} ${styles.glowOrbCenter}`} />
       </div>
       <div className={styles.cursorSpotlight} aria-hidden="true" />
 
       <div className={styles.floorHighlight} />
-      <canvas ref={canvasRef} className={styles.physicsCanvas} aria-label="Interactive falling cosmetics showcase" />
+      <canvas
+        ref={canvasRef}
+        className={styles.physicsCanvas}
+        aria-label="Interactive falling cosmetics showcase"
+      />
 
-      <div className={styles.centerOverlay}>
+      {/* Wide Bottom Frosted Slogan Banner */}
+      <div className={styles.bottomOverlay}>
         <motion.div
           ref={heroCardRef}
           className={styles.heroCard}
-          initial={{ opacity: 0, y: 28, scale: 0.96 }}
+          initial={{ opacity: 0, y: 26, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.85, ease: 'easeOut' }}
         >
           <span className={styles.eyebrow}>{copy.eyebrow}</span>
           <h1 className={styles.sloganMain}>{copy.slogan}</h1>
-          <div className={styles.ctaRow}>
-            <Link href="/products" className={styles.primaryCta}>
-              <span>{copy.cta}</span>
-              <ArrowRight size={17} />
-            </Link>
-          </div>
         </motion.div>
       </div>
 
@@ -601,12 +633,12 @@ export default function CosmeticsPhysicsHero() {
           <motion.div
             key={selectedItem.kind}
             className={styles.itemToast}
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
+            exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2 }}
           >
-            <Sparkles size={15} color="#f8b3a6" />
+            <Sparkles size={15} color="var(--salmon-soft)" />
             <span>{selectedItem.label[langKey]}</span>
             <Link
               href={`/products?category=${encodeURIComponent(selectedItem.category)}`}
@@ -619,7 +651,21 @@ export default function CosmeticsPhysicsHero() {
         )}
       </AnimatePresence>
 
+      {/* Top-right Physics Controls & Theme Swatch Indicator */}
       <div className={styles.controlsBar}>
+        <div className={styles.themeDots} role="group" aria-label="Hero theme selector">
+          {HERO_THEMES.map((theme, idx) => (
+            <button
+              key={theme.id}
+              type="button"
+              className={`${styles.themeDot} ${idx === themeIndex ? styles.themeDotActive : ''}`}
+              style={{ backgroundColor: theme.salmon }}
+              onClick={() => setThemeIndex(idx)}
+              aria-label={`Switch to ${theme.label} theme`}
+              title={theme.label}
+            />
+          ))}
+        </div>
         <span className={styles.hintPill}>
           <Hand size={14} />
           {copy.hint}

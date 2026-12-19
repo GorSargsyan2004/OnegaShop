@@ -44,7 +44,7 @@
   width: 300px;
   height: 300px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(232, 122, 106, 0.16) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(var(--salmon-rgb), 0.16) 0%, transparent 70%);
   pointer-events: none;
   z-index: 0;
 }
@@ -130,7 +130,7 @@
   font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.03em;
-  background: linear-gradient(135deg, rgba(232, 122, 106, 0.95) 0%, rgba(212, 92, 82, 0.95) 100%);
+  background: linear-gradient(135deg, rgba(var(--salmon-rgb), 0.95) 0%, rgba(var(--salmon-deep-rgb), 0.95) 100%);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.45);
   box-shadow: var(--glow-salmon);
@@ -210,13 +210,13 @@
 
 .thumbnail:hover {
   transform: translateY(-2px);
-  border-color: rgba(232, 122, 106, 0.5);
+  border-color: rgba(var(--salmon-rgb), 0.5);
 }
 
 .thumbnail.active {
   border-color: var(--salmon);
   background: #ffffff;
-  box-shadow: 0 6px 16px rgba(232, 122, 106, 0.22);
+  box-shadow: 0 6px 16px rgba(var(--salmon-rgb), 0.22);
 }
 
 .thumbPhoto {
@@ -409,7 +409,7 @@
 }
 
 .qtyBtn:hover:not(:disabled) {
-  background: rgba(232, 122, 106, 0.14);
+  background: rgba(var(--salmon-rgb), 0.14);
   color: var(--salmon);
 }
 
@@ -434,7 +434,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
-  background: linear-gradient(135deg, #eb8272 0%, #d96459 100%);
+  background: linear-gradient(135deg, var(--salmon) 0%, var(--salmon-deep) 100%);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.48);
   padding: 0.92rem 1.35rem;
@@ -445,7 +445,7 @@
   letter-spacing: 0.01em;
   cursor: pointer;
   box-shadow:
-    0 12px 28px rgba(232, 122, 106, 0.3),
+    0 12px 28px rgba(var(--salmon-rgb), 0.3),
     inset 0 1px 0 rgba(255, 255, 255, 0.45);
   transition: transform 0.24s ease, box-shadow 0.24s ease, filter 0.24s ease;
 }
@@ -453,7 +453,7 @@
 .addBtn:hover:not(:disabled) {
   transform: translateY(-2px);
   box-shadow:
-    0 16px 34px rgba(232, 122, 106, 0.42),
+    0 16px 34px rgba(var(--salmon-rgb), 0.42),
     inset 0 1px 0 rgba(255, 255, 255, 0.55);
   filter: brightness(1.03);
 }
@@ -483,14 +483,14 @@
 
 .likeBtn:hover {
   background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(232, 122, 106, 0.55);
+  border-color: rgba(var(--salmon-rgb), 0.55);
   transform: translateY(-1px);
 }
 
 .likeBtnActive {
   background: linear-gradient(135deg, rgba(255, 241, 238, 0.92) 0%, rgba(253, 229, 224, 0.86) 100%);
-  border-color: rgba(232, 122, 106, 0.55);
-  box-shadow: 0 8px 20px rgba(232, 122, 106, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  border-color: rgba(var(--salmon-rgb), 0.55);
+  box-shadow: 0 8px 20px rgba(var(--salmon-rgb), 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .heartIconWrap {

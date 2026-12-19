@@ -357,8 +357,8 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
                   >
                     <Heart
                       size={20}
-                      fill={isFavorite ? '#E87A6A' : 'none'}
-                      color={isFavorite ? '#E87A6A' : '#7a635c'}
+                      fill={isFavorite ? 'var(--salmon)' : 'none'}
+                      color={isFavorite ? 'var(--salmon)' : '#7a635c'}
                     />
                   </motion.div>
                   <span className={styles.likesCount}>{displayedLikes}</span>
