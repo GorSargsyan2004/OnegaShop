@@ -55,7 +55,7 @@ export const HERO_THEMES: HeroTheme[] = [
     label: 'Azure Lagoon',
     image: '/hero_background/light_blue.jpg',
     imagePosition: 'center 45%',
-    headerInk: 'dark',
+    headerInk: 'light',
     salmon: '#2B9EB3',
     salmonRgb: '43, 158, 179',
     salmonDeep: '#1C7C91',
