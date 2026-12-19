@@ -32,6 +32,11 @@ const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
 
+  @Get('products')
+  async getProducts() {
+    return this.adminService.getProducts();
+  }
+
   @Post('products')
   async createProduct(@Body() data: CreateProductDto) {
     return this.adminService.createProduct(data);

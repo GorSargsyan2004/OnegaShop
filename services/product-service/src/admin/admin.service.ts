@@ -12,7 +12,10 @@ import {
   UpdateCollectionDto,
   CreateBlogDto,
   UpdateBlogDto,
+  isSafeMediaReference,
 } from './dto/admin.dto';
+
+const MAX_IMPORT_ROWS = 1000;
 
 const ALLOWED_IMAGE_MIMES: Record<string, string> = {
   'image/jpeg': '.jpg',
@@ -64,6 +67,17 @@ function detectImageType(buffer: Buffer): { mime: string; ext: string } | null {
 @Injectable()
 export class AdminService {
   constructor(private prisma: PrismaService) {}
+
+  async getProducts() {
+    const products = await this.prisma.product.findMany({
+      orderBy: { id: 'desc' },
+      include: { _count: { select: { likedBy: true } } },
+    });
+    return products.map(({ _count, ...rest }) => ({
+      ...rest,
+      likesCount: _count?.likedBy ?? 0,
+    }));
+  }
 
   async createProduct(data: CreateProductDto) {
     const roundedPrice = Math.round(data.price);
@@ -205,6 +219,11 @@ export class AdminService {
       if (rows.length === 0) {
         throw new BadRequestException('File contains no product rows');
       }
+      if (rows.length > MAX_IMPORT_ROWS) {
+        throw new BadRequestException(
+          `Spreadsheet exceeds the maximum of ${MAX_IMPORT_ROWS} rows per import.`,
+        );
+      }
 
       // Pre-fetch existing IDs in a single query to avoid N+1 DB lookups
       const existingProducts = await this.prisma.product.findMany({ select: { id: true } });
@@ -281,6 +300,13 @@ export class AdminService {
           descObj = { en: String(descObj) };
         }
 
+        const rawImage = row.image ? String(row.image).trim() : null;
+        if (rawImage && !isSafeMediaReference(rawImage)) {
+          throw new BadRequestException(
+            `Invalid image reference at row ${rowNum}. Use /uploads/..., http(s)://..., or a short emoji.`,
+          );
+        }
+
         productsToCreate.push({
           id: productId,
           name: nameObj,
@@ -292,7 +318,7 @@ export class AdminService {
           subcategory2: row.subcategory2 ? String(row.subcategory2).trim() : null,
           brand: row.brand ? String(row.brand).trim() : null,
           isNew: row.new === true || String(row.new).toLowerCase() === 'true' || row.new === 1,
-          image: row.image ? String(row.image).trim() : null,
+          image: rawImage,
         });
       }
 

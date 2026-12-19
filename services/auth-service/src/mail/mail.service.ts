@@ -1,4 +1,9 @@
-import { Injectable, Logger, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  InternalServerErrorException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 
 @Injectable()
@@ -9,9 +14,11 @@ export class MailService {
   private async getTransporter(): Promise<nodemailer.Transporter> {
     if (this.transporter) return this.transporter;
 
+    const isProd = process.env.NODE_ENV === 'production';
+
     if (process.env.SMTP_USER && process.env.SMTP_PASS) {
       this.transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST || 'smtp.ethereal.email',
+        host: process.env.SMTP_HOST || 'smtp.gmail.com',
         port: parseInt(process.env.SMTP_PORT || '587', 10),
         secure: process.env.SMTP_SECURE === 'true',
         auth: {
@@ -19,8 +26,11 @@ export class MailService {
           pass: process.env.SMTP_PASS,
         },
       });
+    } else if (isProd) {
+      this.logger.error('SMTP_USER and SMTP_PASS must be configured in production.');
+      throw new ServiceUnavailableException('Email delivery service is not configured.');
     } else {
-      this.logger.warn('No SMTP credentials provided. Generating Ethereal test account...');
+      this.logger.warn('No SMTP credentials provided (dev mode). Generating Ethereal test account...');
       const testAccount = await nodemailer.createTestAccount();
       this.transporter = nodemailer.createTransport({
         host: 'smtp.ethereal.email',
@@ -37,8 +47,13 @@ export class MailService {
     return this.transporter;
   }
 
-  async sendOtpEmail(to: string, purpose: 'Registration' | 'Password Reset', code: string): Promise<void> {
+  async sendOtpEmail(
+    to: string,
+    purpose: 'Registration' | 'Password Reset',
+    code: string,
+  ): Promise<void> {
     const transporter = await this.getTransporter();
+    const isProd = process.env.NODE_ENV === 'production';
 
     const mailOptions = {
       from: `"OnegaShop Support" <${process.env.SMTP_USER || 'noreply@onegashop.com'}>`,
@@ -59,13 +74,36 @@ export class MailService {
       const info = await transporter.sendMail(mailOptions);
       this.logger.log(`OTP sent to ${to} for ${purpose}. Message ID: ${info.messageId}`);
 
-      const previewUrl = nodemailer.getTestMessageUrl(info);
-      if (previewUrl) {
-        this.logger.log(`Ethereal Preview URL: ${previewUrl}`);
+      if (!isProd) {
+        const previewUrl = nodemailer.getTestMessageUrl(info);
+        if (previewUrl) {
+          this.logger.log(`Ethereal Preview URL: ${previewUrl}`);
+        }
       }
     } catch (error) {
       this.logger.error(`Failed to send OTP to ${to}`, error);
       throw new InternalServerErrorException('Failed to send verification email');
+    }
+  }
+
+  async sendAlreadyRegisteredNotice(to: string): Promise<void> {
+    try {
+      const transporter = await this.getTransporter();
+      await transporter.sendMail({
+        from: `"OnegaShop Support" <${process.env.SMTP_USER || 'noreply@onegashop.com'}>`,
+        to,
+        subject: 'OnegaShop Account Notice',
+        text: 'Someone attempted to register a new OnegaShop account with your email address. Because you already have an account, please sign in or use Forgot Password instead.',
+        html: `
+          <div style="font-family: Arial, sans-serif; padding: 20px; text-align: center;">
+            <h2 style="color: #ff7e67;">OnegaShop</h2>
+            <p>A registration request was made for this email address, which is already associated with an account.</p>
+            <p style="color: #666; font-size: 14px;">If this was you, please sign in or reset your password instead.</p>
+          </div>
+        `,
+      });
+    } catch (error) {
+      this.logger.warn(`Failed to send existing-account notice to ${to}: ${error}`);
     }
   }
 }

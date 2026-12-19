@@ -55,7 +55,7 @@ export default function AdminCollectionForm({
   }, [initialData]);
 
   useEffect(() => {
-    fetch(`${API_URL}/api/products`)
+    fetch(`${API_URL}/api/admin/products`, { credentials: 'include' })
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => setAllProducts(Array.isArray(data) ? data : []))
       .catch(() => setAllProducts([]));

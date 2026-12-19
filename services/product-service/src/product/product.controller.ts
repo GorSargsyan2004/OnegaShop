@@ -37,7 +37,7 @@ export class ProductController {
 
   @Post(':id/request')
   @UseGuards(DownstreamAuthGuard)
-  async requestRestock(@Param('id', ParseIntPipe) id: number) {
-    return this.productService.requestRestock(id);
+  async requestRestock(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
+    return this.productService.requestRestock(id, req.user.id);
   }
 }

@@ -10,7 +10,7 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { DownstreamAuthGuard } from '@onegashop/shared';
 import { AuthService } from './auth.service';
@@ -33,6 +33,27 @@ function getCookieOptions() {
     secure: process.env.NODE_ENV === 'production',
     path: '/',
   };
+}
+
+function extractRequestToken(req: Request): string | null {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const candidate = authHeader.slice(7).trim();
+    if (candidate) return candidate;
+  }
+
+  const cookieHeader = req.headers.cookie;
+  if (!cookieHeader) return null;
+  for (const pair of cookieHeader.split(';')) {
+    const idx = pair.indexOf('=');
+    if (idx === -1) continue;
+    const key = pair.slice(0, idx).trim();
+    if (key === AUTH_COOKIE_NAME) {
+      const val = pair.slice(idx + 1).trim();
+      return val ? decodeURIComponent(val) : null;
+    }
+  }
+  return null;
 }
 
 @Controller('auth')
@@ -59,7 +80,9 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  logout(@Res({ passthrough: true }) res: Response) {
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const token = extractRequestToken(req);
+    await this.authService.revokeToken(token);
     res.clearCookie(AUTH_COOKIE_NAME, getCookieOptions());
     return { message: 'Logged out' };
   }
@@ -107,7 +130,7 @@ export class AuthController {
   ) {
     const result = await this.authService.exchangeOAuthTicket(dto.ticket);
     this.setAuthCookie(res, result.accessToken);
-    return result;
+    return { message: result.message, userId: result.userId };
   }
 
   @Throttle({ default: { limit: 5, ttl: 60000 } })
@@ -116,7 +139,7 @@ export class AuthController {
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
     const result = await this.authService.login(dto);
     this.setAuthCookie(res, result.accessToken);
-    return result;
+    return { message: result.message, userId: result.userId };
   }
 
   @Throttle({ default: { limit: 3, ttl: 60000 } })
@@ -132,7 +155,7 @@ export class AuthController {
   async verifyOtp(@Body() dto: VerifyOtpDto, @Res({ passthrough: true }) res: Response) {
     const result = await this.authService.verifyOtp(dto);
     this.setAuthCookie(res, result.accessToken);
-    return result;
+    return { message: result.message, userId: result.userId };
   }
 
   @Throttle({ default: { limit: 3, ttl: 60000 } })

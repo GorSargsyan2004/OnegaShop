@@ -1,0 +1,34 @@
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import Redis from 'ioredis';
+
+@Injectable()
+export class ProductRedisService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(ProductRedisService.name);
+  private client: Redis;
+
+  onModuleInit() {
+    if (process.env.REDIS_URL) {
+      this.client = new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 2 });
+    } else {
+      this.client = new Redis({
+        host: process.env.REDIS_HOST || 'redis',
+        port: parseInt(process.env.REDIS_PORT || '6379', 10),
+        password: process.env.REDIS_PASSWORD || undefined,
+        maxRetriesPerRequest: 2,
+      });
+    }
+
+    this.client.on('error', (err) => {
+      this.logger.error(`Redis error: ${err.message}`);
+    });
+  }
+
+  onModuleDestroy() {
+    this.client?.disconnect();
+  }
+
+  async claimOnce(key: string, ttlSeconds: number): Promise<boolean> {
+    const res = await this.client.set(key, '1', 'EX', ttlSeconds, 'NX');
+    return res === 'OK';
+  }
+}

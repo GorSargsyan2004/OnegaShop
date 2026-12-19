@@ -1,13 +1,9 @@
-import {
-  Injectable,
-  NestMiddleware,
-  UnauthorizedException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, NestMiddleware } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { JwtService } from '@nestjs/jwt';
+import { GatewayRedisService } from './gateway-redis.service';
 
-function extractCookieToken(cookieHeader?: string): string | null {
+export function extractCookieToken(cookieHeader?: string): string | null {
   if (!cookieHeader) return null;
   const pairs = cookieHeader.split(';');
   for (const pair of pairs) {
@@ -24,9 +20,12 @@ function extractCookieToken(cookieHeader?: string): string | null {
 
 @Injectable()
 export class AuthMiddleware implements NestMiddleware {
-  constructor(private readonly jwtService: JwtService) {}
+  constructor(
+    private readonly jwtService: JwtService,
+    private readonly gatewayRedis: GatewayRedisService,
+  ) {}
 
-  use(req: Request, res: Response, next: NextFunction) {
+  async use(req: Request, res: Response, next: NextFunction) {
     if (req.method === 'OPTIONS') {
       return next();
     }
@@ -48,14 +47,41 @@ export class AuthMiddleware implements NestMiddleware {
     }
 
     if (!token) {
-      throw new UnauthorizedException('Missing or invalid authentication credentials');
+      return res.status(401).json({
+        statusCode: 401,
+        message: 'Missing or invalid authentication credentials',
+      });
     }
 
     try {
       const payload = this.jwtService.verify(token);
       const userId = payload.sub || payload.id;
       if (!userId) {
-        throw new UnauthorizedException('Invalid token payload');
+        return res.status(401).json({
+          statusCode: 401,
+          message: 'Invalid token payload',
+        });
+      }
+
+      // Check Redis revocation (logged-out jti or password-reset/role-change timestamp)
+      const issuedAtMs =
+        typeof payload.issuedAtMs === 'number'
+          ? payload.issuedAtMs
+          : typeof payload.iat === 'number'
+            ? payload.iat * 1000
+            : 0;
+
+      const revoked = await this.gatewayRedis.isTokenRevoked(
+        typeof payload.jti === 'string' ? payload.jti : undefined,
+        String(userId),
+        issuedAtMs,
+      );
+
+      if (revoked) {
+        return res.status(401).json({
+          statusCode: 401,
+          message: 'Session has expired or been revoked. Please sign in again.',
+        });
       }
 
       // Inject verified X-User-Id and X-User-Role for downstream services
@@ -65,20 +91,24 @@ export class AuthMiddleware implements NestMiddleware {
       // Normalize URL to prevent case/slash bypasses on /api/admin
       const rawUrl = (req.originalUrl || req.path || '').split('?')[0];
       const normalizedUrl = rawUrl.replace(/\/+/g, '/').toLowerCase();
-      const isAdminRoute = normalizedUrl === '/api/admin' || normalizedUrl.startsWith('/api/admin/');
+      const isAdminRoute =
+        normalizedUrl === '/api/admin' || normalizedUrl.startsWith('/api/admin/');
 
       if (isAdminRoute && payload.role !== 'ADMIN') {
-        throw new ForbiddenException('Admin access required');
+        return res.status(403).json({
+          statusCode: 403,
+          message: 'Admin access required',
+        });
       }
 
       // Strip credentials so downstream services only trust verified gateway headers
       delete req.headers.authorization;
-      next();
-    } catch (error) {
-      if (error instanceof UnauthorizedException || error instanceof ForbiddenException) {
-        throw error;
-      }
-      throw new UnauthorizedException('Invalid or expired token');
+      return next();
+    } catch {
+      return res.status(401).json({
+        statusCode: 401,
+        message: 'Invalid or expired token',
+      });
     }
   }
 }

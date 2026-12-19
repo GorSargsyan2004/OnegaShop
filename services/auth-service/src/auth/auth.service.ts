@@ -79,8 +79,35 @@ export class AuthService {
       email: user.email,
       name: user.name || undefined,
       avatarUrl: user.avatarUrl || undefined,
+      jti: crypto.randomUUID(),
+      issuedAtMs: Date.now(),
     };
     return this.jwtService.sign(payload);
+  }
+
+  async revokeToken(rawToken?: string | null): Promise<void> {
+    if (!rawToken) return;
+    try {
+      const payload = this.jwtService.verify(rawToken) as {
+        jti?: string;
+        exp?: number;
+      };
+      if (payload?.jti) {
+        const nowSec = Math.floor(Date.now() / 1000);
+        const ttl =
+          typeof payload.exp === 'number' && payload.exp > nowSec
+            ? payload.exp - nowSec
+            : 86400;
+        await this.redisService.set(`auth:revoked_jti:${payload.jti}`, '1', ttl);
+      }
+    } catch {
+      // Token is already expired or invalid — nothing to revoke
+    }
+  }
+
+  async invalidateUserSessions(userId: string): Promise<void> {
+    // Any token issued before Date.now() is rejected at api-gateway for up to max token TTL (24h)
+    await this.redisService.set(`auth:valid_after:${userId}`, String(Date.now()), 86400);
   }
 
   isGoogleOAuthConfigured(): boolean {
@@ -163,16 +190,20 @@ export class AuthService {
 
   async registerRequest(dto: RegisterRequestDto) {
     const email = this.normalizeEmail(dto.email);
+    // Always hash upfront to equalize response timing regardless of whether the email exists
+    const hashedPassword = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
+
     const existingUser = await this.prisma.user.findUnique({
       where: { email },
     });
 
     if (existingUser) {
-      throw new ConflictException('Email already in use');
+      // Prevent account enumeration while still notifying the real owner
+      await this.mailService.sendAlreadyRegisteredNotice(email);
+      return { message: 'OTP sent to email' };
     }
 
     const code = this.generateOtp();
-    const hashedPassword = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
 
     const state = JSON.stringify({ code, password: hashedPassword });
     await this.redisService.set(`otp_register:${email}`, state, OTP_TTL_SECONDS);
@@ -272,11 +303,12 @@ export class AuthService {
     }
 
     const hashedPassword = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
-    await this.prisma.user.update({
+    const updatedUser = await this.prisma.user.update({
       where: { email },
       data: { password: hashedPassword, isVerified: true },
     });
 
+    await this.invalidateUserSessions(updatedUser.id);
     await this.redisService.del(codeKey);
     await this.redisService.del(attemptsKey);
 

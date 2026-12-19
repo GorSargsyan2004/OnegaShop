@@ -1,10 +1,12 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsInt,
   IsNotEmpty,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -25,6 +27,7 @@ export class CreateOrderItemDto {
 export class CreateOrderDto {
   @IsArray()
   @ArrayMinSize(1)
+  @ArrayMaxSize(50)
   @ValidateNested({ each: true })
   @Type(() => CreateOrderItemDto)
   items: CreateOrderItemDto[];
@@ -32,5 +35,8 @@ export class CreateOrderDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(32)
+  @Matches(/^[+\d\s()-]{6,32}$/, {
+    message: 'Phone number may only contain digits, spaces, +, -, and parentheses',
+  })
   phone: string;
 }

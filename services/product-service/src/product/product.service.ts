@@ -1,9 +1,15 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
+import { ProductRedisService } from './product-redis.service';
+
+const RESTOCK_DEDUP_TTL_SECONDS = 24 * 60 * 60; // 24 hours per user per product
 
 @Injectable()
 export class ProductService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private productRedis: ProductRedisService,
+  ) {}
 
   private mapProductLikes<T extends { _count?: { likedBy?: number } }>(product: T) {
     const { _count, ...rest } = product;
@@ -15,6 +21,7 @@ export class ProductService {
 
   async getAllProducts() {
     const products = await this.prisma.product.findMany({
+      where: { isAvailable: true },
       include: { _count: { select: { likedBy: true } } },
     });
     return products.map((p) => this.mapProductLikes(p));
@@ -24,6 +31,7 @@ export class ProductService {
     const products = await this.prisma.product.findMany({
       where: {
         category: categoryName,
+        isAvailable: true,
       },
       include: { _count: { select: { likedBy: true } } },
     });
@@ -31,8 +39,8 @@ export class ProductService {
   }
 
   async getProductById(id: number) {
-    const product = await this.prisma.product.findUnique({
-      where: { id },
+    const product = await this.prisma.product.findFirst({
+      where: { id, isAvailable: true },
       include: { _count: { select: { likedBy: true } } },
     });
     return product ? this.mapProductLikes(product) : null;
@@ -48,6 +56,7 @@ export class ProductService {
     const collections = await this.prisma.featuredCollection.findMany({
       include: {
         products: {
+          where: { isAvailable: true },
           include: { _count: { select: { likedBy: true } } },
         },
       },
@@ -59,8 +68,8 @@ export class ProductService {
   }
 
   async toggleLike(productId: number, userId: string) {
-    const product = await this.prisma.product.findUnique({
-      where: { id: productId },
+    const product = await this.prisma.product.findFirst({
+      where: { id: productId, isAvailable: true },
       select: {
         id: true,
         likedBy: { where: { id: userId }, select: { id: true } },
@@ -88,7 +97,23 @@ export class ProductService {
     };
   }
 
-  async requestRestock(id: number) {
+  async requestRestock(id: number, userId: string) {
+    const existing = await this.prisma.product.findFirst({
+      where: { id, isAvailable: true },
+    });
+    if (!existing) {
+      throw new NotFoundException(`Product ${id} not found`);
+    }
+
+    const isFirstRequestInWindow = await this.productRedis.claimOnce(
+      `restock_req:${userId}:${id}`,
+      RESTOCK_DEDUP_TTL_SECONDS,
+    );
+
+    if (!isFirstRequestInWindow) {
+      return existing;
+    }
+
     return this.prisma.product.update({
       where: { id },
       data: {

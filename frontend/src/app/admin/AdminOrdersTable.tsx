@@ -38,6 +38,7 @@ interface Order {
   status: 'PENDING' | 'APPLIED' | 'CANCELED' | string;
   total: number;
   totalPrice?: number;
+  phone?: string;
   phoneNumber?: string;
   createdAt: string;
   user?: {
@@ -168,8 +169,9 @@ export default function AdminOrdersTable({
     return orders.filter((order) => {
       if (statusFilter !== 'ALL' && order.status !== statusFilter) return false;
       if (term) {
+        const rawPhone = order.phone || order.phoneNumber || '';
         const matchesId = order.id.toLowerCase().includes(term);
-        const matchesPhone = order.phoneNumber?.toLowerCase().includes(term) ?? false;
+        const matchesPhone = rawPhone.toLowerCase().includes(term);
         const matchesName = order.user?.name?.toLowerCase().includes(term) ?? false;
         const matchesEmail = order.user?.email?.toLowerCase().includes(term) ?? false;
         if (!matchesId && !matchesPhone && !matchesName && !matchesEmail) return false;
@@ -291,17 +293,25 @@ export default function AdminOrdersTable({
                         )}
                       </td>
                       <td>
-                        {order.phoneNumber ? (
-                          <a
-                            href={`tel:${order.phoneNumber}`}
-                            className={styles.phoneLink}
-                          >
-                            <Phone size={13} />
-                            {order.phoneNumber}
-                          </a>
-                        ) : (
-                          <span style={{ color: '#9e8a83' }}>—</span>
-                        )}
+                        {(() => {
+                          const rawPhone = (order.phone || order.phoneNumber || '').trim();
+                          const dialablePhone = rawPhone.replace(/[^+\d]/g, '');
+                          if (!rawPhone) {
+                            return <span style={{ color: '#9e8a83' }}>—</span>;
+                          }
+                          if (dialablePhone.length >= 3) {
+                            return (
+                              <a
+                                href={`tel:${dialablePhone}`}
+                                className={styles.phoneLink}
+                              >
+                                <Phone size={13} />
+                                {rawPhone}
+                              </a>
+                            );
+                          }
+                          return <span>{rawPhone}</span>;
+                        })()}
                       </td>
                       <td>
                         <button

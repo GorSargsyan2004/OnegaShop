@@ -58,7 +58,9 @@ export default function AdminProductList({
   const fetchProducts = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch(`${API_URL}/api/products`);
+      const res = await fetch(`${API_URL}/api/admin/products`, {
+        credentials: 'include',
+      });
       if (res.ok) {
         const data = await res.json();
         setProducts(Array.isArray(data) ? data : []);

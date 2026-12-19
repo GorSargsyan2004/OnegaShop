@@ -86,7 +86,7 @@ export default function AdminDashboard() {
     if (!isAuthenticated) return;
     try {
       const [productsRes, ordersRes, colsRes, blogsRes] = await Promise.all([
-        fetch(`${API_URL}/api/products`),
+        fetch(`${API_URL}/api/admin/products`, { credentials: 'include' }),
         fetch(`${API_URL}/api/admin/orders`, { credentials: 'include' }),
         fetch(`${API_URL}/api/admin/collections`, { credentials: 'include' }),
         fetch(`${API_URL}/api/admin/blogs`, { credentials: 'include' }),
