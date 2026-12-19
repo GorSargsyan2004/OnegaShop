@@ -15,6 +15,12 @@ import CategorySidebar, {
   FilterCounts,
 } from '@/components/CategorySidebar/CategorySidebar';
 import { translateCategory } from '@/utils/categoryTranslations';
+import {
+  HERO_THEMES,
+  HERO_ROTATION_INTERVAL_MS,
+  applyColorThemeOnly,
+  resetMainPageTheme,
+} from '@/config/heroThemes';
 
 function normalizeCatKey(raw: string): string {
   const k = raw.trim().toLowerCase();
@@ -51,6 +57,34 @@ function ProductsPageContent() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Color-only theme cycling every 30s on /products until the user manually picks a color
+  const [themeIndex, setThemeIndex] = useState(0);
+  const [isThemeLocked, setIsThemeLocked] = useState(false);
+
+  useEffect(() => {
+    const activeTheme = HERO_THEMES[themeIndex] || HERO_THEMES[0];
+    applyColorThemeOnly(activeTheme);
+  }, [themeIndex]);
+
+  useEffect(() => {
+    return () => {
+      resetMainPageTheme();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isThemeLocked) return;
+    const timer = setInterval(() => {
+      setThemeIndex((prev) => (prev + 1) % HERO_THEMES.length);
+    }, HERO_ROTATION_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [isThemeLocked]);
+
+  const handleSelectTheme = (idx: number) => {
+    setThemeIndex(idx);
+    setIsThemeLocked(true);
+  };
 
   // Read filters from URL search params (works on initial load, MegaMenu clicks, and Back/Forward)
   useEffect(() => {
@@ -485,6 +519,23 @@ function ProductsPageContent() {
             </div>
 
             <div className={styles.headerControls}>
+              {/* Color Theme Picker (rotates every 30s until manually selected) */}
+              <div className={styles.themeDots} role="group" aria-label="Color theme selector">
+                {HERO_THEMES.map((theme, idx) => (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    className={`${styles.themeDot} ${
+                      idx === themeIndex ? styles.themeDotActive : ''
+                    }`}
+                    style={{ backgroundColor: theme.salmon }}
+                    onClick={() => handleSelectTheme(idx)}
+                    aria-label={`Select ${theme.label} theme`}
+                    title={theme.label}
+                  />
+                ))}
+              </div>
+
               {/* Mobile Filter Drawer Trigger */}
               <button
                 type="button"

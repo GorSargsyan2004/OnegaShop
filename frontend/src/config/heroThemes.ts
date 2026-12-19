@@ -100,7 +100,7 @@ export const HERO_THEMES: HeroTheme[] = [
     label: 'Velvet Rose Magenta',
     image: '/hero_background/magenta.jpg',
     imagePosition: 'center 26%',
-    headerInk: 'dark',
+    headerInk: 'light',
     salmon: '#D15B82',
     salmonRgb: '209, 91, 130',
     salmonDeep: '#B44369',
@@ -166,6 +166,24 @@ export function applyMainPageTheme(theme: HeroTheme): void {
   window.dispatchEvent(
     new CustomEvent<'dark' | 'light'>(HERO_THEME_EVENT, { detail: theme.headerInk }),
   );
+}
+
+/**
+ * Applies only the theme's accent color variables (used on /products, where the
+ * bright video background stays unchanged and header ink remains dark).
+ */
+export function applyColorThemeOnly(theme: HeroTheme): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement.style;
+  root.setProperty('--salmon', theme.salmon);
+  root.setProperty('--salmon-rgb', theme.salmonRgb);
+  root.setProperty('--salmon-deep', theme.salmonDeep);
+  root.setProperty('--salmon-deep-rgb', theme.salmonDeepRgb);
+  root.setProperty('--salmon-soft', theme.salmonSoft);
+  root.setProperty('--salmon-soft-rgb', theme.salmonSoftRgb);
+  root.setProperty('--salmon-ink', theme.salmonInk);
+  delete document.documentElement.dataset.heroInk;
+  window.dispatchEvent(new CustomEvent<'dark' | 'light'>(HERO_THEME_EVENT, { detail: 'dark' }));
 }
 
 export function resetMainPageTheme(): void {
