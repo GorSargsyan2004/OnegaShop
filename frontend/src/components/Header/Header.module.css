@@ -13,19 +13,19 @@
   /* Tweak this line to change the padding */
   background:
     radial-gradient(
-      ellipse 170px 76px at 82px 50%,
-      rgba(232, 122, 106, 0.16) 0%,
-      transparent 75%
+      ellipse 175px 68px at 88px 50%,
+      rgba(196, 72, 128, 0.14) 0%,
+      transparent 74%
     ),
     linear-gradient(
       90deg,
-      rgba(43, 30, 27, 0.8) 0px,
-      rgba(56, 39, 36, 0.66) 118px,
-      rgba(94, 65, 58, 0.26) 195px,
-      rgba(150, 108, 96, 0.07) 252px,
-      rgba(255, 255, 255, 0) 305px
+      rgba(188, 66, 122, 0.3) 0px,
+      rgba(208, 94, 142, 0.22) 115px,
+      rgba(226, 134, 168, 0.11) 215px,
+      rgba(240, 178, 198, 0.03) 295px,
+      rgba(255, 255, 255, 0) 360px
     ),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 250, 246, 0.44) 100%);
+    linear-gradient(135deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 250, 246, 0.42) 100%);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-border);
@@ -38,19 +38,19 @@
 .header:hover {
   background:
     radial-gradient(
-      ellipse 175px 78px at 82px 50%,
-      rgba(232, 122, 106, 0.2) 0%,
-      transparent 75%
+      ellipse 180px 70px at 88px 50%,
+      rgba(196, 72, 128, 0.18) 0%,
+      transparent 74%
     ),
     linear-gradient(
       90deg,
-      rgba(43, 30, 27, 0.84) 0px,
-      rgba(56, 39, 36, 0.7) 118px,
-      rgba(94, 65, 58, 0.28) 195px,
-      rgba(150, 108, 96, 0.08) 252px,
-      rgba(255, 255, 255, 0) 305px
+      rgba(188, 66, 122, 0.34) 0px,
+      rgba(208, 94, 142, 0.25) 115px,
+      rgba(226, 134, 168, 0.13) 215px,
+      rgba(240, 178, 198, 0.04) 295px,
+      rgba(255, 255, 255, 0) 360px
     ),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 250, 246, 0.56) 100%);
+    linear-gradient(135deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 250, 246, 0.52) 100%);
   box-shadow: 0 14px 36px rgba(108, 66, 54, 0.13), var(--glass-inset);
 }
 
@@ -60,19 +60,19 @@
   min-width: 82%;
   background:
     radial-gradient(
-      ellipse 145px 62px at 68px 50%,
-      rgba(232, 122, 106, 0.16) 0%,
-      transparent 75%
+      ellipse 150px 58px at 72px 50%,
+      rgba(196, 72, 128, 0.14) 0%,
+      transparent 74%
     ),
     linear-gradient(
       90deg,
-      rgba(43, 30, 27, 0.82) 0px,
-      rgba(56, 39, 36, 0.66) 96px,
-      rgba(94, 65, 58, 0.25) 168px,
-      rgba(150, 108, 96, 0.06) 220px,
-      rgba(255, 255, 255, 0) 265px
+      rgba(188, 66, 122, 0.31) 0px,
+      rgba(208, 94, 142, 0.22) 96px,
+      rgba(226, 134, 168, 0.1) 182px,
+      rgba(240, 178, 198, 0.03) 250px,
+      rgba(255, 255, 255, 0) 305px
     ),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.76) 0%, rgba(255, 250, 246, 0.62) 100%);
+    linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 250, 246, 0.58) 100%);
   box-shadow: 0 14px 38px rgba(108, 66, 54, 0.14), var(--glass-inset);
 }
 
@@ -106,8 +106,8 @@
   border-radius: 20px;
   background: radial-gradient(
     ellipse at 44% 52%,
-    rgba(232, 122, 106, 0.28) 0%,
-    rgba(116, 185, 228, 0.24) 50%,
+    rgba(216, 86, 146, 0.24) 0%,
+    rgba(116, 185, 228, 0.2) 52%,
     transparent 76%
   );
   filter: blur(11px);
@@ -118,7 +118,7 @@
   z-index: 0;
 }
 
-/* Minimalistic champagne-coral accent hairline expanding on hover */
+/* Minimalistic magenta-sapphire accent hairline expanding on hover */
 .logo::after {
   content: '';
   position: absolute;
@@ -130,8 +130,8 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(118, 198, 246, 0.85) 32%,
-    rgba(246, 168, 146, 0.92) 68%,
+    rgba(92, 178, 232, 0.8) 32%,
+    rgba(216, 88, 142, 0.85) 68%,
     transparent 100%
   );
   transform: scaleX(0);
@@ -167,8 +167,8 @@
   position: relative;
   z-index: 1;
   opacity: 1;
-  filter: drop-shadow(0 1px 3px rgba(20, 11, 10, 0.5))
-    drop-shadow(0 0 8px rgba(43, 30, 27, 0.22));
+  filter: drop-shadow(0 1px 1.5px rgba(108, 32, 68, 0.44))
+    drop-shadow(0 0 6px rgba(188, 66, 122, 0.22));
 }
 
 .logoHover {
@@ -233,9 +233,9 @@
 
 .logo:hover .logoHover {
   opacity: 1;
-  filter: drop-shadow(0 2px 5px rgba(20, 11, 10, 0.46))
-    drop-shadow(0 0 12px rgba(102, 184, 236, 0.45))
-    drop-shadow(0 0 14px rgba(242, 148, 128, 0.28));
+  filter: drop-shadow(0 1px 2px rgba(102, 28, 64, 0.42))
+    drop-shadow(0 0 11px rgba(102, 184, 236, 0.42))
+    drop-shadow(0 0 14px rgba(214, 82, 140, 0.3));
 }
 
 .logo:hover .logoSheen::before {
@@ -617,12 +617,12 @@
     background:
       linear-gradient(
         90deg,
-        rgba(43, 30, 27, 0.8) 0px,
-        rgba(56, 39, 36, 0.64) 88px,
-        rgba(94, 65, 58, 0.22) 142px,
-        rgba(255, 255, 255, 0) 190px
+        rgba(188, 66, 122, 0.28) 0px,
+        rgba(208, 94, 142, 0.18) 86px,
+        rgba(226, 134, 168, 0.08) 145px,
+        rgba(255, 255, 255, 0) 205px
       ),
-      linear-gradient(135deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 250, 246, 0.5) 100%);
+      linear-gradient(135deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 250, 246, 0.48) 100%);
   }
 
   .profileName {
