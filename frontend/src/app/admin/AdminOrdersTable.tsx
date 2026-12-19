@@ -12,7 +12,7 @@ interface Order {
 }
 
 export default function AdminOrdersTable() {
-  const { token } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [toast, setToast] = useState<{message: string, type: 'success' | 'error'} | null>(null);
@@ -25,9 +25,7 @@ export default function AdminOrdersTable() {
   const fetchOrders = async () => {
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/admin/orders`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+        credentials: 'include'
       });
       if (res.ok) {
         const data = await res.json();
@@ -41,16 +39,16 @@ export default function AdminOrdersTable() {
   };
 
   useEffect(() => {
-    fetchOrders();
-  }, [token]);
+    if (isAuthenticated) {
+      fetchOrders();
+    }
+  }, [isAuthenticated]);
 
   const handleApplyOrder = async (orderId: string) => {
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/admin/orders/${orderId}/apply`, {
         method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+        credentials: 'include'
       });
 
       if (res.ok) {
@@ -89,7 +87,7 @@ export default function AdminOrdersTable() {
               <tr key={order.id}>
                 <td>{order.id.substring(0, 8)}...</td>
                 <td>{new Date(order.createdAt).toLocaleDateString()}</td>
-                <td>{order.totalPrice}</td>
+                <td>{(order as any).total ?? order.totalPrice}</td>
                 <td>
                   <span className={`${styles.badge} ${order.status === 'PENDING' ? styles.badgePending : styles.badgeApplied}`}>
                     {order.status}

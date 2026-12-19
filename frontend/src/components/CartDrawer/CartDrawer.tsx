@@ -10,8 +10,8 @@ import { useAuth } from '@/context/AuthContext';
 
 const CartDrawer = () => {
   const { lang } = useLanguage();
-  const { isCartDrawerOpen, closeCartDrawer, cartItems, removeFromCart, updateQuantity, totalPrice, clearCart } = useCart();
-  const { isAuthenticated, openLoginModal, token } = useAuth();
+  const { isCartDrawerOpen, drawerInitialTab, closeCartDrawer, cartItems, removeFromCart, updateQuantity, totalPrice, clearCart } = useCart();
+  const { isAuthenticated, openLoginModal } = useAuth();
   
   const [activeTab, setActiveTab] = useState<'cart' | 'orders'>('cart');
   const [phone, setPhone] = useState('');
@@ -24,18 +24,22 @@ const CartDrawer = () => {
   const [isLoadingOrders, setIsLoadingOrders] = useState(false);
 
   useEffect(() => {
-    if (isCartDrawerOpen && activeTab === 'orders' && isAuthenticated && token) {
+    if (isCartDrawerOpen) {
+      setActiveTab(drawerInitialTab);
+    }
+  }, [isCartDrawerOpen, drawerInitialTab]);
+
+  useEffect(() => {
+    if (isCartDrawerOpen && activeTab === 'orders' && isAuthenticated) {
       fetchMyOrders();
     }
-  }, [isCartDrawerOpen, activeTab, isAuthenticated, token]);
+  }, [isCartDrawerOpen, activeTab, isAuthenticated]);
 
   const fetchMyOrders = async () => {
     setIsLoadingOrders(true);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/orders/me`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+        credentials: 'include'
       });
       if (res.ok) {
         const data = await res.json();
@@ -138,9 +142,9 @@ const CartDrawer = () => {
 
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/orders`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           items,

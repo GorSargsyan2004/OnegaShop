@@ -23,7 +23,7 @@ export default function AdminBlogList() {
   const [error, setError] = useState<string | null>(null);
   const { lang } = useLanguage();
   const t = getTranslations(lang);
-  const { token } = useAuth();
+  const { isAuthenticated } = useAuth();
   
   const [editingBlog, setEditingBlog] = useState<any | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -32,7 +32,7 @@ export default function AdminBlogList() {
     setIsLoading(true);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/admin/blogs`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+        credentials: 'include'
       });
       if (res.ok) {
         const data = await res.json();
@@ -49,17 +49,17 @@ export default function AdminBlogList() {
   };
 
   useEffect(() => {
-    if (token) {
+    if (isAuthenticated) {
       fetchBlogs();
     }
-  }, [token]);
+  }, [isAuthenticated]);
 
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this blog post?')) return;
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/admin/blogs/${id}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
+        credentials: 'include'
       });
       if (res.ok) {
         setBlogs(blogs.filter(b => b.id !== id));

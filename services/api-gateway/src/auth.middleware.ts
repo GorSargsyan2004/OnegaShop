@@ -1,6 +1,26 @@
-import { Injectable, NestMiddleware, UnauthorizedException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NestMiddleware,
+  UnauthorizedException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { JwtService } from '@nestjs/jwt';
+
+function extractCookieToken(cookieHeader?: string): string | null {
+  if (!cookieHeader) return null;
+  const pairs = cookieHeader.split(';');
+  for (const pair of pairs) {
+    const idx = pair.indexOf('=');
+    if (idx === -1) continue;
+    const key = pair.slice(0, idx).trim();
+    if (key === 'onega_token') {
+      const value = pair.slice(idx + 1).trim();
+      return value ? decodeURIComponent(value) : null;
+    }
+  }
+  return null;
+}
 
 @Injectable()
 export class AuthMiddleware implements NestMiddleware {
@@ -11,12 +31,26 @@ export class AuthMiddleware implements NestMiddleware {
       return next();
     }
 
+    let token: string | null = null;
+
+    // 1. Check Authorization: Bearer <token> (for API/CLI clients)
     const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new UnauthorizedException('Missing or invalid authorization header');
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const candidate = authHeader.slice(7).trim();
+      if (candidate && candidate !== 'null' && candidate !== 'undefined') {
+        token = candidate;
+      }
     }
 
-    const token = authHeader.split(' ')[1];
+    // 2. Fall back to HttpOnly session cookie (browser sessions)
+    if (!token) {
+      token = extractCookieToken(req.headers.cookie);
+    }
+
+    if (!token) {
+      throw new UnauthorizedException('Missing or invalid authentication credentials');
+    }
+
     try {
       const payload = this.jwtService.verify(token);
       const userId = payload.sub || payload.id;
@@ -37,7 +71,7 @@ export class AuthMiddleware implements NestMiddleware {
         throw new ForbiddenException('Admin access required');
       }
 
-      // Strip the authorization header so downstream services only trust verified gateway headers
+      // Strip credentials so downstream services only trust verified gateway headers
       delete req.headers.authorization;
       next();
     } catch (error) {

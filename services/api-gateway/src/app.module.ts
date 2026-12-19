@@ -49,6 +49,7 @@ export class AppModule implements NestModule {
         { path: '/api/auth/google', method: RequestMethod.GET },
         { path: '/api/auth/google/callback', method: RequestMethod.GET },
         { path: '/api/auth/oauth/exchange', method: RequestMethod.POST },
+        { path: '/api/auth/logout', method: RequestMethod.POST },
         { path: '/api/auth/login', method: RequestMethod.POST },
         { path: '/api/auth/register-request', method: RequestMethod.POST },
         { path: '/api/auth/verify-otp', method: RequestMethod.POST },

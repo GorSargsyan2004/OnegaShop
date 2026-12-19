@@ -238,3 +238,178 @@
   background: rgba(255, 255, 255, 0.5);
   color: var(--salmon);
 }
+
+/* Frosted Glass User Profile Dropdown */
+.profileMenuWrap {
+  position: relative;
+}
+
+.profilePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.78rem 0.3rem 0.34rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(212, 175, 140, 0.45);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: all 0.22s ease;
+}
+
+.profilePill:hover {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(232, 122, 106, 0.55);
+  box-shadow: var(--glow-salmon);
+}
+
+.avatarImg {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(212, 175, 140, 0.65);
+}
+
+.avatarFallback {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(232, 122, 106, 0.22) 0%, rgba(212, 175, 140, 0.28) 100%);
+  color: var(--salmon);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profileName {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profileChevron {
+  color: #8c7068;
+  transition: transform 0.2s ease;
+}
+
+.profileChevronOpen {
+  transform: rotate(180deg);
+}
+
+.profileDropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 240px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 249, 245, 0.72) 100%);
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 20px 48px rgba(108, 66, 54, 0.18), var(--glass-inset);
+  overflow: hidden;
+  z-index: 1200;
+}
+
+.profileDropdownHeader {
+  padding: 0.95rem 1.05rem;
+  border-bottom: 1px solid rgba(212, 175, 140, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.profileHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.profileDropdownName {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adminPillBadge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: linear-gradient(135deg, #f3dec1 0%, #dfc093 100%);
+  color: #3a2a24;
+  padding: 0.12rem 0.5rem;
+  border-radius: 9999px;
+}
+
+.profileDropdownEmail {
+  font-size: 0.78rem;
+  color: #7c645c;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profileMenuList {
+  padding: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.profileMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.62rem 0.78rem;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: #4f3d38;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.profileMenuItem:hover {
+  background: rgba(232, 122, 106, 0.12);
+  color: var(--salmon);
+}
+
+.profileDivider {
+  height: 1px;
+  background: rgba(212, 175, 140, 0.28);
+  margin: 0.3rem 0.4rem;
+}
+
+.profileLogoutItem {
+  color: #b83227;
+}
+
+.profileLogoutItem:hover {
+  background: rgba(231, 76, 60, 0.12);
+  color: #b83227;
+}
+
+@media (max-width: 640px) {
+  .profileName {
+    display: none;
+  }
+}

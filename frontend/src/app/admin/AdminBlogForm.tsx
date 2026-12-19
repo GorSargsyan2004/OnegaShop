@@ -2,11 +2,9 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './admin.module.css';
-import { useAuth } from '@/context/AuthContext';
 import { UploadCloud, X } from 'lucide-react';
 
 export default function AdminBlogForm({ initialData, onSuccess }: { initialData?: any, onSuccess: () => void }) {
-  const { token } = useAuth();
   const [activeLang, setActiveLang] = useState<'en' | 'ru' | 'arm'>('en');
   
   const [title, setTitle] = useState({ en: '', ru: '', arm: '' });
@@ -43,7 +41,7 @@ export default function AdminBlogForm({ initialData, onSuccess }: { initialData?
       try {
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/admin/upload`, {
           method: 'POST',
-          headers: { 'Authorization': `Bearer ${token}` },
+          credentials: 'include',
           body: formData
         });
         if (res.ok) {
@@ -84,9 +82,9 @@ export default function AdminBlogForm({ initialData, onSuccess }: { initialData?
 
     const res = await fetch(url, {
       method,
+      credentials: 'include',
       headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify({
         title,

@@ -1,18 +1,25 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  Heart,
+  User,
+  ShoppingBag,
+  ChevronDown,
+  Package,
+  LogOut,
+  ShieldCheck,
+} from 'lucide-react';
 import styles from './Header.module.css';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useCart } from '@/context/CartContext';
-import { Heart, User, ShoppingBag } from 'lucide-react';
 import MegaMenu from '../MegaMenu/MegaMenu';
 
 const Header = () => {
   const { lang, setLang } = useLanguage();
-  const pathname = usePathname();
   const {
     isAuthenticated,
     openLoginModal,
@@ -21,9 +28,13 @@ const Header = () => {
     userEmail,
     userName,
     userAvatar,
+    userRole,
   } = useAuth();
-  const { openCartDrawer, totalItems } = useCart();
+  const { openCartDrawer, openOrdersDrawer, totalItems } = useCart();
+
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onScroll = () => setIsScrolled(window.scrollY > 70);
@@ -31,6 +42,24 @@ const Header = () => {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    if (!isProfileOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setIsProfileOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsProfileOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [isProfileOpen]);
 
   const languages = [
     { code: 'arm', label: '🇦🇲 arm' },
@@ -48,51 +77,35 @@ const Header = () => {
 
   const getTranslation = (key: string) => {
     const translations: Record<string, Record<string, string>> = {
-      'en': {
-        brands: 'Brands',
-        makeup: 'Makeup',
-        care: 'Care',
-        men: 'Men',
-        hair: 'Hair',
-        fragrance: 'Fragrance',
-        new: 'New',
-        sub1: 'Subcategory 1',
-        sub2: 'Subcategory 2',
-        sub3: 'Subcategory 3',
+      en: {
         login: 'Log in',
-        logout: 'Log out'
+        logout: 'Log out',
+        myOrders: 'My Orders',
+        wishlist: 'Wishlist',
+        adminPanel: 'Admin Dashboard',
+        adminBadge: 'Admin',
       },
-      'ru': {
-        brands: 'Бренды',
-        makeup: 'Макияж',
-        care: 'Уход',
-        men: 'Мужчинам',
-        hair: 'Волосы',
-        fragrance: 'Парфюмерия',
-        new: 'Новинки',
-        sub1: 'Подкатегория 1',
-        sub2: 'Подкатегория 2',
-        sub3: 'Подкатегория 3',
+      ru: {
         login: 'Войти',
-        logout: 'Выйти'
+        logout: 'Выйти',
+        myOrders: 'Мои заказы',
+        wishlist: 'Избранное',
+        adminPanel: 'Панель админа',
+        adminBadge: 'Админ',
       },
-      'arm': {
-        brands: 'Բրենդներ',
-        makeup: 'Դիմահարդարում',
-        care: 'Խնամք',
-        men: 'Տղամարդկանց',
-        hair: 'Մազեր',
-        fragrance: 'Օծանելիք',
-        new: 'Նորույթներ',
-        sub1: 'Ենթակատեգորիա 1',
-        sub2: 'Ենթակատեգորիա 2',
-        sub3: 'Ենթակատեգորիա 3',
+      arm: {
         login: 'Մուտք',
-        logout: 'Ելք'
-      }
+        logout: 'Ելք',
+        myOrders: 'Իմ պատվերները',
+        wishlist: 'Նախընտրածներ',
+        adminPanel: 'Ադմինի վահանակ',
+        adminBadge: 'Ադմին',
+      },
     };
-    return translations[lang]?.[key] || translations['en'][key];
+    return translations[lang]?.[key] || translations.en[key];
   };
+
+  const displayName = userName || (userEmail ? userEmail.split('@')[0] : '');
 
   return (
     <header className={`${styles.header} ${isScrolled ? styles.headerScrolled : ''}`}>
@@ -105,50 +118,130 @@ const Header = () => {
       <MegaMenu />
 
       <div className={styles.rightSection}>
-        <button className={styles.iconBtn} onClick={handleFavoritesClick}>
+        <button
+          type="button"
+          className={styles.iconBtn}
+          onClick={handleFavoritesClick}
+          aria-label="Wishlist"
+        >
           <Heart size={20} />
         </button>
-        <button className={styles.iconBtn} onClick={openCartDrawer} style={{ position: 'relative' }}>
+
+        <button
+          type="button"
+          className={styles.iconBtn}
+          onClick={openCartDrawer}
+          style={{ position: 'relative' }}
+          aria-label="Cart"
+        >
           <ShoppingBag size={20} />
-          {totalItems > 0 && (
-            <span className={styles.cartBadge}>{totalItems}</span>
-          )}
+          {totalItems > 0 && <span className={styles.cartBadge}>{totalItems}</span>}
         </button>
 
         {isAuthenticated ? (
-          <>
-            <div className={styles.userInfo} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.88rem', color: '#5c4944' }}>
+          <div className={styles.profileMenuWrap} ref={profileRef}>
+            <button
+              type="button"
+              className={styles.profilePill}
+              onClick={() => setIsProfileOpen((prev) => !prev)}
+              aria-expanded={isProfileOpen}
+              aria-haspopup="menu"
+            >
               {userAvatar ? (
                 <img
                   src={userAvatar}
-                  alt={userName || userEmail || 'User'}
+                  alt={displayName || 'User'}
                   referrerPolicy="no-referrer"
-                  style={{
-                    width: '28px',
-                    height: '28px',
-                    borderRadius: '50%',
-                    objectFit: 'cover',
-                    border: '1px solid rgba(212, 175, 140, 0.6)',
-                  }}
+                  className={styles.avatarImg}
                 />
               ) : (
-                <button className={styles.iconBtn} type="button">
-                  <User size={20} />
-                </button>
+                <span className={styles.avatarFallback}>
+                  <User size={15} />
+                </span>
               )}
-              {(userName || userEmail) && (
-                <span className={styles.userEmail}>{userName || userEmail}</span>
-              )}
-            </div>
-            <button className={styles.loginBtn} onClick={logout}>
-              {getTranslation('logout')}
+              <span className={styles.profileName}>{displayName}</span>
+              <ChevronDown
+                size={14}
+                className={`${styles.profileChevron} ${isProfileOpen ? styles.profileChevronOpen : ''}`}
+              />
             </button>
-          </>
+
+            <AnimatePresence>
+              {isProfileOpen && (
+                <motion.div
+                  className={styles.profileDropdown}
+                  role="menu"
+                  initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                  transition={{ duration: 0.18, ease: 'easeOut' }}
+                >
+                  <div className={styles.profileDropdownHeader}>
+                    <div className={styles.profileHeaderRow}>
+                      <span className={styles.profileDropdownName}>{userName || displayName}</span>
+                      {userRole === 'ADMIN' && (
+                        <span className={styles.adminPillBadge}>{getTranslation('adminBadge')}</span>
+                      )}
+                    </div>
+                    {userEmail && <span className={styles.profileDropdownEmail}>{userEmail}</span>}
+                  </div>
+
+                  <div className={styles.profileMenuList}>
+                    <button
+                      type="button"
+                      className={styles.profileMenuItem}
+                      onClick={() => {
+                        setIsProfileOpen(false);
+                        openOrdersDrawer();
+                      }}
+                    >
+                      <Package size={16} />
+                      <span>{getTranslation('myOrders')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className={styles.profileMenuItem}
+                      onClick={() => {
+                        setIsProfileOpen(false);
+                        openFavoritesDrawer();
+                      }}
+                    >
+                      <Heart size={16} />
+                      <span>{getTranslation('wishlist')}</span>
+                    </button>
+
+                    {userRole === 'ADMIN' && (
+                      <Link
+                        href="/admin"
+                        className={styles.profileMenuItem}
+                        onClick={() => setIsProfileOpen(false)}
+                      >
+                        <ShieldCheck size={16} />
+                        <span>{getTranslation('adminPanel')}</span>
+                      </Link>
+                    )}
+
+                    <div className={styles.profileDivider} />
+
+                    <button
+                      type="button"
+                      className={`${styles.profileMenuItem} ${styles.profileLogoutItem}`}
+                      onClick={() => {
+                        setIsProfileOpen(false);
+                        logout();
+                      }}
+                    >
+                      <LogOut size={16} />
+                      <span>{getTranslation('logout')}</span>
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         ) : (
-          <button 
-            className={styles.loginBtn}
-            onClick={openLoginModal}
-          >
+          <button type="button" className={styles.loginBtn} onClick={openLoginModal}>
             {getTranslation('login')}
           </button>
         )}

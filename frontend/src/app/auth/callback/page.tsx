@@ -9,7 +9,7 @@ import { useLanguage } from '@/context/LanguageContext';
 function OAuthCallbackContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { login } = useAuth();
+  const { refreshSession } = useAuth();
   const { lang } = useLanguage();
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -63,15 +63,16 @@ function OAuthCallbackContent() {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
     fetch(`${apiUrl}/api/auth/oauth/exchange`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ticket }),
     })
       .then(async (res) => {
         const data = await res.json();
-        if (!res.ok || !data.accessToken) {
+        if (!res.ok) {
           throw new Error('Exchange failed');
         }
-        login(data.accessToken);
+        await refreshSession();
         const safeTarget =
           returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/';
         router.replace(safeTarget);
@@ -79,7 +80,7 @@ function OAuthCallbackContent() {
       .catch(() => {
         setErrorMsg(copy.failed);
       });
-  }, [searchParams, login, router, copy.cancelled, copy.failed, copy.notConfigured]);
+  }, [searchParams, refreshSession, router, copy.cancelled, copy.failed, copy.notConfigured]);
 
   return (
     <div

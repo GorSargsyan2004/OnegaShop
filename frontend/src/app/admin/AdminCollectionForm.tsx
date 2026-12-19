@@ -2,11 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import styles from './admin.module.css';
-import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 
 export default function AdminCollectionForm({ initialData, onSuccess }: { initialData?: any, onSuccess: () => void }) {
-  const { token } = useAuth();
   const { lang } = useLanguage();
   const [activeLang, setActiveLang] = useState<'en' | 'ru' | 'arm'>('en');
   
@@ -42,9 +40,9 @@ export default function AdminCollectionForm({ initialData, onSuccess }: { initia
 
     const res = await fetch(url, {
       method,
+      credentials: 'include',
       headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify({
         title,

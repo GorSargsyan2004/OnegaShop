@@ -7,7 +7,7 @@ import styles from './admin.module.css';
 import { motion } from 'framer-motion';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, userRole } = useAuth();
+  const { isAuthenticated, isAuthLoading, userRole } = useAuth();
   const router = useRouter();
   const [isClient, setIsClient] = useState(false);
 
@@ -15,7 +15,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     setIsClient(true);
   }, []);
 
-  if (!isClient) {
+  if (!isClient || isAuthLoading) {
     return (
       <div className={styles.loadingContainer}>
         <div className={styles.spinner}></div>

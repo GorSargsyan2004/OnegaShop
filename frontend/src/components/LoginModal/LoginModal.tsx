@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
-import { Eye, EyeOff, ArrowLeft, X, CheckCircle2, Mail, Lock, KeyRound } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Eye, EyeOff, ArrowLeft, X, CheckCircle2, Mail, Lock } from 'lucide-react';
 import styles from './LoginModal.module.css';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -19,6 +20,21 @@ function extractErrorMessage(data: any, fallback: string): string {
   if (Array.isArray(data.message)) return String(data.message[0] || fallback);
   if (typeof data.message === 'string' && data.message.trim()) return data.message;
   return fallback;
+}
+
+function getPasswordStrength(pw: string): { score: number; level: 'weak' | 'fair' | 'good' | 'strong' } {
+  if (!pw) return { score: 0, level: 'weak' };
+  let score = 0;
+  if (pw.length >= 8) score += 1;
+  if (pw.length >= 12) score += 1;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score += 1;
+  if (/\d/.test(pw) || /[^A-Za-z0-9]/.test(pw)) score += 1;
+  if (pw.length < 8) score = Math.min(score, 1);
+
+  if (score <= 1) return { score: 1, level: 'weak' };
+  if (score === 2) return { score: 2, level: 'fair' };
+  if (score === 3) return { score: 3, level: 'good' };
+  return { score: 4, level: 'strong' };
 }
 
 const GoogleIcon = () => (
@@ -44,14 +60,14 @@ const GoogleIcon = () => (
 
 const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
   const pathname = usePathname();
-  const { login } = useAuth();
+  const { refreshSession } = useAuth();
   const { lang } = useLanguage();
 
   const [mode, setMode] = useState<ModalMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [repeatPassword, setRepeatPassword] = useState('');
-  const [otp, setOtp] = useState('');
+  const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [showPassword, setShowPassword] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +76,10 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
   const [resendCooldown, setResendCooldown] = useState(0);
   const [googleEnabled, setGoogleEnabled] = useState<boolean>(true);
 
+  const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+
+  const otpCode = otpDigits.join('');
 
   useEffect(() => {
     if (!isOpen) return;
@@ -80,6 +99,12 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
     return () => clearTimeout(timer);
   }, [resendCooldown]);
 
+  useEffect(() => {
+    if (mode === 'register-otp' || mode === 'forgot-otp') {
+      setTimeout(() => otpRefs.current[0]?.focus(), 80);
+    }
+  }, [mode]);
+
   const getTranslation = (key: string) => {
     const translations: Record<string, Record<string, string>> = {
       en: {
@@ -98,12 +123,12 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         repeatPasswordPlaceholder: 'Repeat your password',
         passwordsDoNotMatch: 'Passwords do not match',
         passwordTooShort: 'Password must be at least 8 characters',
+        otpIncomplete: 'Please enter the full 6-digit code',
         loginBtn: 'Sign In',
         registerBtn: 'Continue',
         sendResetBtn: 'Send Reset Code',
         resetBtn: 'Update Password',
         otpLabel: '6-Digit Verification Code',
-        otpPlaceholder: '000000',
         otpSentTo: 'We sent a 6-digit code to',
         verifyBtn: 'Verify & Continue',
         forgotLink: 'Forgot password?',
@@ -116,6 +141,10 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         googleNotConfigured: 'Google sign-in needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.',
         resetSuccess: 'Password updated! You can now sign in.',
         genericError: 'Something went wrong. Please try again.',
+        strength_weak: 'Weak',
+        strength_fair: 'Fair',
+        strength_good: 'Good',
+        strength_strong: 'Strong',
       },
       ru: {
         loginTab: 'Вход',
@@ -133,12 +162,12 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         repeatPasswordPlaceholder: 'Повторите пароль',
         passwordsDoNotMatch: 'Пароли не совпадают',
         passwordTooShort: 'Пароль должен содержать минимум 8 символов',
+        otpIncomplete: 'Введите полный 6-значный код',
         loginBtn: 'Войти',
         registerBtn: 'Продолжить',
         sendResetBtn: 'Отправить код',
         resetBtn: 'Обновить пароль',
         otpLabel: '6-значный код подтверждения',
-        otpPlaceholder: '000000',
         otpSentTo: 'Мы отправили код на',
         verifyBtn: 'Подтвердить',
         forgotLink: 'Забыли пароль?',
@@ -151,6 +180,10 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         googleNotConfigured: 'Для входа через Google задайте GOOGLE_CLIENT_ID и GOOGLE_CLIENT_SECRET в .env.',
         resetSuccess: 'Пароль обновлён! Теперь вы можете войти.',
         genericError: 'Произошла ошибка. Попробуйте ещё раз.',
+        strength_weak: 'Слабый',
+        strength_fair: 'Средний',
+        strength_good: 'Хороший',
+        strength_strong: 'Надёжный',
       },
       arm: {
         loginTab: 'Մուտք',
@@ -168,12 +201,12 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         repeatPasswordPlaceholder: 'Կրկնեք գաղտնաբառը',
         passwordsDoNotMatch: 'Գաղտնաբառերը չեն համընկնում',
         passwordTooShort: 'Գաղտնաբառը պետք է լինի առնվազն 8 նիշ',
+        otpIncomplete: 'Մուտքագրեք ամբողջ 6-նիշանոց կոդը',
         loginBtn: 'Մուտք գործել',
         registerBtn: 'Շարունակել',
         sendResetBtn: 'Ուղարկել կոդը',
         resetBtn: 'Թարմացնել գաղտնաբառը',
         otpLabel: '6-նիշանոց հաստատման կոդ',
-        otpPlaceholder: '000000',
         otpSentTo: 'Մենք 6-նիշանոց կոդ ենք ուղարկել',
         verifyBtn: 'Հաստատել',
         forgotLink: 'Մոռացե՞լ եք գաղտնաբառը',
@@ -186,28 +219,87 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         googleNotConfigured: 'Google-ով մուտքի համար ավելացրեք GOOGLE_CLIENT_ID և GOOGLE_CLIENT_SECRET .env ֆայլում։',
         resetSuccess: 'Գաղտնաբառը թարմացվեց։ Այժմ կարող եք մուտք գործել։',
         genericError: 'Սխալ է տեղի ունեցել։ Խնդրում ենք փորձել կրկին։',
+        strength_weak: 'Թույլ',
+        strength_fair: 'Միջին',
+        strength_good: 'Լավ',
+        strength_strong: 'Ամուր',
       },
     };
     return translations[lang]?.[key] || translations.en[key];
   };
 
-  if (!isOpen) return null;
+  const resetOtp = () => setOtpDigits(['', '', '', '', '', '']);
 
   const switchMode = (next: ModalMode) => {
     setMode(next);
     setError(null);
     setSuccessMsg(null);
-    setOtp('');
+    resetOtp();
   };
 
   const handleClose = () => {
     setError(null);
     setSuccessMsg(null);
-    setOtp('');
+    resetOtp();
     setPassword('');
     setRepeatPassword('');
     setMode('login');
     onClose();
+  };
+
+  const handleOtpChange = (index: number, raw: string) => {
+    const cleaned = raw.replace(/\D/g, '');
+    if (!cleaned) {
+      setOtpDigits((prev) => {
+        const next = [...prev];
+        next[index] = '';
+        return next;
+      });
+      return;
+    }
+
+    if (cleaned.length > 1) {
+      // Handle pasted or autofilled multi-digit code
+      const next = [...otpDigits];
+      for (let i = 0; i < 6 && i < cleaned.length; i++) {
+        next[i] = cleaned[i];
+      }
+      setOtpDigits(next);
+      const targetIdx = Math.min(cleaned.length, 5);
+      otpRefs.current[targetIdx]?.focus();
+      return;
+    }
+
+    setOtpDigits((prev) => {
+      const next = [...prev];
+      next[index] = cleaned;
+      return next;
+    });
+    if (index < 5) {
+      otpRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && index < 5) {
+      otpRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (!pasted) return;
+    e.preventDefault();
+    const next = ['', '', '', '', '', ''];
+    for (let i = 0; i < pasted.length; i++) {
+      next[i] = pasted[i];
+    }
+    setOtpDigits(next);
+    otpRefs.current[Math.min(pasted.length, 5)]?.focus();
   };
 
   const handleGoogleOAuth = () => {
@@ -228,8 +320,9 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
       if (mode === 'register-otp') {
         const res = await fetch(`${apiUrl}/api/auth/register-request`, {
           method: 'POST',
+          credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password, repeatPassword }),
+          body: JSON.stringify({ email: email.trim(), password, repeatPassword }),
         });
         const data = await res.json();
         if (!res.ok) {
@@ -240,8 +333,9 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
       } else if (mode === 'forgot-otp') {
         const res = await fetch(`${apiUrl}/api/auth/forgot-password`, {
           method: 'POST',
+          credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email }),
+          body: JSON.stringify({ email: email.trim() }),
         });
         const data = await res.json();
         if (!res.ok) {
@@ -267,12 +361,13 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
       if (mode === 'login') {
         const res = await fetch(`${apiUrl}/api/auth/login`, {
           method: 'POST',
+          credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: email.trim(), password }),
         });
         const data = await res.json();
-        if (res.ok && data.accessToken) {
-          login(data.accessToken);
+        if (res.ok) {
+          await refreshSession();
           handleClose();
         } else {
           setError(extractErrorMessage(data, 'Login failed'));
@@ -290,25 +385,33 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         }
         const res = await fetch(`${apiUrl}/api/auth/register-request`, {
           method: 'POST',
+          credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: email.trim(), password, repeatPassword }),
         });
         const data = await res.json();
         if (res.ok) {
+          resetOtp();
           setMode('register-otp');
           setResendCooldown(60);
         } else {
           setError(extractErrorMessage(data, 'Registration failed'));
         }
       } else if (mode === 'register-otp') {
+        if (otpCode.length !== 6) {
+          setError(getTranslation('otpIncomplete'));
+          setIsLoading(false);
+          return;
+        }
         const res = await fetch(`${apiUrl}/api/auth/verify-otp`, {
           method: 'POST',
+          credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email.trim(), code: otp.trim() }),
+          body: JSON.stringify({ email: email.trim(), code: otpCode }),
         });
         const data = await res.json();
-        if (res.ok && data.accessToken) {
-          login(data.accessToken);
+        if (res.ok) {
+          await refreshSession();
           handleClose();
         } else {
           setError(extractErrorMessage(data, 'OTP verification failed'));
@@ -316,11 +419,13 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
       } else if (mode === 'forgot') {
         const res = await fetch(`${apiUrl}/api/auth/forgot-password`, {
           method: 'POST',
+          credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: email.trim() }),
         });
         const data = await res.json();
         if (res.ok) {
+          resetOtp();
           setMode('forgot-otp');
           setPassword('');
           setResendCooldown(60);
@@ -328,6 +433,11 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
           setError(extractErrorMessage(data, getTranslation('genericError')));
         }
       } else if (mode === 'forgot-otp') {
+        if (otpCode.length !== 6) {
+          setError(getTranslation('otpIncomplete'));
+          setIsLoading(false);
+          return;
+        }
         if (password.length < 8) {
           setError(getTranslation('passwordTooShort'));
           setIsLoading(false);
@@ -335,10 +445,11 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         }
         const res = await fetch(`${apiUrl}/api/auth/reset-password`, {
           method: 'POST',
+          credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             email: email.trim(),
-            code: otp.trim(),
+            code: otpCode,
             newPassword: password,
           }),
         });
@@ -346,7 +457,7 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         if (res.ok) {
           setMode('login');
           setPassword('');
-          setOtp('');
+          resetOtp();
           setSuccessMsg(getTranslation('resetSuccess'));
         } else {
           setError(extractErrorMessage(data, getTranslation('genericError')));
@@ -376,192 +487,242 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
   })();
 
   const showPrimaryTabs = mode === 'login' || mode === 'register';
+  const showStrength = (mode === 'register' || mode === 'forgot-otp') && password.length > 0;
+  const strength = getPasswordStrength(password);
 
   return (
-    <div className={styles.overlay} onClick={handleClose}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
-        <button type="button" className={styles.closeBtn} onClick={handleClose} aria-label="Close">
-          <X size={18} />
-        </button>
-
-        {showPrimaryTabs ? (
-          <div className={styles.segmentedTabs}>
-            <button
-              type="button"
-              className={`${styles.segmentedTab} ${mode === 'login' ? styles.segmentedTabActive : ''}`}
-              onClick={() => switchMode('login')}
-            >
-              {getTranslation('loginTab')}
-            </button>
-            <button
-              type="button"
-              className={`${styles.segmentedTab} ${mode === 'register' ? styles.segmentedTabActive : ''}`}
-              onClick={() => switchMode('register')}
-            >
-              {getTranslation('registerTab')}
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className={styles.backLink}
-            onClick={() => switchMode(mode === 'register-otp' ? 'register' : 'login')}
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          className={styles.overlay}
+          onClick={handleClose}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+        >
+          <motion.div
+            className={styles.modal}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            initial={{ opacity: 0, scale: 0.94, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 14 }}
+            transition={{ type: 'spring', damping: 26, stiffness: 320 }}
           >
-            <ArrowLeft size={15} />
-            <span>{mode === 'register-otp' ? getTranslation('back') : getTranslation('backToLogin')}</span>
-          </button>
-        )}
-
-        <h2 className={styles.title}>{modalTitle}</h2>
-
-        {successMsg && (
-          <div className={styles.success}>
-            <CheckCircle2 size={16} />
-            <span>{successMsg}</span>
-          </div>
-        )}
-
-        {error && <div className={styles.error}>{error}</div>}
-
-        {showPrimaryTabs && (
-          <>
-            <button
-              type="button"
-              className={styles.googleBtn}
-              onClick={handleGoogleOAuth}
-              disabled={isLoading}
-            >
-              <GoogleIcon />
-              <span>{getTranslation('continueWithGoogle')}</span>
+            <button type="button" className={styles.closeBtn} onClick={handleClose} aria-label="Close">
+              <X size={18} />
             </button>
 
-            <div className={styles.divider}>
-              <span>{getTranslation('orEmail')}</span>
-            </div>
-          </>
-        )}
-
-        {(mode === 'register-otp' || mode === 'forgot-otp') && (
-          <p className={styles.otpHint}>
-            {getTranslation('otpSentTo')} <strong>{email}</strong>
-          </p>
-        )}
-
-        <form className={styles.form} onSubmit={handleSubmit}>
-          {(mode === 'login' || mode === 'register' || mode === 'forgot') && (
-            <div className={styles.inputGroup}>
-              <label>{getTranslation('email')}</label>
-              <div className={styles.inputWrap}>
-                <Mail size={16} className={styles.inputIcon} />
-                <input
-                  type="email"
-                  placeholder={getTranslation('emailPlaceholder')}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  autoComplete="email"
-                  required
-                />
+            {showPrimaryTabs ? (
+              <div className={styles.segmentedTabs}>
+                <button
+                  type="button"
+                  className={`${styles.segmentedTab} ${mode === 'login' ? styles.segmentedTabActive : ''}`}
+                  onClick={() => switchMode('login')}
+                >
+                  {getTranslation('loginTab')}
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.segmentedTab} ${mode === 'register' ? styles.segmentedTabActive : ''}`}
+                  onClick={() => switchMode('register')}
+                >
+                  {getTranslation('registerTab')}
+                </button>
               </div>
-            </div>
-          )}
+            ) : (
+              <button
+                type="button"
+                className={styles.backLink}
+                onClick={() => switchMode(mode === 'register-otp' ? 'register' : 'login')}
+              >
+                <ArrowLeft size={15} />
+                <span>
+                  {mode === 'register-otp' ? getTranslation('back') : getTranslation('backToLogin')}
+                </span>
+              </button>
+            )}
 
-          {(mode === 'register-otp' || mode === 'forgot-otp') && (
-            <div className={styles.inputGroup}>
-              <label>{getTranslation('otpLabel')}</label>
-              <div className={styles.inputWrap}>
-                <KeyRound size={16} className={styles.inputIcon} />
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  placeholder={getTranslation('otpPlaceholder')}
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  className={styles.otpInput}
-                  required
-                />
+            <h2 className={styles.title}>{modalTitle}</h2>
+
+            {successMsg && (
+              <div className={styles.success}>
+                <CheckCircle2 size={16} />
+                <span>{successMsg}</span>
               </div>
-            </div>
-          )}
+            )}
 
-          {(mode === 'login' || mode === 'register' || mode === 'forgot-otp') && (
-            <div className={styles.inputGroup}>
-              <div className={styles.labelRow}>
-                <label>
-                  {mode === 'forgot-otp' ? getTranslation('newPassword') : getTranslation('password')}
-                </label>
-                {mode === 'login' && (
+            {error && <div className={styles.error}>{error}</div>}
+
+            {showPrimaryTabs && (
+              <>
+                <button
+                  type="button"
+                  className={styles.googleBtn}
+                  onClick={handleGoogleOAuth}
+                  disabled={isLoading}
+                >
+                  <GoogleIcon />
+                  <span>{getTranslation('continueWithGoogle')}</span>
+                </button>
+
+                <div className={styles.divider}>
+                  <span>{getTranslation('orEmail')}</span>
+                </div>
+              </>
+            )}
+
+            {(mode === 'register-otp' || mode === 'forgot-otp') && (
+              <p className={styles.otpHint}>
+                {getTranslation('otpSentTo')} <strong>{email}</strong>
+              </p>
+            )}
+
+            <form className={styles.form} onSubmit={handleSubmit}>
+              {(mode === 'login' || mode === 'register' || mode === 'forgot') && (
+                <div className={styles.inputGroup}>
+                  <label>{getTranslation('email')}</label>
+                  <div className={styles.inputWrap}>
+                    <Mail size={16} className={styles.inputIcon} />
+                    <input
+                      type="email"
+                      placeholder={getTranslation('emailPlaceholder')}
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      autoComplete="email"
+                      required
+                    />
+                  </div>
+                </div>
+              )}
+
+              {(mode === 'register-otp' || mode === 'forgot-otp') && (
+                <div className={styles.inputGroup}>
+                  <label>{getTranslation('otpLabel')}</label>
+                  <div className={styles.otpBoxes} role="group" aria-label={getTranslation('otpLabel')}>
+                    {otpDigits.map((digit, idx) => (
+                      <input
+                        key={idx}
+                        ref={(el) => {
+                          otpRefs.current[idx] = el;
+                        }}
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={digit}
+                        onChange={(e) => handleOtpChange(idx, e.target.value)}
+                        onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                        onPaste={handleOtpPaste}
+                        className={`${styles.otpBox} ${digit ? styles.otpBoxFilled : ''}`}
+                        aria-label={`Digit ${idx + 1}`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {(mode === 'login' || mode === 'register' || mode === 'forgot-otp') && (
+                <div className={styles.inputGroup}>
+                  <div className={styles.labelRow}>
+                    <label>
+                      {mode === 'forgot-otp'
+                        ? getTranslation('newPassword')
+                        : getTranslation('password')}
+                    </label>
+                    {mode === 'login' && (
+                      <button
+                        type="button"
+                        className={styles.inlineLink}
+                        onClick={() => switchMode('forgot')}
+                      >
+                        {getTranslation('forgotLink')}
+                      </button>
+                    )}
+                  </div>
+                  <div className={styles.inputWrap}>
+                    <Lock size={16} className={styles.inputIcon} />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder={getTranslation('passwordPlaceholder')}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      minLength={mode === 'login' ? 1 : 8}
+                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className={styles.eyeBtn}
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label="Toggle password visibility"
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+
+                  {showStrength && (
+                    <div className={styles.strengthWrap}>
+                      <div className={styles.strengthTrack}>
+                        {[1, 2, 3, 4].map((seg) => (
+                          <span
+                            key={seg}
+                            className={`${styles.strengthSegment} ${
+                              seg <= strength.score ? styles[`strength_${strength.level}`] : ''
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className={`${styles.strengthLabel} ${styles[`strengthText_${strength.level}`]}`}>
+                        {getTranslation(`strength_${strength.level}`)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {mode === 'register' && (
+                <div className={styles.inputGroup}>
+                  <label>{getTranslation('repeatPassword')}</label>
+                  <div className={styles.inputWrap}>
+                    <Lock size={16} className={styles.inputIcon} />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder={getTranslation('repeatPasswordPlaceholder')}
+                      value={repeatPassword}
+                      onChange={(e) => setRepeatPassword(e.target.value)}
+                      minLength={8}
+                      autoComplete="new-password"
+                      required
+                    />
+                  </div>
+                </div>
+              )}
+
+              <button type="submit" className={styles.submitBtn} disabled={isLoading}>
+                {submitLabel}
+              </button>
+
+              {(mode === 'register-otp' || mode === 'forgot-otp') && (
+                <div className={styles.resendRow}>
                   <button
                     type="button"
                     className={styles.inlineLink}
-                    onClick={() => switchMode('forgot')}
+                    disabled={resendCooldown > 0 || isLoading}
+                    onClick={handleResendOtp}
                   >
-                    {getTranslation('forgotLink')}
+                    {resendCooldown > 0
+                      ? `${getTranslation('resendIn')} ${resendCooldown}s`
+                      : getTranslation('resend')}
                   </button>
-                )}
-              </div>
-              <div className={styles.inputWrap}>
-                <Lock size={16} className={styles.inputIcon} />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder={getTranslation('passwordPlaceholder')}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  minLength={mode === 'login' ? 1 : 8}
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  required
-                />
-                <button
-                  type="button"
-                  className={styles.eyeBtn}
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label="Toggle password visibility"
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {mode === 'register' && (
-            <div className={styles.inputGroup}>
-              <label>{getTranslation('repeatPassword')}</label>
-              <div className={styles.inputWrap}>
-                <Lock size={16} className={styles.inputIcon} />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder={getTranslation('repeatPasswordPlaceholder')}
-                  value={repeatPassword}
-                  onChange={(e) => setRepeatPassword(e.target.value)}
-                  minLength={8}
-                  autoComplete="new-password"
-                  required
-                />
-              </div>
-            </div>
-          )}
-
-          <button type="submit" className={styles.submitBtn} disabled={isLoading}>
-            {submitLabel}
-          </button>
-
-          {(mode === 'register-otp' || mode === 'forgot-otp') && (
-            <div className={styles.resendRow}>
-              <button
-                type="button"
-                className={styles.inlineLink}
-                disabled={resendCooldown > 0 || isLoading}
-                onClick={handleResendOtp}
-              >
-                {resendCooldown > 0
-                  ? `${getTranslation('resendIn')} ${resendCooldown}s`
-                  : getTranslation('resend')}
-              </button>
-            </div>
-          )}
-        </form>
-      </div>
-    </div>
+                </div>
+              )}
+            </form>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 

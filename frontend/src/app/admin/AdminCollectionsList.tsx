@@ -23,7 +23,7 @@ export default function AdminCollectionsList() {
   const [error, setError] = useState<string | null>(null);
   const { lang } = useLanguage();
   const t = getTranslations(lang);
-  const { token } = useAuth();
+  const { isAuthenticated } = useAuth();
   
   const [editingCollection, setEditingCollection] = useState<any | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -32,7 +32,7 @@ export default function AdminCollectionsList() {
     setIsLoading(true);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/admin/collections`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+        credentials: 'include'
       });
       if (res.ok) {
         const data = await res.json();
@@ -49,17 +49,17 @@ export default function AdminCollectionsList() {
   };
 
   useEffect(() => {
-    if (token) {
+    if (isAuthenticated) {
       fetchCollections();
     }
-  }, [token]);
+  }, [isAuthenticated]);
 
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this collection?')) return;
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/admin/collections/${id}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
+        credentials: 'include'
       });
       if (res.ok) {
         setCollections(collections.filter(c => c.id !== id));

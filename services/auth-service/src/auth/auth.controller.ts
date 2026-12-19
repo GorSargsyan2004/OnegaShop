@@ -23,9 +23,28 @@ import {
   OAuthExchangeDto,
 } from './dto/auth.dto';
 
+const AUTH_COOKIE_NAME = 'onega_token';
+const AUTH_COOKIE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 1 day
+
+function getCookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+  };
+}
+
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  private setAuthCookie(res: Response, token: string) {
+    res.cookie(AUTH_COOKIE_NAME, token, {
+      ...getCookieOptions(),
+      maxAge: AUTH_COOKIE_MAX_AGE_MS,
+    });
+  }
 
   @Get('providers')
   getProviders() {
@@ -36,6 +55,13 @@ export class AuthController {
   @UseGuards(DownstreamAuthGuard)
   async getMe(@Req() req: any) {
     return this.authService.getCurrentUser(req.user.id);
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  logout(@Res({ passthrough: true }) res: Response) {
+    res.clearCookie(AUTH_COOKIE_NAME, getCookieOptions());
+    return { message: 'Logged out' };
   }
 
   @Throttle({ default: { limit: 10, ttl: 60000 } })
@@ -75,15 +101,22 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('oauth/exchange')
   @HttpCode(HttpStatus.OK)
-  async exchangeOAuthTicket(@Body() dto: OAuthExchangeDto) {
-    return this.authService.exchangeOAuthTicket(dto.ticket);
+  async exchangeOAuthTicket(
+    @Body() dto: OAuthExchangeDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.exchangeOAuthTicket(dto.ticket);
+    this.setAuthCookie(res, result.accessToken);
+    return result;
   }
 
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(@Body() dto: LoginDto) {
-    return this.authService.login(dto);
+  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
+    const result = await this.authService.login(dto);
+    this.setAuthCookie(res, result.accessToken);
+    return result;
   }
 
   @Throttle({ default: { limit: 3, ttl: 60000 } })
@@ -96,8 +129,10 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('verify-otp')
   @HttpCode(HttpStatus.OK)
-  async verifyOtp(@Body() dto: VerifyOtpDto) {
-    return this.authService.verifyOtp(dto);
+  async verifyOtp(@Body() dto: VerifyOtpDto, @Res({ passthrough: true }) res: Response) {
+    const result = await this.authService.verifyOtp(dto);
+    this.setAuthCookie(res, result.accessToken);
+    return result;
   }
 
   @Throttle({ default: { limit: 3, ttl: 60000 } })

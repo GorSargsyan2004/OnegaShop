@@ -2,7 +2,6 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import styles from './admin.module.css';
-import { useAuth } from '@/context/AuthContext';
 import categoriesData from '@/constants/categories.json';
 import { UploadCloud, Image as ImageIcon, Smile } from 'lucide-react';
 
@@ -21,7 +20,6 @@ export default function AdminProductForm({
   initialData?: any, 
   onSuccess?: () => void 
 }) {
-  const { token } = useAuth();
   const [activeLang, setActiveLang] = useState<'en' | 'ru' | 'arm'>('en');
   
   const [id, setId] = useState(initialData?.id?.toString() || '');
@@ -106,9 +104,9 @@ export default function AdminProductForm({
 
       const res = await fetch(url, {
         method,
+        credentials: 'include',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           id: id ? parseInt(id, 10) : undefined,

@@ -4,7 +4,6 @@ import React, { useEffect, useState } from 'react';
 import styles from './admin.module.css';
 import { useLanguage } from '@/context/LanguageContext';
 import { Edit2, Trash2 } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
 
 interface Product {
   id: number;
@@ -23,7 +22,6 @@ export default function AdminProductList({ onEdit, refreshKey }: { onEdit: (prod
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const { lang } = useLanguage();
-  const { token } = useAuth();
 
   const fetchProducts = async () => {
     setIsLoading(true);
@@ -51,7 +49,7 @@ export default function AdminProductList({ onEdit, refreshKey }: { onEdit: (prod
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/admin/products/${id}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
+        credentials: 'include'
       });
       if (res.ok) {
         setProducts(products.filter(p => p.id !== id));
