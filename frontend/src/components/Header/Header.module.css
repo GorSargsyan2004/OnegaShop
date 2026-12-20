@@ -296,6 +296,10 @@
 }
 
 .loginBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   background: var(--salmon);
   color: white;
   padding: 0.5rem 1.5rem;
@@ -306,6 +310,11 @@
   font-size: 0.9rem;
   transition: all 0.3s ease;
   box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+
+.loginBtnIcon {
+  display: none;
 }
 
 .loginBtn:hover {
@@ -747,8 +756,49 @@
   color: #ffb0a8;
 }
 
+@media (max-width: 1023px) {
+  .header {
+    width: calc(100vw - 2rem);
+    min-width: 0;
+    max-width: calc(100vw - 2rem);
+    padding: 0.46rem 1.05rem;
+    gap: 0.45rem;
+  }
+
+  .headerScrolled {
+    width: calc(100vw - 2rem);
+    min-width: 0;
+    padding: 0.36rem 0.95rem;
+  }
+
+  .leftSection {
+    flex: 0 1 auto;
+    order: 1;
+  }
+
+  .rightSection {
+    flex: 1;
+    order: 2;
+    gap: 0.65rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .languagePicker {
+    display: none;
+  }
+}
+
 @media (max-width: 640px) {
   .header {
+    top: calc(0.65rem + env(safe-area-inset-top, 0px));
+    width: calc(100vw - 1.15rem);
+    max-width: calc(100vw - 1.15rem);
+    padding: 0.34rem 0.65rem;
+    gap: 0.2rem;
+  }
+
+  .header:not(.headerLightInk) {
     background:
       linear-gradient(
         90deg,
@@ -757,18 +807,71 @@
         rgba(var(--salmon-soft-rgb), 0.045) 168px,
         rgba(var(--salmon-soft-rgb), 0) 225px
       ),
-      linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 252, 250, 0.1) 100%);
+      linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 252, 250, 0.14) 100%);
   }
 
-  .logo {
+  .headerScrolled {
+    top: calc(0.48rem + env(safe-area-inset-top, 0px));
+    width: calc(100vw - 1.15rem);
+    padding: 0.3rem 0.62rem;
+  }
+
+  .logo,
+  .headerScrolled .logo {
+    height: 34px;
+    padding: 0 2px;
+    margin-left: 0;
+  }
+
+  .logoImage,
+  .headerScrolled .logoImage {
+    height: 54px;
+  }
+
+  .rightSection {
+    gap: 0.2rem;
+  }
+
+  .iconBtn {
+    width: 38px;
     height: 38px;
+    padding: 0;
   }
 
-  .logoImage {
-    height: 68px;
+  .cartBadge {
+    top: 1px;
+    right: 1px;
+    width: 17px;
+    height: 17px;
+    font-size: 0.66rem;
+  }
+
+  .loginBtn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    margin-left: 0.15rem;
+  }
+
+  .loginBtnIcon {
+    display: block;
+  }
+
+  .loginBtnLabel {
+    display: none;
+  }
+
+  .profilePill {
+    padding: 0.22rem 0.42rem 0.22rem 0.24rem;
+    gap: 0.2rem;
   }
 
   .profileName {
     display: none;
+  }
+
+  .profileDropdown {
+    right: -4px;
+    width: min(258px, calc(100vw - 1.5rem));
   }
 }

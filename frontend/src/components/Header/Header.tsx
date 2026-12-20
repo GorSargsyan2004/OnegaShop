@@ -294,8 +294,14 @@ const Header = () => {
             </AnimatePresence>
           </div>
         ) : (
-          <button type="button" className={styles.loginBtn} onClick={openLoginModal}>
-            {getTranslation('login')}
+          <button
+            type="button"
+            className={styles.loginBtn}
+            onClick={openLoginModal}
+            aria-label={getTranslation('login')}
+          >
+            <User size={18} className={styles.loginBtnIcon} />
+            <span className={styles.loginBtnLabel}>{getTranslation('login')}</span>
           </button>
         )}
 

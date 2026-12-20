@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
 import Matter from 'matter-js';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, Sparkles, RotateCcw, Plus, Hand } from 'lucide-react';
+import { ArrowRight, Sparkles, RotateCcw, Plus, Hand, ChevronDown } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import {
   HERO_THEMES,
@@ -269,7 +269,7 @@ export default function CosmeticsPhysicsHero() {
     const colliderSettleTimer = setTimeout(syncCardCollider, 920);
 
     // Scale factor for smaller mobile screens
-    const getScale = () => (width < 640 ? 0.78 : width < 1024 ? 0.9 : 1);
+    const getScale = () => (width < 640 ? 0.82 : width < 1024 ? 0.9 : 1);
 
     const spawnItem = (spec: CosmeticSpec, xRatio?: number, yOffset = -90) => {
       const s = getScale();
@@ -366,14 +366,37 @@ export default function CosmeticsPhysicsHero() {
       return { x: clientX - rect.left, y: clientY - rect.top };
     };
 
+    const findHitBody = (pt: { x: number; y: number }, pad = 0): CosmeticBody | null => {
+      const direct = Matter.Query.point(cosmeticBodiesRef.current, pt);
+      if (direct.length > 0) return direct[0] as CosmeticBody;
+      if (pad <= 0) return null;
+      const nearby = Matter.Query.region(cosmeticBodiesRef.current, {
+        min: { x: pt.x - pad, y: pt.y - pad },
+        max: { x: pt.x + pad, y: pt.y + pad },
+      });
+      if (nearby.length === 0) return null;
+      let closest = nearby[0] as CosmeticBody;
+      let bestDist = Math.hypot(closest.position.x - pt.x, closest.position.y - pt.y);
+      for (let i = 1; i < nearby.length; i++) {
+        const candidate = nearby[i] as CosmeticBody;
+        const d = Math.hypot(candidate.position.x - pt.x, candidate.position.y - pt.y);
+        if (d < bestDist) {
+          bestDist = d;
+          closest = candidate;
+        }
+      }
+      return closest;
+    };
+
     const handlePointerDown = (e: PointerEvent) => {
       const pt = getCanvasPoint(e.clientX, e.clientY);
-      const hits = Matter.Query.point(cosmeticBodiesRef.current, pt);
-      if (hits.length > 0) {
+      const isTouch = e.pointerType === 'touch';
+      const hit = findHitBody(pt, isTouch ? 16 : 0);
+      if (hit) {
         pointerDownPos = pt;
-        pointerDownBody = hits[0] as CosmeticBody;
+        pointerDownBody = hit;
         canvas.style.cursor = 'grabbing';
-        if (e.pointerType === 'touch') {
+        if (isTouch && Matter.Query.point([hit], pt).length > 0) {
           isDraggingTouchBody = true;
         }
       } else {
@@ -401,7 +424,8 @@ export default function CosmeticsPhysicsHero() {
       if (pointerDownPos && pointerDownBody?.cosmeticSpec) {
         const pt = getCanvasPoint(e.clientX, e.clientY);
         const dist = Math.hypot(pt.x - pointerDownPos.x, pt.y - pointerDownPos.y);
-        if (dist < 7) {
+        const tapThreshold = e.pointerType === 'touch' ? 12 : 7;
+        if (dist < tapThreshold) {
           showItemToast(pointerDownBody.cosmeticSpec);
         }
       }
@@ -638,6 +662,19 @@ export default function CosmeticsPhysicsHero() {
           <span className={styles.eyebrow}>{copy.eyebrow}</span>
           <h1 className={styles.sloganMain}>{copy.slogan}</h1>
         </motion.div>
+
+        <button
+          type="button"
+          className={`${styles.scrollCueBtn} ${
+            activeTheme.headerInk === 'light' ? styles.scrollCueBtnDark : ''
+          }`}
+          onClick={() => {
+            window.scrollTo({ top: window.innerHeight * 0.92, behavior: 'smooth' });
+          }}
+          aria-label="Scroll to collections"
+        >
+          <ChevronDown size={17} />
+        </button>
       </div>
 
       <AnimatePresence>
@@ -686,13 +723,25 @@ export default function CosmeticsPhysicsHero() {
           <Hand size={14} />
           {copy.hint}
         </span>
-        <button type="button" className={styles.controlBtn} onClick={handleDropMore}>
-          <Plus size={14} />
-          {copy.dropMore}
+        <button
+          type="button"
+          className={styles.controlBtn}
+          onClick={handleDropMore}
+          aria-label={copy.dropMore}
+          title={copy.dropMore}
+        >
+          <Plus size={15} />
+          <span className={styles.controlBtnLabel}>{copy.dropMore}</span>
         </button>
-        <button type="button" className={styles.controlBtn} onClick={handleShake}>
-          <RotateCcw size={14} />
-          {copy.shake}
+        <button
+          type="button"
+          className={styles.controlBtn}
+          onClick={handleShake}
+          aria-label={copy.shake}
+          title={copy.shake}
+        >
+          <RotateCcw size={15} />
+          <span className={styles.controlBtnLabel}>{copy.shake}</span>
         </button>
       </div>
     </section>

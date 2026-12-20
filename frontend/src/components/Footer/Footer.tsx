@@ -63,11 +63,15 @@ const Footer = () => {
           <h3 className={styles.contactTitle}>{getTranslation('contact')}</h3>
           <div className={styles.contactItem}>
             <strong>{getTranslation('phoneLabel')}</strong>
-            {getTranslation('phone')}
+            <a href="tel:+37493099236" className={styles.contactLink}>
+              {getTranslation('phone')}
+            </a>
           </div>
           <div className={styles.contactItem}>
             <strong>{getTranslation('emailLabel')}</strong>
-            {getTranslation('email')}
+            <a href="mailto:onegacosmetics@gmail.com" className={styles.contactLink}>
+              {getTranslation('email')}
+            </a>
           </div>
           <div className={styles.contactItem}>
             <strong>{getTranslation('addressLabel')}</strong>
@@ -91,9 +95,15 @@ const Footer = () => {
       <div className={styles.bottom}>
         <p>{getTranslation('rights')}</p>
         <div className={styles.socials}>
-          <Link href="#" className={styles.socialIcon}><Instagram size={20} /></Link>
-          <Link href="#" className={styles.socialIcon}><Facebook size={20} /></Link>
-          <Link href="#" className={styles.socialIcon}><Twitter size={20} /></Link>
+          <Link href="#" className={styles.socialIcon} aria-label="Instagram">
+            <Instagram size={19} />
+          </Link>
+          <Link href="#" className={styles.socialIcon} aria-label="Facebook">
+            <Facebook size={19} />
+          </Link>
+          <Link href="#" className={styles.socialIcon} aria-label="Twitter">
+            <Twitter size={19} />
+          </Link>
         </div>
       </div>
     </footer>

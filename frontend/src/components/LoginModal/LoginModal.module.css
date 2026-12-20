@@ -413,3 +413,48 @@
   font-size: 0.86rem;
   border: 1px solid rgba(46, 160, 96, 0.28);
 }
+
+@media (max-width: 540px) {
+  .overlay {
+    height: 100dvh;
+    padding: 0.75rem;
+  }
+
+  .modal {
+    padding: 1.75rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    border-radius: 24px;
+    max-height: 90dvh;
+    gap: 0.95rem;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 248, 244, 0.84) 100%);
+  }
+
+  .closeBtn {
+    top: 0.85rem;
+    right: 0.85rem;
+    width: 36px;
+    height: 36px;
+  }
+
+  .segmentedTabs {
+    width: 92%;
+  }
+
+  .title {
+    font-size: 1.65rem;
+  }
+
+  .inputWrap input {
+    font-size: 1rem;
+    padding: 0.76rem 2.45rem 0.76rem 2.45rem;
+  }
+
+  .otpBoxes {
+    gap: 0.35rem;
+  }
+
+  .otpBox {
+    height: 46px;
+    font-size: 1.12rem;
+    border-radius: 12px;
+  }
+}

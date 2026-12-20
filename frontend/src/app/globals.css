@@ -36,6 +36,7 @@
 
 html {
   background-color: var(--background);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -46,6 +47,7 @@ body {
   color: var(--foreground);
   font-family: var(--font-body), var(--font-body-arm), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Persistent soft glowing backdrop behind all glass surfaces */
@@ -144,6 +146,7 @@ main {
   position: relative;
   background: transparent;
   min-height: 100vh;
+  min-height: 100svh;
 }
 
 a {
@@ -178,9 +181,25 @@ a {
   transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
-.aesthetic-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--glow-salmon), var(--glass-inset);
+@media (hover: hover) {
+  .aesthetic-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--glow-salmon), var(--glass-inset);
+  }
+}
+
+@media (max-width: 768px) {
+  .ambient-glow-orb {
+    filter: blur(64px);
+    opacity: 0.46;
+  }
+
+  .ambient-glow-orb-1,
+  .ambient-glow-orb-2,
+  .ambient-glow-orb-3 {
+    width: 340px;
+    height: 340px;
+  }
 }
 
 .glass-modal {

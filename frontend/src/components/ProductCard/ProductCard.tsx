@@ -57,9 +57,8 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
       onClick={() => onClick(product)}
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-50px" }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
-      whileHover={{ y: -8 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: 0.45, ease: "easeOut" }}
     >
       <motion.button
         className={styles.likeBtn}
@@ -86,16 +85,16 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
             alt={product.name?.en || 'Product'}
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
-            style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '8px' }}
+            className={styles.productImg}
           />
         ) : (
-          <span style={{ fontSize: '3rem', position: 'relative', zIndex: 10 }}>
+          <span className={styles.productEmoji}>
             {rawImg && !isMediaUrl(rawImg) ? rawImg : (product.images?.[0] || '✨')}
           </span>
         )}
       </div>
-      <div style={{ flex: 1 }}>
-        <p style={{ fontSize: '0.8rem', color: '#8c7068', marginBottom: '0.2rem' }}>
+      <div className={styles.infoBlock}>
+        <p className={styles.categoryLabel}>
           {translateCategory(product.category, lang)}
         </p>
         <h3 className={styles.productName}>{product.name[lang as keyof typeof product.name] || product.name.en}</h3>

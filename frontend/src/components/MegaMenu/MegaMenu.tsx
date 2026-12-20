@@ -1,12 +1,27 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import styles from './MegaMenu.module.css';
 import categoriesData from '@/constants/categories.json';
 import { useLanguage } from '@/context/LanguageContext';
-import { Menu, X, ChevronRight, ChevronLeft, ArrowUpRight } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { useCart } from '@/context/CartContext';
+import {
+  Menu,
+  X,
+  ChevronRight,
+  ChevronDown,
+  ArrowUpRight,
+  Sparkles,
+  Heart,
+  ShoppingBag,
+  Package,
+  User,
+  ShieldCheck,
+} from 'lucide-react';
 
 interface CategoryTranslation {
   en: string;
@@ -32,6 +47,12 @@ interface Category {
 }
 
 const CATEGORIES = categoriesData as Category[];
+
+const LANGUAGES = [
+  { code: 'arm', flag: '🇦🇲', label: 'Հայ' },
+  { code: 'en', flag: '🇺🇸', label: 'Eng' },
+  { code: 'ru', flag: '🇷🇺', label: 'Рус' },
+];
 
 const SubSubcategoryPanel = ({
   parentName,
@@ -164,11 +185,78 @@ const SubcategoryPanel = ({
 };
 
 export default function MegaMenu() {
-  const { lang } = useLanguage();
+  const { lang, setLang } = useLanguage();
+  const {
+    isAuthenticated,
+    openLoginModal,
+    openFavoritesDrawer,
+    closeFavoritesDrawer,
+    userRole,
+  } = useAuth();
+  const { openCartDrawer, openOrdersDrawer, closeCartDrawer, totalItems } = useCart();
+
+  const [isMounted, setIsMounted] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [activeSubcategory, setActiveSubcategory] = useState<string | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMobileMenuOpen(false);
+    };
+    document.addEventListener('keydown', handleEsc);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [isMobileMenuOpen]);
+
+  const drawerLabels = (() => {
+    if (lang === 'arm') {
+      return {
+        allCatalog: 'Տեսականի',
+        wishlist: 'Նախընտրած',
+        bag: 'Զամբյուղ',
+        orders: 'Պատվերներ',
+        login: 'Մուտք',
+        admin: 'Ադմին',
+        categories: 'Կատեգորիաներ',
+        viewAll: 'Տեսնել բոլորը',
+      };
+    }
+    if (lang === 'ru') {
+      return {
+        allCatalog: 'Каталог',
+        wishlist: 'Избранное',
+        bag: 'Корзина',
+        orders: 'Заказы',
+        login: 'Войти',
+        admin: 'Админ',
+        categories: 'Категории',
+        viewAll: 'Смотреть все',
+      };
+    }
+    return {
+      allCatalog: 'All Catalog',
+      wishlist: 'Wishlist',
+      bag: 'Your Bag',
+      orders: 'My Orders',
+      login: 'Log in',
+      admin: 'Admin',
+      categories: 'Categories',
+      viewAll: 'View all',
+    };
+  })();
 
   const closeDesktopMenu = () => {
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
@@ -219,6 +307,278 @@ export default function MegaMenu() {
   const toggleMobileSub = (id: string) => {
     setMobileExpandedSub((prev) => (prev === id ? null : id));
   };
+
+  const mobileDrawerPortal =
+    isMounted &&
+    createPortal(
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <motion.div
+            key="mobile-menu-overlay"
+            className={styles.mobileDrawerOverlay}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            onClick={() => setIsMobileMenuOpen(false)}
+          >
+            <motion.aside
+              className={styles.mobileDrawer}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Navigation menu"
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className={styles.drawerHeader}>
+                <Link
+                  href="/"
+                  className={styles.drawerBrandLink}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  <img src="/logo.png" alt="OnegaShop" className={styles.logoImage} />
+                </Link>
+                <button
+                  type="button"
+                  className={styles.drawerCloseBtn}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  aria-label="Close menu"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              {/* Segmented Glass Language Switcher */}
+              <div className={styles.drawerTopSection}>
+                <div className={styles.mobileLangBar} role="group" aria-label="Language selector">
+                  {LANGUAGES.map((item) => (
+                    <button
+                      key={item.code}
+                      type="button"
+                      className={`${styles.mobileLangBtn} ${
+                        lang === item.code ? styles.mobileLangBtnActive : ''
+                      }`}
+                      onClick={() => setLang(item.code)}
+                    >
+                      <span>{item.flag}</span>
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Quick Atelier Shortcuts */}
+                <div className={styles.quickShortcutsGrid}>
+                  <Link
+                    href="/products"
+                    className={styles.shortcutTile}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    <Sparkles size={16} className={styles.shortcutIcon} />
+                    <span>{drawerLabels.allCatalog}</span>
+                  </Link>
+
+                  <button
+                    type="button"
+                    className={styles.shortcutTile}
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      closeCartDrawer();
+                      if (isAuthenticated) {
+                        openFavoritesDrawer();
+                      } else {
+                        openLoginModal();
+                      }
+                    }}
+                  >
+                    <Heart size={16} className={styles.shortcutIcon} />
+                    <span>{drawerLabels.wishlist}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.shortcutTile}
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      closeFavoritesDrawer();
+                      openCartDrawer();
+                    }}
+                  >
+                    <ShoppingBag size={16} className={styles.shortcutIcon} />
+                    <span>{drawerLabels.bag}</span>
+                    {totalItems > 0 && <span className={styles.shortcutBadge}>{totalItems}</span>}
+                  </button>
+
+                  {isAuthenticated ? (
+                    userRole === 'ADMIN' ? (
+                      <Link
+                        href="/admin"
+                        className={styles.shortcutTile}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      >
+                        <ShieldCheck size={16} className={styles.shortcutIcon} />
+                        <span>{drawerLabels.admin}</span>
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        className={styles.shortcutTile}
+                        onClick={() => {
+                          setIsMobileMenuOpen(false);
+                          closeFavoritesDrawer();
+                          openOrdersDrawer();
+                        }}
+                      >
+                        <Package size={16} className={styles.shortcutIcon} />
+                        <span>{drawerLabels.orders}</span>
+                      </button>
+                    )
+                  ) : (
+                    <button
+                      type="button"
+                      className={styles.shortcutTile}
+                      onClick={() => {
+                        setIsMobileMenuOpen(false);
+                        openLoginModal();
+                      }}
+                    >
+                      <User size={16} className={styles.shortcutIcon} />
+                      <span>{drawerLabels.login}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className={styles.drawerSectionEyebrow}>{drawerLabels.categories}</div>
+
+              <div className={styles.drawerContent}>
+                {CATEGORIES.map((category) => {
+                  const hasSubs = Boolean(category.subcategories && category.subcategories.length > 0);
+                  const isCatOpen = mobileExpandedCat === category.id;
+                  const catTitle =
+                    category.name[lang as keyof CategoryTranslation] || category.name.en;
+
+                  return (
+                    <div key={category.id} className={styles.mobileAccordionItem}>
+                      <div className={styles.mobileAccordionHeader}>
+                        <Link
+                          href={`/products?category=${category.id}`}
+                          onClick={() => setIsMobileMenuOpen(false)}
+                          className={styles.mobileLink}
+                        >
+                          {catTitle}
+                        </Link>
+                        {hasSubs && (
+                          <button
+                            type="button"
+                            className={`${styles.expandBtn} ${isCatOpen ? styles.expandBtnOpen : ''}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleMobileCat(category.id);
+                            }}
+                            aria-expanded={isCatOpen}
+                            aria-label="Toggle subcategories"
+                          >
+                            <ChevronDown size={17} />
+                          </button>
+                        )}
+                      </div>
+
+                      <AnimatePresence initial={false}>
+                        {isCatOpen && category.subcategories && (
+                          <motion.div
+                            className={styles.mobileSubcategories}
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.22, ease: 'easeOut' }}
+                          >
+                            <Link
+                              href={`/products?category=${category.id}`}
+                              onClick={() => setIsMobileMenuOpen(false)}
+                              className={styles.mobileViewAllRow}
+                            >
+                              <span>
+                                {drawerLabels.viewAll} · {catTitle}
+                              </span>
+                              <ArrowUpRight size={14} />
+                            </Link>
+
+                            {category.subcategories.map((sub) => {
+                              const hasSubSubs = Boolean(
+                                sub.subcategories && sub.subcategories.length > 0,
+                              );
+                              const isSubOpen = mobileExpandedSub === sub.id;
+
+                              return (
+                                <div key={sub.id} className={styles.mobileSubAccordionItem}>
+                                  <div className={styles.mobileSubAccordionHeader}>
+                                    <Link
+                                      href={`/products?category=${category.id}&subcategory=${sub.id}`}
+                                      onClick={() => setIsMobileMenuOpen(false)}
+                                      className={styles.mobileSubLink}
+                                    >
+                                      {sub.name[lang as keyof CategoryTranslation] || sub.name.en}
+                                    </Link>
+                                    {hasSubSubs && (
+                                      <button
+                                        type="button"
+                                        className={`${styles.expandBtn} ${styles.expandBtnSm} ${
+                                          isSubOpen ? styles.expandBtnOpen : ''
+                                        }`}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          toggleMobileSub(sub.id);
+                                        }}
+                                        aria-expanded={isSubOpen}
+                                        aria-label="Toggle nested subcategories"
+                                      >
+                                        <ChevronDown size={15} />
+                                      </button>
+                                    )}
+                                  </div>
+
+                                  <AnimatePresence initial={false}>
+                                    {isSubOpen && sub.subcategories && (
+                                      <motion.div
+                                        className={styles.mobileSubSubcategories}
+                                        initial={{ height: 0, opacity: 0 }}
+                                        animate={{ height: 'auto', opacity: 1 }}
+                                        exit={{ height: 0, opacity: 0 }}
+                                        transition={{ duration: 0.18, ease: 'easeOut' }}
+                                      >
+                                        {sub.subcategories.map((subsub) => (
+                                          <Link
+                                            key={subsub.id}
+                                            href={`/products?category=${category.id}&subcategory=${sub.id}&subsubcategory=${subsub.id}`}
+                                            onClick={() => setIsMobileMenuOpen(false)}
+                                            className={styles.mobileSubSubLink}
+                                          >
+                                            {subsub.name[lang as keyof CategoryTranslation] ||
+                                              subsub.name.en}
+                                          </Link>
+                                        ))}
+                                      </motion.div>
+                                    )}
+                                  </AnimatePresence>
+                                </div>
+                              );
+                            })}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  );
+                })}
+              </div>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>,
+      document.body,
+    );
 
   return (
     <>
@@ -271,143 +631,11 @@ export default function MegaMenu() {
           onClick={() => setIsMobileMenuOpen(true)}
           aria-label="Open menu"
         >
-          <Menu size={24} />
+          <Menu size={22} />
         </button>
       </div>
 
-      {/* Mobile Drawer Menu */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div
-            key="mobile-menu-overlay"
-            className={styles.mobileDrawerOverlay}
-            style={{ pointerEvents: isMobileMenuOpen ? 'auto' : 'none' }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, pointerEvents: 'none' }}
-            onClick={() => setIsMobileMenuOpen(false)}
-          >
-            <motion.div
-              className={styles.mobileDrawer}
-              initial={{ x: '-100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '-100%' }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className={styles.drawerHeader}>
-                <img src="/logo.png" alt="OnegaShop" className={styles.logoImage} />
-                <button
-                  type="button"
-                  className={styles.drawerCloseBtn}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  aria-label="Close menu"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-
-              <div className={styles.drawerContent}>
-                {CATEGORIES.map((category) => (
-                  <div key={category.id} className={styles.mobileAccordionItem}>
-                    <div className={styles.mobileAccordionHeader}>
-                      <Link
-                        href={`/products?category=${category.id}`}
-                        onClick={() => setIsMobileMenuOpen(false)}
-                        className={styles.mobileLink}
-                      >
-                        {category.name[lang as keyof CategoryTranslation] || category.name.en}
-                      </Link>
-                      {category.subcategories && category.subcategories.length > 0 && (
-                        <button
-                          type="button"
-                          className={styles.expandBtn}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleMobileCat(category.id);
-                          }}
-                          aria-label="Toggle subcategories"
-                        >
-                          {mobileExpandedCat === category.id ? (
-                            <ChevronLeft size={18} />
-                          ) : (
-                            <ChevronRight size={18} />
-                          )}
-                        </button>
-                      )}
-                    </div>
-
-                    <AnimatePresence>
-                      {mobileExpandedCat === category.id && category.subcategories && (
-                        <motion.div
-                          className={styles.mobileSubcategories}
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                        >
-                          {category.subcategories.map((sub) => (
-                            <div key={sub.id} className={styles.mobileSubAccordionItem}>
-                              <div className={styles.mobileSubAccordionHeader}>
-                                <Link
-                                  href={`/products?category=${category.id}&subcategory=${sub.id}`}
-                                  onClick={() => setIsMobileMenuOpen(false)}
-                                  className={styles.mobileSubLink}
-                                >
-                                  {sub.name[lang as keyof CategoryTranslation] || sub.name.en}
-                                </Link>
-                                {sub.subcategories && sub.subcategories.length > 0 && (
-                                  <button
-                                    type="button"
-                                    className={styles.expandBtn}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      toggleMobileSub(sub.id);
-                                    }}
-                                    aria-label="Toggle nested subcategories"
-                                  >
-                                    {mobileExpandedSub === sub.id ? (
-                                      <ChevronLeft size={15} />
-                                    ) : (
-                                      <ChevronRight size={15} />
-                                    )}
-                                  </button>
-                                )}
-                              </div>
-
-                              <AnimatePresence>
-                                {mobileExpandedSub === sub.id && sub.subcategories && (
-                                  <motion.div
-                                    className={styles.mobileSubSubcategories}
-                                    initial={{ height: 0, opacity: 0 }}
-                                    animate={{ height: 'auto', opacity: 1 }}
-                                    exit={{ height: 0, opacity: 0 }}
-                                  >
-                                    {sub.subcategories.map((subsub) => (
-                                      <Link
-                                        key={subsub.id}
-                                        href={`/products?category=${category.id}&subcategory=${sub.id}&subsubcategory=${subsub.id}`}
-                                        onClick={() => setIsMobileMenuOpen(false)}
-                                        className={styles.mobileSubSubLink}
-                                      >
-                                        {subsub.name[lang as keyof CategoryTranslation] ||
-                                          subsub.name.en}
-                                      </Link>
-                                    ))}
-                                  </motion.div>
-                                )}
-                              </AnimatePresence>
-                            </div>
-                          ))}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {mobileDrawerPortal}
     </>
   );
 }

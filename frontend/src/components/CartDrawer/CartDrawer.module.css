@@ -905,12 +905,46 @@
     top: 0;
     right: 0;
     bottom: 0;
+    height: 100dvh;
     border-radius: 0;
     width: 100vw;
     max-width: 100vw;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .header {
+    padding: 1rem 1.1rem 0.8rem;
+  }
+
+  .tabsWrapper {
+    padding: 0 1.1rem 0.85rem;
+  }
+
+  .content {
+    padding: 0.95rem 1.05rem;
+  }
+
+  .removeBtn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .qtyBtn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .footer {
+    padding: 0.95rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom, 0px));
   }
 
   .inputRow {
     grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+
+  .inputFieldWrap input {
+    font-size: 1rem;
+    padding: 0.65rem 0.78rem 0.65rem 2.15rem;
   }
 }

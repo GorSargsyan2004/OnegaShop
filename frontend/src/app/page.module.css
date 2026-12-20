@@ -212,20 +212,27 @@
   transition: color 0.4s ease;
 }
 
-.quickPill:hover {
-  background: linear-gradient(
-    135deg,
-    rgba(var(--salmon-rgb), 0.92) 0%,
-    rgba(var(--salmon-deep-rgb), 0.96) 100%
-  );
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.52);
-  transform: translateY(-2px);
-  box-shadow: var(--glow-salmon);
+@media (hover: hover) {
+  .quickPill:hover {
+    background: linear-gradient(
+      135deg,
+      rgba(var(--salmon-rgb), 0.92) 0%,
+      rgba(var(--salmon-deep-rgb), 0.96) 100%
+    );
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.52);
+    transform: translateY(-2px);
+    box-shadow: var(--glow-salmon);
+  }
+
+  .quickPill:hover .quickPillIcon {
+    color: #ffffff;
+  }
 }
 
-.quickPill:hover .quickPillIcon {
-  color: #ffffff;
+.quickPill:active {
+  transform: scale(0.97);
+  background: rgba(var(--salmon-rgb), 0.18);
 }
 
 .section {
@@ -399,20 +406,106 @@
 }
 
 @media (max-width: 768px) {
+  .stageOrb {
+    filter: blur(68px);
+  }
+
+  .stageOrbTopLeft,
+  .stageOrbMidRight,
+  .stageOrbBottomLeft {
+    width: 340px;
+    height: 340px;
+  }
+
+  .stageOrbCenterBeam {
+    width: 380px;
+    height: 220px;
+    filter: blur(62px);
+  }
+
   .main {
-    padding: 1.75rem 1.25rem 4rem;
+    padding: 1.35rem 1rem 3.5rem;
   }
 
   .quickPillsBar {
-    border-radius: 24px;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    border-radius: 9999px;
+    padding: 0.45rem 0.58rem;
+    gap: 0.48rem;
+    margin: 0 auto 1.25rem;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .quickPillsBar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .quickPill {
+    flex-shrink: 0;
+    white-space: nowrap;
+    scroll-snap-align: start;
+    padding: 0.5rem 0.95rem;
+    font-size: 0.82rem;
+  }
+
+  .section {
+    margin-top: 1.5rem;
+  }
+
+  .sectionHeader {
+    margin: 2.15rem 0 1.4rem;
+    gap: 0.5rem;
+  }
+
+  .sectionTitle {
+    font-size: clamp(1.58rem, 6.2vw, 2.15rem);
+  }
+
+  .scrollButton {
+    display: none;
+  }
+
+  .horizontalScroll {
+    margin: 0 -1rem;
+    padding: 0.6rem 1rem 1.1rem;
+    gap: 0.95rem;
+    scroll-padding-inline: 1rem;
+  }
+
+  .scrollItem {
+    flex: 0 0 min(80vw, 296px);
+    scroll-snap-align: start;
+  }
+}
+
+@media (max-width: 640px) {
+  .main {
+    padding: 1.15rem 0.85rem 3.25rem;
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .skeletonCard {
     padding: 0.75rem;
+    border-radius: 18px;
+    gap: 0.55rem;
   }
 
-  .scrollLeft {
-    left: -6px;
+  .skeletonBtn {
+    height: 34px;
   }
+}
 
-  .scrollRight {
-    right: -6px;
+@media (max-width: 340px) {
+  .grid {
+    grid-template-columns: 1fr;
   }
 }

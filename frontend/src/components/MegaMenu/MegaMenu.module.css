@@ -330,9 +330,15 @@
 /* Mobile Drawer */
 .mobileTrigger {
   display: flex;
+  align-items: center;
+  order: 0;
+  margin-right: 0.1rem;
 }
 
 .iconBtn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
   background: none;
   border: none;
   cursor: pointer;
@@ -340,15 +346,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.iconBtn:active {
+  background: rgba(var(--salmon-rgb), 0.16);
 }
 
 .mobileDrawerOverlay {
   position: fixed;
   inset: 0;
-  background: rgba(34, 24, 21, 0.34);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  z-index: 1050;
+  background: rgba(24, 18, 16, 0.34);
+  backdrop-filter: blur(10px) saturate(135%);
+  -webkit-backdrop-filter: blur(10px) saturate(135%);
+  z-index: 2100;
 }
 
 .mobileDrawer {
@@ -356,61 +367,180 @@
   top: 0;
   bottom: 0;
   left: 0;
-  width: 82%;
-  max-width: 330px;
-  border-radius: 0 24px 24px 0;
+  width: min(86vw, 350px);
+  height: 100vh;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  border-radius: 0 26px 26px 0;
   background:
     linear-gradient(
       160deg,
       rgba(var(--salmon-rgb), 0.08) 0%,
-      rgba(var(--salmon-soft-rgb), 0.06) 100%
+      rgba(var(--salmon-soft-rgb), 0.04) 55%,
+      rgba(var(--salmon-rgb), 0.06) 100%
     ),
-    linear-gradient(160deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 250, 246, 0.9) 100%);
-  backdrop-filter: blur(28px) saturate(185%);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
-  border-right: 1px solid rgba(var(--salmon-rgb), 0.32);
-  z-index: 1051;
+    linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 250, 246, 0.86) 100%);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border-right: 1px solid rgba(var(--salmon-rgb), 0.38);
+  z-index: 2101;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  box-shadow: 16px 0 44px rgba(43, 33, 31, 0.18), var(--glass-inset);
+  overscroll-behavior: contain;
+  box-shadow:
+    18px 0 50px rgba(34, 24, 21, 0.2),
+    0 0 24px rgba(var(--salmon-rgb), 0.14),
+    inset 0 1px 1px rgba(255, 255, 255, 0.88);
 }
 
 .drawerHeader {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1rem 1.15rem;
-  border-bottom: 1px solid rgba(var(--salmon-rgb), 0.2);
+  padding: 0.85rem 1.05rem 0.75rem;
+  border-bottom: 1px solid rgba(var(--salmon-rgb), 0.18);
+  flex-shrink: 0;
+}
+
+.drawerBrandLink {
+  display: inline-flex;
+  align-items: center;
 }
 
 .logoImage {
-  height: 36px;
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(34, 24, 21, 0.32));
 }
 
 .drawerCloseBtn {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  border: 1px solid rgba(var(--salmon-rgb), 0.28);
-  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(var(--salmon-rgb), 0.32);
+  background: rgba(255, 255, 255, 0.68);
   color: #2b211f;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
   transition: all 0.22s ease;
 }
 
-.drawerCloseBtn:hover {
+.drawerCloseBtn:active {
   background: var(--salmon);
   border-color: var(--salmon);
   color: #ffffff;
-  transform: rotate(90deg);
+}
+
+.drawerTopSection {
+  padding: 0.85rem 1rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  flex-shrink: 0;
+}
+
+.mobileLangBar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.3rem;
+  padding: 0.26rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(var(--salmon-rgb), 0.26);
+  box-shadow: inset 0 1px 2px rgba(34, 24, 21, 0.05);
+}
+
+.mobileLangBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  padding: 0.46rem 0.4rem;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: #4f3d38;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mobileLangBtnActive {
+  background: linear-gradient(135deg, var(--salmon) 0%, var(--salmon-deep) 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(var(--salmon-rgb), 0.28);
+}
+
+.quickShortcutsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.shortcutTile {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48rem;
+  padding: 0.62rem 0.75rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(var(--salmon-rgb), 0.24);
+  color: #2b211f;
+  font-family: inherit;
+  font-size: 0.83rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.16s ease;
+}
+
+.shortcutTile:active {
+  transform: scale(0.98);
+  background: rgba(var(--salmon-rgb), 0.14);
+}
+
+.shortcutIcon {
+  color: var(--salmon);
+  flex-shrink: 0;
+}
+
+.shortcutBadge {
+  margin-left: auto;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: var(--salmon);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.drawerSectionEyebrow {
+  padding: 0.45rem 1.15rem 0.2rem;
+  font-size: 0.69rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--salmon-ink);
 }
 
 .drawerContent {
-  padding: 0.75rem 0.65rem;
+  padding: 0.25rem 0.75rem 1.25rem;
+  flex: 1;
 }
 
 .mobileAccordionItem {
@@ -421,68 +551,170 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.85rem 0.65rem;
-  cursor: pointer;
+  gap: 0.4rem;
+  padding: 0.45rem 0.35rem;
 }
 
 .mobileLink {
   text-decoration: none;
   color: #2b211f;
   font-weight: 600;
-  font-size: 1.02rem;
+  font-size: 0.98rem;
+  padding: 0.42rem 0.25rem;
   flex: 1;
 }
 
 .expandBtn {
   background: rgba(var(--salmon-rgb), 0.1);
-  border: none;
+  border: 1px solid rgba(var(--salmon-rgb), 0.2);
   border-radius: 50%;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   color: var(--salmon-ink);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.22s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.expandBtnSm {
+  width: 32px;
+  height: 32px;
+}
+
+.expandBtnOpen {
+  transform: rotate(180deg);
+  background: rgba(var(--salmon-rgb), 0.2);
+  color: var(--salmon);
 }
 
 .mobileSubcategories {
-  background: rgba(255, 255, 255, 0.42);
-  border-radius: 12px;
-  margin-bottom: 0.45rem;
+  background: rgba(255, 255, 255, 0.52);
+  border: 1px solid rgba(var(--salmon-rgb), 0.16);
+  border-radius: 15px;
+  margin: 0.1rem 0.15rem 0.55rem;
   overflow: hidden;
+}
+
+.mobileViewAllRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.58rem 0.85rem;
+  font-size: 0.79rem;
+  font-weight: 700;
+  color: var(--salmon);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(var(--salmon-rgb), 0.13);
+  background: rgba(var(--salmon-rgb), 0.05);
+}
+
+.mobileSubAccordionItem {
+  border-bottom: 1px solid rgba(var(--salmon-rgb), 0.1);
+}
+
+.mobileSubAccordionItem:last-child {
+  border-bottom: none;
 }
 
 .mobileSubAccordionHeader {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.62rem 0.75rem 0.62rem 1.25rem;
-  cursor: pointer;
+  gap: 0.35rem;
+  padding: 0.38rem 0.55rem 0.38rem 0.9rem;
 }
 
 .mobileSubLink {
   text-decoration: none;
   color: var(--salmon-ink);
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
+  padding: 0.35rem 0;
   flex: 1;
 }
 
 .mobileSubSubcategories {
-  background: rgba(var(--salmon-rgb), 0.08);
+  background: rgba(var(--salmon-rgb), 0.07);
   overflow: hidden;
+  padding: 0.2rem 0;
 }
 
 .mobileSubSubLink {
   display: block;
   text-decoration: none;
   color: #3d2f2b;
-  padding: 0.48rem 1rem 0.48rem 2.1rem;
-  font-size: 0.88rem;
+  padding: 0.54rem 0.9rem 0.54rem 1.65rem;
+  font-size: 0.86rem;
+  font-weight: 500;
   transition: color 0.18s ease;
 }
 
-.mobileSubSubLink:hover {
+.mobileSubSubLink:active {
   color: var(--salmon);
+}
+
+/* Smoked crystal glass adaptation when opened over dark hero themes on / */
+:global(html[data-hero-ink='light']) .mobileDrawer {
+  background:
+    linear-gradient(
+      160deg,
+      rgba(var(--salmon-rgb), 0.14) 0%,
+      rgba(var(--salmon-soft-rgb), 0.05) 55%,
+      rgba(var(--salmon-rgb), 0.1) 100%
+    ),
+    linear-gradient(155deg, rgba(22, 18, 19, 0.88) 0%, rgba(16, 13, 14, 0.92) 100%);
+  border-right-color: rgba(var(--salmon-soft-rgb), 0.4);
+  box-shadow:
+    18px 0 54px rgba(0, 0, 0, 0.48),
+    0 0 24px rgba(var(--salmon-soft-rgb), 0.14),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22);
+}
+
+:global(html[data-hero-ink='light']) .drawerHeader {
+  border-bottom-color: rgba(var(--salmon-soft-rgb), 0.2);
+}
+
+:global(html[data-hero-ink='light']) .drawerCloseBtn,
+:global(html[data-hero-ink='light']) .mobileLangBar,
+:global(html[data-hero-ink='light']) .shortcutTile,
+:global(html[data-hero-ink='light']) .mobileSubcategories {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(var(--salmon-soft-rgb), 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+:global(html[data-hero-ink='light']) .drawerCloseBtn,
+:global(html[data-hero-ink='light']) .mobileLink,
+:global(html[data-hero-ink='light']) .shortcutTile,
+:global(html[data-hero-ink='light']) .mobileSubSubLink {
+  color: #fffdfb;
+}
+
+:global(html[data-hero-ink='light']) .mobileLangBtn {
+  color: rgba(255, 253, 251, 0.82);
+}
+
+:global(html[data-hero-ink='light']) .mobileLangBtnActive {
+  color: #ffffff;
+}
+
+:global(html[data-hero-ink='light']) .drawerSectionEyebrow,
+:global(html[data-hero-ink='light']) .mobileSubLink,
+:global(html[data-hero-ink='light']) .mobileViewAllRow,
+:global(html[data-hero-ink='light']) .shortcutIcon {
+  color: var(--salmon-soft);
+}
+
+:global(html[data-hero-ink='light']) .expandBtn {
+  background: rgba(var(--salmon-soft-rgb), 0.14);
+  border-color: rgba(var(--salmon-soft-rgb), 0.28);
+  color: var(--salmon-soft);
+}
+
+:global(html[data-hero-ink='light']) .mobileAccordionItem,
+:global(html[data-hero-ink='light']) .mobileSubAccordionItem {
+  border-bottom-color: rgba(var(--salmon-soft-rgb), 0.14);
 }

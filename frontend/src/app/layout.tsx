@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Cormorant_Garamond,
   Plus_Jakarta_Sans,
@@ -41,6 +41,12 @@ const armSans = Noto_Sans_Armenian({
   variable: "--font-body-arm",
   display: "swap",
 });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   title: "Onega Cosmetics",
