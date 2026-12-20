@@ -23,13 +23,65 @@
   transition: background 0.8s ease, border-color 0.8s ease, box-shadow 0.8s ease;
 }
 
+.sidebarEmbedded {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0.25rem 0.25rem 0.75rem;
+}
+
 .panelHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
   padding-bottom: 0.85rem;
   margin-bottom: 0.35rem;
   border-bottom: 1px solid rgba(var(--salmon-rgb), 0.18);
+}
+
+.panelHeaderEmbedded {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 0.65rem 0 0.8rem;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 252, 249, 0.96) 0%,
+    rgba(255, 251, 248, 0.88) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.panelHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.embeddedCloseBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(var(--salmon-rgb), 0.3);
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.embeddedCloseBtn:active {
+  background: var(--salmon);
+  border-color: var(--salmon);
+  color: #ffffff;
 }
 
 .panelTitleGroup {
@@ -569,4 +621,55 @@
 
 .sortPillActive:hover {
   color: #ffffff;
+}
+
+@media (max-width: 900px) {
+  .treeRow {
+    padding: 0.56rem 0.6rem;
+    font-size: 0.93rem;
+  }
+
+  .checkboxLeft input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+  }
+
+  .expandToggle {
+    width: 32px;
+    height: 32px;
+    background: rgba(var(--salmon-rgb), 0.08);
+  }
+
+  .subRow {
+    padding: 0.45rem 0.5rem;
+  }
+
+  .subSelectBtn {
+    font-size: 0.89rem;
+    padding: 0.18rem 0;
+  }
+
+  .subSubBtn {
+    padding: 0.46rem 0.55rem;
+    font-size: 0.85rem;
+  }
+
+  .togglePill,
+  .sortPill {
+    min-height: 42px;
+    padding: 0.62rem 0.88rem;
+  }
+
+  /* 16px font prevents iOS Safari auto-zoom on focus */
+  .priceInput,
+  .brandSearchInput {
+    font-size: 1rem;
+    padding: 0.56rem 0.7rem;
+  }
+
+  .presetPill {
+    padding: 0.46rem 0.6rem;
+    font-size: 0.8rem;
+  }
 }

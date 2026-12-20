@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export default function ProductsBackgroundVideo() {
   const introRef = useRef<HTMLVideoElement>(null);
@@ -9,9 +9,37 @@ export default function ProductsBackgroundVideo() {
   const [isLoopActive, setIsLoopActive] = useState(false);
   const [loopAvailable, setLoopAvailable] = useState(true);
 
+  useEffect(() => {
+    const intro = introRef.current;
+    if (!intro) return;
+
+    const seekIntroToEndFrame = () => {
+      const jump = () => {
+        if (Number.isFinite(intro.duration) && intro.duration > 0.1) {
+          intro.currentTime = Math.max(0, intro.duration - 0.05);
+        }
+      };
+      if (intro.readyState >= 1) {
+        jump();
+      } else {
+        intro.addEventListener('loadedmetadata', jump, { once: true });
+      }
+    };
+
+    const p = intro.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        // Warm up loop video in background once intro playback begins
+        loopRef.current?.load();
+      }).catch(() => {
+        // iOS Low Power Mode or strict autoplay blocker: jump cleanly to the final logo frame
+        seekIntroToEndFrame();
+      });
+    }
+  }, []);
+
   const handleIntroEnded = () => {
     if (!loopAvailable || !loopRef.current) {
-      // Hold gracefully on the final logo frame of intro.mp4 until logo_loop.mp4 is added
       return;
     }
 
@@ -23,7 +51,7 @@ export default function ProductsBackgroundVideo() {
           setIsLoopActive(true);
         })
         .catch(() => {
-          // If autoplay or playback fails, keep showing the crisp final frame of intro.mp4
+          // Hold gracefully on the final logo frame of intro.mp4
         });
     } else {
       setIsLoopActive(true);
@@ -38,7 +66,7 @@ export default function ProductsBackgroundVideo() {
           loop
           muted
           playsInline
-          preload="auto"
+          preload="metadata"
           src="/logo_loop.mp4"
           onError={() => setLoopAvailable(false)}
           className="background-video"

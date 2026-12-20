@@ -13,6 +13,7 @@ import {
   ArrowUp,
   ArrowDown,
   Search,
+  X,
 } from 'lucide-react';
 import categoriesData from '@/constants/categories.json';
 import { useLanguage } from '@/context/LanguageContext';
@@ -67,6 +68,8 @@ interface CategorySidebarProps {
   onToggleOnlyNew: () => void;
   onSortChange: (sort: 'default' | 'lowToHigh' | 'highToLow') => void;
   onResetAll: () => void;
+  embedded?: boolean;
+  onClose?: () => void;
 }
 
 const CARE_NODE: CategoryTreeNode = {
@@ -104,6 +107,8 @@ const CategorySidebar: React.FC<CategorySidebarProps> = ({
   onToggleOnlyNew,
   onSortChange,
   onResetAll,
+  embedded = false,
+  onClose,
 }) => {
   const { lang } = useLanguage();
   const langKey = (lang === 'arm' || lang === 'ru' ? lang : 'en') as 'en' | 'ru' | 'arm';
@@ -219,9 +224,12 @@ const CategorySidebar: React.FC<CategorySidebarProps> = ({
   );
 
   return (
-    <aside className={styles.sidebar} aria-label={t.filters}>
+    <aside
+      className={`${styles.sidebar} ${embedded ? styles.sidebarEmbedded : ''}`}
+      aria-label={t.filters}
+    >
       {/* Unified Panel Top Bar */}
-      <div className={styles.panelHeader}>
+      <div className={`${styles.panelHeader} ${embedded ? styles.panelHeaderEmbedded : ''}`}>
         <div className={styles.panelTitleGroup}>
           <SlidersHorizontal size={17} className={styles.panelIcon} />
           <h2 className={styles.panelTitle}>{t.filters}</h2>
@@ -229,12 +237,24 @@ const CategorySidebar: React.FC<CategorySidebarProps> = ({
             <span className={styles.activeCountBadge}>{activeFilterCount}</span>
           )}
         </div>
-        {activeFilterCount > 0 && (
-          <button type="button" className={styles.resetBtn} onClick={onResetAll}>
-            <RotateCcw size={13} />
-            <span>{t.reset}</span>
-          </button>
-        )}
+        <div className={styles.panelHeaderActions}>
+          {activeFilterCount > 0 && (
+            <button type="button" className={styles.resetBtn} onClick={onResetAll}>
+              <RotateCcw size={13} />
+              <span>{t.reset}</span>
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              className={styles.embeddedCloseBtn}
+              onClick={onClose}
+              aria-label="Close filters"
+            >
+              <X size={18} />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* 1. 3-Level Category Accordion */}

@@ -2,7 +2,14 @@
 
 import React, { useState, useMemo, useEffect, useRef, Suspense, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Search, X, SlidersHorizontal } from 'lucide-react';
+import {
+  Search,
+  X,
+  SlidersHorizontal,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+} from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import styles from './page.module.css';
 import ProductCard from '@/components/ProductCard/ProductCard';
@@ -22,13 +29,30 @@ import {
   resetMainPageTheme,
 } from '@/config/heroThemes';
 
+const MOBILE_QUICK_CATEGORIES: Array<{
+  id: string;
+  label: { en: string; ru: string; arm: string };
+}> = [
+  { id: 'all', label: { en: 'All', ru: 'Все', arm: 'Բոլորը' } },
+  { id: 'makeup', label: { en: 'Makeup', ru: 'Макияж', arm: 'Դիմահարդարում' } },
+  { id: 'care', label: { en: 'Skincare', ru: 'Уход', arm: 'Խնամք' } },
+  { id: 'fragrance', label: { en: 'Fragrance', ru: 'Парфюмерия', arm: 'Օծանելիք' } },
+  { id: 'hair', label: { en: 'Hair', ru: 'Волосы', arm: 'Մազեր' } },
+  { id: 'nails', label: { en: 'Nails', ru: 'Ногти', arm: 'Եղունգներ' } },
+  { id: 'body', label: { en: 'Body', ru: 'Тело', arm: 'Մարմին' } },
+  { id: 'men', label: { en: 'Men', ru: 'Мужчинам', arm: 'Տղամարդկանց' } },
+];
+
 function normalizeCatKey(raw: string): string {
   const k = raw.trim().toLowerCase();
   return k === 'skincare' ? 'care' : k;
 }
 
 function getEffectivePrice(p: Product): number {
-  return p.discountPrice !== null && p.discountPrice !== undefined
+  return p.discountPrice !== null &&
+    p.discountPrice !== undefined &&
+    Number(p.discountPrice) > 0 &&
+    Number(p.discountPrice) < Number(p.price)
     ? Number(p.discountPrice)
     : Number(p.price);
 }
@@ -37,6 +61,7 @@ function ProductsPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { lang } = useLanguage();
+  const langKey = (lang === 'arm' || lang === 'ru' ? lang : 'en') as 'en' | 'ru' | 'arm';
 
   const [filters, setFilters] = useState<CatalogFilterState>({
     categories: [],
@@ -52,11 +77,19 @@ function ProductsPageContent() {
   });
   const [searchQuery, setSearchQuery] = useState('');
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
 
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  const isSelfUrlSyncRef = useRef(false);
+  const urlSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const filtersRef = useRef(filters);
+  const searchQueryRef = useRef(searchQuery);
+  filtersRef.current = filters;
+  searchQueryRef.current = searchQuery;
 
   // Color-only theme cycling every 30s on /products until the user manually picks a color
   const [themeIndex, setThemeIndex] = useState(0);
@@ -73,6 +106,7 @@ function ProductsPageContent() {
 
   useEffect(() => {
     return () => {
+      if (urlSyncTimerRef.current) clearTimeout(urlSyncTimerRef.current);
       resetMainPageTheme();
     };
   }, []);
@@ -80,22 +114,52 @@ function ProductsPageContent() {
   useEffect(() => {
     if (isThemeLocked) return;
     const timer = setInterval(() => {
-      // Ultra-gentle 4.2s ambient dissolve for automatic theme rotation
       transitionDurationRef.current = 4200;
       setThemeIndex((prev) => (prev + 1) % HERO_THEMES.length);
     }, HERO_ROTATION_INTERVAL_MS);
     return () => clearInterval(timer);
   }, [isThemeLocked]);
 
+  // Body scroll-lock & Escape key handler for mobile filter drawer
+  useEffect(() => {
+    if (!isMobileDrawerOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMobileDrawerOpen(false);
+    };
+    document.addEventListener('keydown', handleEsc);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [isMobileDrawerOpen]);
+
+  // Floating back-to-top button visibility on long catalog scrolls
+  useEffect(() => {
+    const onScroll = () => {
+      setShowScrollTop(window.scrollY > 520);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const handleSelectTheme = (idx: number) => {
-    // Smooth 1.1s glide when user manually picks a color swatch
     transitionDurationRef.current = 1100;
     setThemeIndex(idx);
     setIsThemeLocked(true);
   };
 
-  // Read filters from URL search params (works on initial load, MegaMenu clicks, and Back/Forward)
+  // Read filters from URL search params (initial load, MegaMenu navigation, Back/Forward)
   useEffect(() => {
+    if (isSelfUrlSyncRef.current) {
+      isSelfUrlSyncRef.current = false;
+      return;
+    }
+
     const catParam = searchParams.get('category');
     const subParam = searchParams.get('subcategory');
     const sub2Param = searchParams.get('subsubcategory');
@@ -143,8 +207,12 @@ function ProductsPageContent() {
     setSearchQuery(qParam);
   }, [searchParams]);
 
-  const syncUrl = useCallback(
+  const syncUrlImmediate = useCallback(
     (nextFilters: CatalogFilterState, nextQuery: string) => {
+      if (urlSyncTimerRef.current) {
+        clearTimeout(urlSyncTimerRef.current);
+        urlSyncTimerRef.current = null;
+      }
       const params = new URLSearchParams();
       if (nextFilters.categories.length > 0) {
         params.set('category', nextFilters.categories.join(','));
@@ -161,25 +229,52 @@ function ProductsPageContent() {
       if (nextQuery.trim()) params.set('q', nextQuery.trim());
 
       const qs = params.toString();
-      router.replace(qs ? `/products?${qs}` : '/products', { scroll: false });
+      const targetUrl = qs ? `/products?${qs}` : '/products';
+      const currentQs = searchParams.toString();
+      const currentUrl = currentQs ? `/products?${currentQs}` : '/products';
+      if (targetUrl === currentUrl) return;
+
+      isSelfUrlSyncRef.current = true;
+      router.replace(targetUrl, { scroll: false });
     },
-    [router],
+    [router, searchParams],
+  );
+
+  const syncUrlDebounced = useCallback(
+    (nextFilters: CatalogFilterState, nextQuery: string) => {
+      if (urlSyncTimerRef.current) clearTimeout(urlSyncTimerRef.current);
+      urlSyncTimerRef.current = setTimeout(() => {
+        syncUrlImmediate(nextFilters, nextQuery);
+      }, 280);
+    },
+    [syncUrlImmediate],
   );
 
   const updateFilters = useCallback(
-    (updater: (prev: CatalogFilterState) => CatalogFilterState) => {
+    (
+      updater: (prev: CatalogFilterState) => CatalogFilterState,
+      options?: { debounceUrl?: boolean },
+    ) => {
       setFilters((prev) => {
         const next = updater(prev);
-        syncUrl(next, searchQuery);
+        if (options?.debounceUrl) {
+          syncUrlDebounced(next, searchQueryRef.current);
+        } else {
+          syncUrlImmediate(next, searchQueryRef.current);
+        }
         return next;
       });
     },
-    [searchQuery, syncUrl],
+    [syncUrlDebounced, syncUrlImmediate],
   );
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
-    syncUrl(filters, value);
+    if (!value) {
+      syncUrlImmediate(filtersRef.current, '');
+    } else {
+      syncUrlDebounced(filtersRef.current, value);
+    }
   };
 
   useEffect(() => {
@@ -217,6 +312,9 @@ function ProductsPageContent() {
         inStock: 'In Stock',
         onSale: 'On Sale',
         newOnly: 'New Arrivals',
+        sortFeatured: 'Sort: Featured',
+        sortPriceAsc: 'Price: Low → High',
+        sortPriceDesc: 'Price: High → Low',
       },
       ru: {
         allProducts: 'Все товары',
@@ -229,6 +327,9 @@ function ProductsPageContent() {
         inStock: 'В наличии',
         onSale: 'Со скидкой',
         newOnly: 'Новинки',
+        sortFeatured: 'По умолчанию',
+        sortPriceAsc: 'Цена: по возр.',
+        sortPriceDesc: 'Цена: по убыв.',
       },
       arm: {
         allProducts: 'Բոլոր ապրանքները',
@@ -241,6 +342,9 @@ function ProductsPageContent() {
         inStock: 'Առկա',
         onSale: 'Զեղչված',
         newOnly: 'Նորույթներ',
+        sortFeatured: 'Լռելյայն',
+        sortPriceAsc: 'Գին՝ էժանից',
+        sortPriceDesc: 'Գին՝ թանկից',
       },
     };
     return translations[lang]?.[key] || translations.en[key] || key;
@@ -342,6 +446,7 @@ function ProductsPageContent() {
         (p) =>
           p.discountPrice !== null &&
           p.discountPrice !== undefined &&
+          Number(p.discountPrice) > 0 &&
           Number(p.discountPrice) < Number(p.price),
       );
     }
@@ -403,6 +508,44 @@ function ProductsPageContent() {
     });
   };
 
+  const handleSelectQuickCategory = (catId: string) => {
+    if (catId === 'all') {
+      updateFilters((prev) => ({
+        ...prev,
+        categories: [],
+        subcategory: null,
+        subsubcategory: null,
+      }));
+      return;
+    }
+    const norm = normalizeCatKey(catId);
+    updateFilters((prev) => {
+      const isSoleSelected =
+        prev.categories.length === 1 &&
+        normalizeCatKey(prev.categories[0]) === norm &&
+        !prev.subcategory &&
+        !prev.subsubcategory;
+      return {
+        ...prev,
+        categories: isSoleSelected ? [] : [catId],
+        subcategory: null,
+        subsubcategory: null,
+      };
+    });
+  };
+
+  const handleCycleMobileSort = () => {
+    updateFilters((prev) => {
+      const nextSort: CatalogFilterState['sortOrder'] =
+        prev.sortOrder === 'default'
+          ? 'lowToHigh'
+          : prev.sortOrder === 'lowToHigh'
+            ? 'highToLow'
+            : 'default';
+      return { ...prev, sortOrder: nextSort };
+    });
+  };
+
   const handleSelectSubcategory = (categoryId: string, subcategoryId: string) => {
     updateFilters((prev) => {
       const sameSub =
@@ -459,7 +602,7 @@ function ProductsPageContent() {
     };
     setFilters(empty);
     setSearchQuery('');
-    syncUrl(empty, '');
+    syncUrlImmediate(empty, '');
   };
 
   const activeFilterCount =
@@ -482,7 +625,14 @@ function ProductsPageContent() {
     return getTranslation('allProducts');
   })();
 
-  const filterPanelElement = (
+  const mobileSortLabel =
+    filters.sortOrder === 'lowToHigh'
+      ? getTranslation('sortPriceAsc')
+      : filters.sortOrder === 'highToLow'
+        ? getTranslation('sortPriceDesc')
+        : getTranslation('sortFeatured');
+
+  const renderFilterSidebar = (embedded = false) => (
     <CategorySidebar
       filters={filters}
       counts={filterCounts}
@@ -492,7 +642,7 @@ function ProductsPageContent() {
       onSelectSubsubcategory={handleSelectSubsubcategory}
       onToggleBrand={handleToggleBrand}
       onPriceChange={(minPrice, maxPrice) =>
-        updateFilters((prev) => ({ ...prev, minPrice, maxPrice }))
+        updateFilters((prev) => ({ ...prev, minPrice, maxPrice }), { debounceUrl: true })
       }
       onToggleInStock={() =>
         updateFilters((prev) => ({ ...prev, inStockOnly: !prev.inStockOnly }))
@@ -505,8 +655,12 @@ function ProductsPageContent() {
       }
       onSortChange={(sortOrder) => updateFilters((prev) => ({ ...prev, sortOrder }))}
       onResetAll={handleResetAll}
+      embedded={embedded}
+      onClose={embedded ? () => setIsMobileDrawerOpen(false) : undefined}
     />
   );
+
+  const normalizedSelectedCats = filters.categories.map(normalizeCatKey);
 
   return (
     <>
@@ -515,7 +669,7 @@ function ProductsPageContent() {
 
       <div className={styles.container}>
         {/* Desktop Unified Sticky Scrollable Filter Rail */}
-        <div className={styles.sidebarColumn}>{filterPanelElement}</div>
+        <div className={styles.sidebarColumn}>{renderFilterSidebar(false)}</div>
 
         <main className={styles.mainContent}>
           <div className={styles.catalogHeaderBar}>
@@ -526,37 +680,24 @@ function ProductsPageContent() {
               </span>
             </div>
 
+            {/* Color Theme Picker (rotates every 30s until manually selected) */}
+            <div className={styles.themeDots} role="group" aria-label="Color theme selector">
+              {HERO_THEMES.map((theme, idx) => (
+                <button
+                  key={theme.id}
+                  type="button"
+                  className={`${styles.themeDot} ${
+                    idx === themeIndex ? styles.themeDotActive : ''
+                  }`}
+                  style={{ backgroundColor: theme.salmon }}
+                  onClick={() => handleSelectTheme(idx)}
+                  aria-label={`Select ${theme.label} theme`}
+                  title={theme.label}
+                />
+              ))}
+            </div>
+
             <div className={styles.headerControls}>
-              {/* Color Theme Picker (rotates every 30s until manually selected) */}
-              <div className={styles.themeDots} role="group" aria-label="Color theme selector">
-                {HERO_THEMES.map((theme, idx) => (
-                  <button
-                    key={theme.id}
-                    type="button"
-                    className={`${styles.themeDot} ${
-                      idx === themeIndex ? styles.themeDotActive : ''
-                    }`}
-                    style={{ backgroundColor: theme.salmon }}
-                    onClick={() => handleSelectTheme(idx)}
-                    aria-label={`Select ${theme.label} theme`}
-                    title={theme.label}
-                  />
-                ))}
-              </div>
-
-              {/* Mobile Filter Drawer Trigger */}
-              <button
-                type="button"
-                className={styles.mobileFilterBtn}
-                onClick={() => setIsMobileDrawerOpen(true)}
-              >
-                <SlidersHorizontal size={15} />
-                <span>{getTranslation('filtersBtn')}</span>
-                {activeFilterCount > 0 && (
-                  <span className={styles.mobileFilterCount}>{activeFilterCount}</span>
-                )}
-              </button>
-
               <div className={styles.searchBar}>
                 <Search size={16} className={styles.searchIcon} />
                 <input
@@ -578,8 +719,64 @@ function ProductsPageContent() {
                   </button>
                 )}
               </div>
+
+              {/* Mobile Twin Action Bar: Filters Drawer + 1-Tap Sort Cycling Pill */}
+              <div className={styles.mobileActionRow}>
+                <button
+                  type="button"
+                  className={styles.mobileFilterBtn}
+                  onClick={() => setIsMobileDrawerOpen(true)}
+                >
+                  <SlidersHorizontal size={15} />
+                  <span>{getTranslation('filtersBtn')}</span>
+                  {activeFilterCount > 0 && (
+                    <span className={styles.mobileFilterCount}>{activeFilterCount}</span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  className={`${styles.mobileSortBtn} ${
+                    filters.sortOrder !== 'default' ? styles.mobileSortBtnActive : ''
+                  }`}
+                  onClick={handleCycleMobileSort}
+                >
+                  {filters.sortOrder === 'lowToHigh' ? (
+                    <ArrowUp size={15} />
+                  ) : filters.sortOrder === 'highToLow' ? (
+                    <ArrowDown size={15} />
+                  ) : (
+                    <ArrowUpDown size={15} />
+                  )}
+                  <span className={styles.mobileSortText}>{mobileSortLabel}</span>
+                </button>
+              </div>
             </div>
           </div>
+
+          {/* Mobile Quick-Category Swipe Rail (hidden on desktop where left sidebar is visible) */}
+          <nav className={styles.mobileCategoryRail} aria-label="Quick categories">
+            {MOBILE_QUICK_CATEGORIES.map((item) => {
+              const isActive =
+                item.id === 'all'
+                  ? filters.categories.length === 0 &&
+                    !filters.subcategory &&
+                    !filters.subsubcategory
+                  : normalizedSelectedCats.includes(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`${styles.mobileCatPill} ${
+                    isActive ? styles.mobileCatPillActive : ''
+                  }`}
+                  onClick={() => handleSelectQuickCategory(item.id)}
+                >
+                  {item.label[langKey]}
+                </button>
+              );
+            })}
+          </nav>
 
           {hasActiveChips && (
             <div className={styles.activeChipsBar}>
@@ -727,16 +924,33 @@ function ProductsPageContent() {
         </main>
       </div>
 
+      {/* Floating Back-to-Top Glass Pill on Long Catalog Scrolls */}
+      <AnimatePresence>
+        {showScrollTop && (
+          <motion.button
+            type="button"
+            className={styles.scrollTopBtn}
+            initial={{ opacity: 0, scale: 0.85, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.85, y: 12 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            aria-label="Scroll back to top"
+          >
+            <ArrowUp size={19} />
+          </motion.button>
+        )}
+      </AnimatePresence>
+
       {/* Mobile Slide-Over Frosted Glass Filter Drawer */}
       <AnimatePresence>
         {isMobileDrawerOpen && (
           <motion.div
             key="mobile-filter-overlay"
             className={styles.mobileDrawerOverlay}
-            style={{ pointerEvents: isMobileDrawerOpen ? 'auto' : 'none' }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0, pointerEvents: 'none' }}
+            exit={{ opacity: 0 }}
             transition={{ duration: 0.22 }}
             onClick={() => setIsMobileDrawerOpen(false)}
           />
@@ -745,22 +959,15 @@ function ProductsPageContent() {
           <motion.div
             key="mobile-filter-drawer"
             className={styles.mobileDrawer}
+            role="dialog"
+            aria-modal="true"
+            aria-label={getTranslation('filtersBtn')}
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className={styles.mobileDrawerTop}>
-              <button
-                type="button"
-                className={styles.mobileCloseBtn}
-                onClick={() => setIsMobileDrawerOpen(false)}
-                aria-label="Close filters"
-              >
-                <X size={20} />
-              </button>
-            </div>
-            <div className={styles.mobileDrawerScroll}>{filterPanelElement}</div>
+            <div className={styles.mobileDrawerScroll}>{renderFilterSidebar(true)}</div>
             <div className={styles.mobileDrawerFooter}>
               <button
                 type="button"

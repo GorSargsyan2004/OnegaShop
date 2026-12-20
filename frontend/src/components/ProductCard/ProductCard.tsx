@@ -28,11 +28,26 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
   const isFavorite = favorites.includes(product.id);
   const displayedLikes = getLikesCount(product.id, product.likesCount);
 
+  const pAny = product as any;
+  const rawQty = pAny.quantity !== undefined && pAny.quantity !== null ? Number(pAny.quantity) : undefined;
+  const isOutOfStock = pAny.isAvailable === false || (rawQty !== undefined && Number.isFinite(rawQty) && rawQty <= 0);
+
+  const basePrice = Number(product.price ?? 0);
+  const rawDisc = product.discountPrice;
+  const discPrice =
+    rawDisc !== null && rawDisc !== undefined && Number(rawDisc) > 0 && Number(rawDisc) < basePrice
+      ? Number(rawDisc)
+      : null;
+  const discountPercent =
+    discPrice !== null && basePrice > 0
+      ? Math.round(((basePrice - discPrice) / basePrice) * 100)
+      : 0;
+
   const getTranslation = (key: string) => {
     const translations: Record<string, Record<string, string>> = {
-      'en': { new: 'New', addToCart: 'Add to Cart' },
-      'ru': { new: 'Новинка', addToCart: 'В корзину' },
-      'arm': { new: 'Նոր', addToCart: 'Ավելացնել զամբյուղ' }
+      'en': { new: 'New', addToCart: 'Add to Cart', outOfStock: 'Out of Stock' },
+      'ru': { new: 'Новинка', addToCart: 'В корзину', outOfStock: 'Нет в наличии' },
+      'arm': { new: 'Նոր', addToCart: 'Ավելացնել զամբյուղ', outOfStock: 'Առկա չէ' }
     };
     return translations[lang]?.[key] || translations['en'][key];
   };
@@ -48,6 +63,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (isOutOfStock) return;
     addToCart(product);
   };
 
@@ -77,7 +93,14 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
         <span className={styles.likesCount}>{displayedLikes}</span>
       </motion.button>
 
-      {product.isNew && <span className={styles.badge}>{getTranslation('new')}</span>}
+      {(product.isNew || discountPercent > 0) && (
+        <div className={styles.badgesStack}>
+          {discountPercent > 0 && (
+            <span className={styles.saleBadge}>-{discountPercent}%</span>
+          )}
+          {product.isNew && <span className={styles.badge}>{getTranslation('new')}</span>}
+        </div>
+      )}
       <div className={styles.imagePlaceholder}>
         {isMediaUrl(rawImg) && !imgFailed ? (
           <img
@@ -99,8 +122,22 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
         </p>
         <h3 className={styles.productName}>{product.name[lang as keyof typeof product.name] || product.name.en}</h3>
       </div>
-      <p className={styles.productPrice}>{product.price.toLocaleString()} AMD</p>
-      <button className={styles.addBtn} onClick={handleAddToCart}>{getTranslation('addToCart')}</button>
+      <div className={styles.priceRow}>
+        <p className={styles.productPrice}>
+          {(discPrice !== null ? discPrice : basePrice).toLocaleString()} AMD
+        </p>
+        {discPrice !== null && (
+          <span className={styles.originalPrice}>{basePrice.toLocaleString()}</span>
+        )}
+      </div>
+      <button
+        type="button"
+        className={`${styles.addBtn} ${isOutOfStock ? styles.addBtnDisabled : ''}`}
+        onClick={handleAddToCart}
+        disabled={isOutOfStock}
+      >
+        {isOutOfStock ? getTranslation('outOfStock') : getTranslation('addToCart')}
+      </button>
     </motion.div>
   );
 };

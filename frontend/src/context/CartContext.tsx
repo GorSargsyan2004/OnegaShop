@@ -39,6 +39,19 @@ function getActiveUnitPrice(product: Product): number {
   return safeOrig;
 }
 
+function getMaxAllowedQty(product: Product): number {
+  const rawQty = (product as any).quantity;
+  const available = (product as any).isAvailable !== false;
+  if (!available) return 0;
+  if (rawQty !== undefined && rawQty !== null) {
+    const parsed = Number(rawQty);
+    if (Number.isFinite(parsed)) {
+      return Math.max(0, Math.floor(parsed));
+    }
+  }
+  return Infinity;
+}
+
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [hasHydrated, setHasHydrated] = useState(false);
@@ -79,15 +92,18 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [cartItems, hasHydrated]);
 
   const addToCart = useCallback((product: Product, quantity = 1) => {
+    const maxAllowed = getMaxAllowedQty(product);
+    if (maxAllowed <= 0) return;
     const safeQty = Math.max(1, Math.floor(quantity));
     setCartItems((prev) => {
       const existing = prev.find((item) => item.product.id === product.id);
       if (existing) {
+        const capped = Math.min(maxAllowed, existing.quantity + safeQty);
         return prev.map((item) =>
-          item.product.id === product.id ? { ...item, quantity: item.quantity + safeQty } : item,
+          item.product.id === product.id ? { ...item, quantity: capped } : item,
         );
       }
-      return [...prev, { product, quantity: safeQty }];
+      return [...prev, { product, quantity: Math.min(maxAllowed, safeQty) }];
     });
     setDrawerInitialTab('cart');
     setIsCartDrawerOpen(true);
@@ -100,7 +116,12 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const updateQuantity = useCallback((productId: number, quantity: number) => {
     if (quantity < 1) return;
     setCartItems((prev) =>
-      prev.map((item) => (item.product.id === productId ? { ...item, quantity } : item)),
+      prev.map((item) => {
+        if (item.product.id !== productId) return item;
+        const maxAllowed = getMaxAllowedQty(item.product);
+        const capped = maxAllowed > 0 ? Math.min(maxAllowed, Math.floor(quantity)) : item.quantity;
+        return { ...item, quantity: capped };
+      }),
     );
   }, []);
 

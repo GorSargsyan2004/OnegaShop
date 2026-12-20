@@ -147,16 +147,38 @@
   overflow: hidden;
 }
 
+.priceRow {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
 .productPrice {
   color: var(--salmon);
   font-weight: 700;
   font-size: 1.05rem;
 }
 
-.badge {
+.originalPrice {
+  color: #9e8a83;
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-decoration: line-through;
+}
+
+.badgesStack {
   position: absolute;
   top: 1rem;
   right: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+  z-index: 10;
+}
+
+.badge {
   background: linear-gradient(135deg, #f3dec1 0%, #dfc093 100%);
   color: #3a2a24;
   padding: 0.22rem 0.78rem;
@@ -165,8 +187,19 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  z-index: 10;
   box-shadow: 0 4px 10px rgba(155, 117, 75, 0.18);
+}
+
+.saleBadge {
+  background: linear-gradient(135deg, var(--salmon) 0%, var(--salmon-deep) 100%);
+  color: #ffffff;
+  padding: 0.2rem 0.68rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow: 0 4px 12px rgba(var(--salmon-rgb), 0.28);
 }
 
 .addBtn {
@@ -185,8 +218,17 @@
   transition: all 0.25s ease;
 }
 
+.addBtnDisabled,
+.addBtn:disabled {
+  background: rgba(185, 173, 169, 0.34);
+  color: #8b7a74;
+  border-color: rgba(185, 173, 169, 0.45);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
 @media (hover: hover) {
-  .addBtn:hover {
+  .addBtn:hover:not(:disabled) {
     background: var(--salmon);
     color: #ffffff;
     border-color: var(--salmon);
@@ -194,7 +236,7 @@
   }
 }
 
-.addBtn:active {
+.addBtn:active:not(:disabled) {
   background: var(--salmon);
   color: #ffffff;
   border-color: var(--salmon);
@@ -235,10 +277,19 @@
     font-size: 0.73rem;
   }
 
-  .badge {
+  .badgesStack {
     top: 0.52rem;
     right: 0.52rem;
+    gap: 0.22rem;
+  }
+
+  .badge {
     padding: 0.16rem 0.5rem;
+    font-size: 0.62rem;
+  }
+
+  .saleBadge {
+    padding: 0.15rem 0.46rem;
     font-size: 0.62rem;
   }
 
@@ -254,6 +305,10 @@
 
   .productPrice {
     font-size: 0.92rem;
+  }
+
+  .originalPrice {
+    font-size: 0.74rem;
   }
 
   .addBtn {
