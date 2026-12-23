@@ -31,4 +31,15 @@ export class ProductRedisService implements OnModuleInit, OnModuleDestroy {
     const res = await this.client.set(key, '1', 'EX', ttlSeconds, 'NX');
     return res === 'OK';
   }
+
+  async acquireLock(key: string, token: string, ttlSeconds: number): Promise<boolean> {
+    const res = await this.client.set(key, token, 'EX', ttlSeconds, 'NX');
+    return res === 'OK';
+  }
+
+  async releaseLock(key: string, token: string): Promise<void> {
+    const script =
+      'if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end';
+    await this.client.eval(script, 1, key, token);
+  }
 }

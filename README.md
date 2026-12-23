@@ -69,6 +69,7 @@ Protected by gateway + downstream **ADMIN RBAC** (`DownstreamAuthGuard` + `Roles
   - **Optional Full-Snapshot Sync:** Atomically sets `quantity = 0` for catalog items omitted from a full POS export.
 - **🧾 Order Fulfillment (`AdminOrdersTable`):** Newest-first order list with customer name/email, sanitized `tel:` links, status filter pills (`All`, `Pending`, `Confirmed`, `Canceled`), expandable ordered line items, and atomic **Confirm** (verifies & deducts stock in one transaction) and **Cancel** actions.
 - **🎨 Collections & Editorial Blog CMS:** Create/edit curated product collections (with duplicate slug protection) and multi-image blog posts with cover selection and local drag-and-drop uploads.
+- **🔄 ArmSoft Trade (ՀԾ-Առևտուր) Live Sync:** Strictly **read-only** pull of stock and retail prices from the store's MS SQL Server (over Tailscale), matched by product `Code`. Includes connection test, dry-run diff preview, SKU/barcode lookup, schema discovery, sync history, a Redis-locked optional background scheduler (`ARMSOFT_SYNC_ENABLED`), and a SQL guard that rejects anything but `SELECT`/`WITH`. Online orders reserve stock at checkout (restored on cancel) so the next sync never oversells.
 
 ---
 

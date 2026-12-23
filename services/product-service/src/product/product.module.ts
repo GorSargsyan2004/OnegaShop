@@ -7,5 +7,6 @@ import { ProductRedisService } from './product-redis.service';
 @Module({
   controllers: [ProductController],
   providers: [ProductService, PrismaService, ProductRedisService],
+  exports: [ProductRedisService],
 })
 export class ProductModule {}

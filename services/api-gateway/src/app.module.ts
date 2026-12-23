@@ -123,6 +123,12 @@ export class AppModule implements NestModule {
         ) {
           bucket = 'admin_upload';
           limit = 20;
+        } else if (
+          method === 'POST' &&
+          (rawPath === '/api/admin/armsoft/sync' || rawPath === '/api/admin/armsoft/test-connection')
+        ) {
+          bucket = 'admin_armsoft';
+          limit = 15;
         } else if (MUTATION_METHODS.has(method)) {
           bucket = 'mut';
           limit = 60;

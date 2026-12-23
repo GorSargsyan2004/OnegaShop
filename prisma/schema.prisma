@@ -40,9 +40,12 @@ model Product {
   brand         String?
   isNew         Boolean       @default(false)
   image         String?
-  isAvailable   Boolean       @default(true)
-  requestsCount Int           @default(0)
-  orderItems    OrderItem[]
+  isAvailable     Boolean       @default(true)
+  requestsCount   Int           @default(0)
+  armsoftId       Int?
+  armsoftStock    Int?
+  armsoftSyncedAt DateTime?
+  orderItems      OrderItem[]
   cartItems     CartItem[]
   likedBy       User[]      @relation("UserLikedProducts")
   collections   FeaturedCollection[] @relation("CollectionProducts")
@@ -97,4 +100,20 @@ model BlogPost {
   images    String[] 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model ArmsoftSyncRun {
+  id           String   @id @default(uuid())
+  trigger      String   // "scheduled" | "manual" | "dry_run"
+  status       String   // "SUCCESS" | "PARTIAL" | "FAILED" | "SKIPPED"
+  checkedCount Int      @default(0)
+  matchedCount Int      @default(0)
+  updatedCount Int      @default(0)
+  missingCount Int      @default(0)
+  durationMs   Int      @default(0)
+  errorMessage String?
+  details      Json?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
 }

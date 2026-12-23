@@ -588,7 +588,8 @@ export class AdminService {
 
   async applyOrder(orderId: string) {
     return this.prisma.$transaction(async (tx) => {
-      // 1. Atomically transition PENDING -> APPLIED to prevent double-apply races
+      // Atomically transition PENDING -> APPLIED to prevent double-apply races.
+      // Stock is already reserved at order creation (and respected during ArmSoft sync).
       const transitioned = await tx.order.updateMany({
         where: { id: orderId, status: 'PENDING' },
         data: { status: 'APPLIED' },
@@ -611,59 +612,50 @@ export class AdminService {
         throw new NotFoundException(`Order ${orderId} not found`);
       }
 
-      // 2. Atomically verify and deduct stock for each item
-      for (const item of order.items) {
-        if (item.quantity <= 0) {
-          throw new BadRequestException(`Invalid item quantity for product ${item.productId}`);
-        }
-
-        const updated = await tx.product.updateMany({
-          where: {
-            id: item.productId,
-            quantity: { gte: item.quantity },
-          },
-          data: {
-            quantity: { decrement: item.quantity },
-          },
-        });
-
-        if (updated.count === 0) {
-          const product = await tx.product.findUnique({ where: { id: item.productId } });
-          if (!product) {
-            throw new NotFoundException(`Product ${item.productId} not found`);
-          }
-          throw new BadRequestException(`Insufficient stock for product ${product.id}`);
-        }
-      }
-
       return order;
     });
   }
 
   async cancelOrder(orderId: string) {
-    const transitioned = await this.prisma.order.updateMany({
-      where: { id: orderId, status: 'PENDING' },
-      data: { status: 'CANCELED' },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      const transitioned = await tx.order.updateMany({
+        where: { id: orderId, status: 'PENDING' },
+        data: { status: 'CANCELED' },
+      });
 
-    if (transitioned.count === 0) {
-      const existing = await this.prisma.order.findUnique({ where: { id: orderId } });
-      if (!existing) {
-        throw new NotFoundException(`Order ${orderId} not found`);
+      if (transitioned.count === 0) {
+        const existing = await tx.order.findUnique({ where: { id: orderId } });
+        if (!existing) {
+          throw new NotFoundException(`Order ${orderId} not found`);
+        }
+        throw new BadRequestException(`Order ${orderId} is already ${existing.status}`);
       }
-      throw new BadRequestException(`Order ${orderId} is already ${existing.status}`);
-    }
 
-    return this.prisma.order.findUnique({
-      where: { id: orderId },
-      include: {
-        user: { select: { id: true, email: true, name: true } },
-        items: {
-          include: {
-            product: { select: { id: true, name: true, image: true, price: true } },
+      const order = await tx.order.findUnique({
+        where: { id: orderId },
+        include: {
+          user: { select: { id: true, email: true, name: true } },
+          items: {
+            include: {
+              product: { select: { id: true, name: true, image: true, price: true } },
+            },
           },
         },
-      },
+      });
+
+      // Restore stock that was reserved when the PENDING order was placed
+      if (order?.items?.length) {
+        for (const item of order.items) {
+          if (item.quantity > 0) {
+            await tx.product.updateMany({
+              where: { id: item.productId },
+              data: { quantity: { increment: item.quantity } },
+            });
+          }
+        }
+      }
+
+      return order;
     });
   }
 

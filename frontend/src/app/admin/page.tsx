@@ -9,6 +9,7 @@ import {
   BookOpen,
   Plus,
   FileSpreadsheet,
+  RefreshCw,
   X,
   TrendingUp,
   CheckCircle2,
@@ -20,6 +21,7 @@ import { useAdminText } from './adminI18n';
 import AdminProductForm from './AdminProductForm';
 import AdminProductList from './AdminProductList';
 import AdminImportModal from './AdminImportModal';
+import AdminArmsoftModal from './AdminArmsoftModal';
 import AdminOrdersTable from './AdminOrdersTable';
 import AdminCollectionsList from './AdminCollectionsList';
 import AdminBlogList from './AdminBlogList';
@@ -50,6 +52,7 @@ export default function AdminDashboard() {
   const [editingProduct, setEditingProduct] = useState<any | null>(null);
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isArmsoftOpen, setIsArmsoftOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const [metrics, setMetrics] = useState<SummaryMetrics>({
@@ -318,6 +321,14 @@ export default function AdminDashboard() {
                   <button
                     type="button"
                     className={styles.secondaryBtn}
+                    onClick={() => setIsArmsoftOpen(true)}
+                  >
+                    <RefreshCw size={16} />
+                    {t('armsoftBtn')}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.secondaryBtn}
                     onClick={() => setIsImportOpen(true)}
                   >
                     <FileSpreadsheet size={16} />
@@ -440,6 +451,15 @@ export default function AdminDashboard() {
         isOpen={isImportOpen}
         onClose={() => setIsImportOpen(false)}
         onSuccess={(msg) => {
+          notify(msg, 'success');
+          setRefreshKey((prev) => prev + 1);
+        }}
+      />
+
+      <AdminArmsoftModal
+        isOpen={isArmsoftOpen}
+        onClose={() => setIsArmsoftOpen(false)}
+        onSynced={(msg) => {
           notify(msg, 'success');
           setRefreshKey((prev) => prev + 1);
         }}

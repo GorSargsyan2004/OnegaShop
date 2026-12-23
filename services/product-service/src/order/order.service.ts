@@ -54,7 +54,18 @@ export class OrderService {
         if (!product.isAvailable) {
           throw new BadRequestException(`Product ${productId} is currently unavailable`);
         }
-        if (product.quantity < quantity) {
+        const reserved = await tx.product.updateMany({
+          where: {
+            id: product.id,
+            isAvailable: true,
+            quantity: { gte: quantity },
+          },
+          data: {
+            quantity: { decrement: quantity },
+          },
+        });
+
+        if (reserved.count === 0) {
           throw new BadRequestException(`Insufficient stock for product ${productId}`);
         }
 

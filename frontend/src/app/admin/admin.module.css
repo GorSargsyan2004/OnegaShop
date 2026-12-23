@@ -1337,6 +1337,220 @@
   text-align: left;
 }
 
+.armsoftModal {
+  position: relative;
+  width: 100%;
+  max-width: 760px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 26px;
+  padding: 1.85rem 2rem;
+  background:
+    linear-gradient(
+      155deg,
+      rgba(var(--salmon-rgb), 0.09) 0%,
+      rgba(var(--salmon-soft-rgb), 0.07) 100%
+    ),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 251, 248, 0.92) 100%);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border: 1px solid rgba(var(--salmon-rgb), 0.34);
+  box-shadow:
+    0 28px 64px -10px rgba(34, 24, 21, 0.26),
+    0 0 32px rgba(var(--salmon-rgb), 0.16),
+    inset 0 1px 1px rgba(255, 255, 255, 0.96);
+  text-align: left;
+}
+
+.armsoftHeaderRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-right: 2.2rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.armsoftBadges {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.armsoftPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.72rem;
+  border-radius: 9999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: rgba(var(--salmon-rgb), 0.12);
+  border: 1px solid rgba(var(--salmon-rgb), 0.28);
+  color: var(--salmon-ink);
+}
+
+.armsoftPillOk {
+  background: rgba(35, 134, 81, 0.12);
+  border-color: rgba(35, 134, 81, 0.3);
+  color: #1f6b43;
+}
+
+.armsoftPillWarn {
+  background: rgba(217, 134, 42, 0.14);
+  border-color: rgba(217, 134, 42, 0.34);
+  color: #9b5b10;
+}
+
+.armsoftMetaStrip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  padding: 0.78rem 1rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(var(--salmon-rgb), 0.22);
+  margin-bottom: 0.95rem;
+  font-size: 0.82rem;
+}
+
+.armsoftMetaLabel {
+  display: block;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #7c645c;
+  margin-bottom: 0.18rem;
+}
+
+.armsoftNoticeBox {
+  font-size: 0.82rem;
+  color: #9b5b10;
+  background: rgba(235, 174, 68, 0.14);
+  border: 1px solid rgba(235, 174, 68, 0.36);
+  border-radius: 12px;
+  padding: 0.65rem 0.9rem;
+  margin-bottom: 0.9rem;
+  line-height: 1.45;
+}
+
+.armsoftSubTabs {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.95rem;
+  padding: 0.3rem;
+  border-radius: 9999px;
+  background: rgba(var(--salmon-rgb), 0.08);
+  border: 1px solid rgba(var(--salmon-rgb), 0.2);
+  width: fit-content;
+}
+
+.armsoftSubTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: none;
+  background: transparent;
+  color: #5c4944;
+  padding: 0.44rem 0.95rem;
+  border-radius: 9999px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.armsoftSubTabActive {
+  background: linear-gradient(135deg, var(--salmon) 0%, var(--salmon-deep) 100%);
+  color: #ffffff;
+  box-shadow: var(--glow-salmon);
+}
+
+.armsoftBodyScroll {
+  overflow-y: auto;
+  padding-right: 0.2rem;
+  min-height: 180px;
+}
+
+.armsoftActionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.armsoftSuccessBanner {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.72rem 0.95rem;
+  border-radius: 13px;
+  background: rgba(35, 134, 81, 0.11);
+  border: 1px solid rgba(35, 134, 81, 0.28);
+  color: #1f6b43;
+  font-size: 0.85rem;
+}
+
+.armsoftStatsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.65rem;
+}
+
+.armsoftStatBox {
+  padding: 0.65rem 0.85rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(var(--salmon-rgb), 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.armsoftStatBox span {
+  font-size: 0.72rem;
+  color: #7c645c;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.armsoftStatBox strong {
+  font-size: 1.35rem;
+  color: var(--foreground);
+}
+
+.armsoftDiffTableWrap {
+  margin-top: 0.8rem;
+  max-height: 260px;
+  overflow-y: auto;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--salmon-rgb), 0.2);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.armsoftReservedChip {
+  display: inline-block;
+  margin-left: 0.45rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(217, 134, 42, 0.16);
+  color: #9b5b10;
+}
+
+.armsoftLookupForm {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 0.85rem;
+}
+
+.spinIcon {
+  animation: spin 0.9s linear infinite;
+}
+
 .modalCloseBtn {
   position: absolute;
   top: 1rem;
@@ -1470,5 +1684,17 @@
 
   .glassCard {
     padding: 1.25rem;
+  }
+
+  .armsoftModal {
+    padding: 1.35rem 1.2rem;
+  }
+
+  .armsoftMetaStrip {
+    grid-template-columns: 1fr;
+  }
+
+  .armsoftStatsGrid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
