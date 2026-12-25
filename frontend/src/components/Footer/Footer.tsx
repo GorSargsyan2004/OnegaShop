@@ -3,8 +3,7 @@
 import React from 'react';
 import styles from './Footer.module.css';
 import { useLanguage } from '@/context/LanguageContext';
-import { Instagram, Facebook, Twitter } from 'lucide-react';
-import Link from 'next/link';
+import { Instagram, Facebook } from 'lucide-react';
 
 const Footer = () => {
   const { lang } = useLanguage();
@@ -95,15 +94,24 @@ const Footer = () => {
       <div className={styles.bottom}>
         <p>{getTranslation('rights')}</p>
         <div className={styles.socials}>
-          <Link href="#" className={styles.socialIcon} aria-label="Instagram">
+          <a
+            href="https://www.instagram.com/onega_cosmetics_shop"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.socialIcon}
+            aria-label="Instagram"
+          >
             <Instagram size={19} />
-          </Link>
-          <Link href="#" className={styles.socialIcon} aria-label="Facebook">
+          </a>
+          <a
+            href="https://www.facebook.com/onegacosmetics"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.socialIcon}
+            aria-label="Facebook"
+          >
             <Facebook size={19} />
-          </Link>
-          <Link href="#" className={styles.socialIcon} aria-label="Twitter">
-            <Twitter size={19} />
-          </Link>
+          </a>
         </div>
       </div>
     </footer>
