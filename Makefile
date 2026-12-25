@@ -20,7 +20,7 @@ ADMIN_MAIL := $(strip $(subst ",,$(ADMIN_EMAIL)))
 ADMIN_PASS := $(strip $(subst ",,$(ADMIN_PASSWORD)))
 
 .PHONY: help all init start start-nobuild up run stop down restart \
-	logs logs-gateway logs-auth logs-product logs-frontend logs-db logs-tunnel \
+	logs logs-gateway logs-auth logs-product logs-frontend logs-db logs-tunnel logs-backup \
 	ps status build migrate seed-admin autostart enable-boot update \
 	db-shell redis-cli backup restore clean
 
@@ -45,14 +45,15 @@ help:
 	@echo "  make logs-frontend     Stream logs for frontend only"
 	@echo "  make logs-db           Stream logs for PostgreSQL only"
 	@echo "  make logs-tunnel       Stream logs for Cloudflare Tunnel only"
+	@echo "  make logs-backup       Stream logs for hourly backup service only"
 	@echo "  make build             Compile shared lib, all backend services, and frontend"
 	@echo "  make migrate           Generate Prisma client and apply pending DB migrations"
 	@echo "  make seed-admin        Create initial ADMIN account from .env credentials"
 	@echo "  make update            Pull latest git changes, rebuild, and run migrations"
 	@echo "  make db-shell          Open an interactive PostgreSQL psql shell"
 	@echo "  make redis-cli         Open an authenticated Redis CLI shell"
-	@echo "  make backup            Create a compressed PostgreSQL snapshot in backups/"
-	@echo "  make restore           Restore PostgreSQL from backups/latest.sql.gz"
+	@echo "  make backup            Create a compressed PostgreSQL snapshot in backup/ (keeps max 100)"
+	@echo "  make restore           Restore PostgreSQL from backup/latest.sql.gz"
 	@echo "  make clean             Prune unused Docker images and build caches"
 	@echo "================================================================================"
 
@@ -154,6 +155,9 @@ logs-db:
 logs-tunnel:
 	$(COMPOSE) logs -f cloudflare-tunnel
 
+logs-backup:
+	$(COMPOSE) logs -f backup
+
 # Status
 status:
 	$(COMPOSE) ps
@@ -199,26 +203,18 @@ redis-cli:
 	@echo "🔑 Connecting to Redis..."
 	docker exec -it onegashop-redis redis-cli -a "$(REDIS_PASS)"
 
-# Create an atomic compressed PostgreSQL backup
+# Create an atomic compressed PostgreSQL backup (keeps newest 100 in backup/)
 backup:
-	@mkdir -p backups
-	@set -o pipefail; \
-	TS=$$(date +%Y%m%d_%H%M%S); \
-	FILE="backups/onegashop_$$TS.sql.gz"; \
-	echo "💾 Creating PostgreSQL backup: $$FILE..."; \
-	docker exec onegashop-db pg_dump -U "$(DB_USER)" -d "$(DB_NAME)" | gzip > "$$FILE.tmp"; \
-	mv "$$FILE.tmp" "$$FILE"; \
-	cp "$$FILE" backups/latest.sql.gz; \
-	echo "✅ Backup saved to $$FILE and backups/latest.sql.gz"
+	@docker exec onegashop-backup /scripts/backup-db.sh
 
-# Restore PostgreSQL from backups/latest.sql.gz
+# Restore PostgreSQL from backup/latest.sql.gz
 restore:
-	@if [ ! -f backups/latest.sql.gz ]; then \
-		echo "❌ backups/latest.sql.gz does not exist!"; \
+	@if [ ! -f backup/latest.sql.gz ]; then \
+		echo "❌ backup/latest.sql.gz does not exist!"; \
 		exit 1; \
 	fi
-	@echo "⚠️ Restoring PostgreSQL ($(DB_NAME)) from backups/latest.sql.gz..."
-	gunzip -c backups/latest.sql.gz | docker exec -i onegashop-db psql -U "$(DB_USER)" -d "$(DB_NAME)"
+	@echo "⚠️ Restoring PostgreSQL ($(DB_NAME)) from backup/latest.sql.gz..."
+	gunzip -c backup/latest.sql.gz | docker exec -i onegashop-db psql -U "$(DB_USER)" -d "$(DB_NAME)"
 	@echo "✅ Database restored successfully!"
 
 # Clean unused Docker images

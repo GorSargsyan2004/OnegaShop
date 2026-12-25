@@ -17,6 +17,7 @@ out/
 # Database dumps & local uploads
 *.dump
 *.sql.bak
+backup/
 backups/
 uploads/
 

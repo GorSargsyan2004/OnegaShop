@@ -168,6 +168,29 @@ services:
       - api-gateway
       - frontend
 
+  backup:
+    image: postgres:15-alpine
+    container_name: onegashop-backup
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/scripts/backup-loop.sh"]
+    environment:
+      DATABASE_HOST: "postgres"
+      DATABASE_PORT: "5432"
+      DATABASE_USER: ${DATABASE_USER:-postgres}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?DATABASE_PASSWORD must be set in .env}
+      DATABASE_NAME: ${DATABASE_NAME:-onegashop}
+      BACKUP_DIR: "/backup"
+      BACKUP_MAX_KEEP: ${BACKUP_MAX_KEEP:-100}
+      BACKUP_ALIGN_MINUTE: ${BACKUP_ALIGN_MINUTE:-5}
+      UPLOADS_DIR: "/uploads"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backup:/backup
+      - ./scripts:/scripts:ro
+      - uploads_data:/uploads:ro
+
 volumes:
   postgres_data:
   uploads_data:
