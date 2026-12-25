@@ -95,7 +95,7 @@ export class AuthController {
       const authUrl = await this.authService.buildGoogleAuthUrl(returnTo);
       return res.redirect(authUrl);
     } catch {
-      return res.redirect(`${frontendUrl}/auth/callback?error=oauth_not_configured`);
+      return res.redirect(`${frontendUrl}/auth/callback?provider=google&error=oauth_not_configured`);
     }
   }
 
@@ -109,15 +109,53 @@ export class AuthController {
   ) {
     const frontendUrl = this.authService.getFrontendBaseUrl();
     if (oauthError || !code || !state) {
-      return res.redirect(`${frontendUrl}/auth/callback?error=oauth_cancelled`);
+      return res.redirect(`${frontendUrl}/auth/callback?provider=google&error=oauth_cancelled`);
     }
 
     try {
       const { ticket, returnTo } = await this.authService.handleGoogleCallback(code, state);
-      const params = new URLSearchParams({ ticket, returnTo });
+      const params = new URLSearchParams({ provider: 'google', ticket, returnTo });
       return res.redirect(`${frontendUrl}/auth/callback?${params.toString()}`);
     } catch {
-      return res.redirect(`${frontendUrl}/auth/callback?error=oauth_failed`);
+      return res.redirect(`${frontendUrl}/auth/callback?provider=google&error=oauth_failed`);
+    }
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Get('facebook')
+  async facebookLogin(@Query('returnTo') returnTo: string | undefined, @Res() res: Response) {
+    const frontendUrl = this.authService.getFrontendBaseUrl();
+    try {
+      const authUrl = await this.authService.buildFacebookAuthUrl(returnTo);
+      return res.redirect(authUrl);
+    } catch {
+      return res.redirect(
+        `${frontendUrl}/auth/callback?provider=facebook&error=oauth_not_configured`,
+      );
+    }
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Get('facebook/callback')
+  async facebookCallback(
+    @Query('code') code: string | undefined,
+    @Query('state') state: string | undefined,
+    @Query('error') oauthError: string | undefined,
+    @Res() res: Response,
+  ) {
+    const frontendUrl = this.authService.getFrontendBaseUrl();
+    if (oauthError || !code || !state) {
+      return res.redirect(`${frontendUrl}/auth/callback?provider=facebook&error=oauth_cancelled`);
+    }
+
+    try {
+      const { ticket, returnTo } = await this.authService.handleFacebookCallback(code, state);
+      const params = new URLSearchParams({ provider: 'facebook', ticket, returnTo });
+      return res.redirect(`${frontendUrl}/auth/callback?${params.toString()}`);
+    } catch (err: any) {
+      const codeParam =
+        err?.message === 'OAUTH_NO_EMAIL' ? 'oauth_no_email' : 'oauth_failed';
+      return res.redirect(`${frontendUrl}/auth/callback?provider=facebook&error=${codeParam}`);
     }
   }
 

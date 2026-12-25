@@ -14,30 +14,36 @@ function OAuthCallbackContent() {
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const providerParam = searchParams.get('provider');
+  const providerName = providerParam === 'facebook' ? 'Facebook' : 'Google';
+
   const copy = (() => {
     switch (lang) {
       case 'arm':
         return {
-          signingIn: 'Մուտք ենք գործում Google-ով...',
-          cancelled: 'Google-ով մուտքը չեղարկվեց։',
-          notConfigured: 'Google OAuth-ը դեռ կարգավորված չէ սերվերում։',
-          failed: 'Չհաջողվեց ավարտել Google-ով մուտքը։ Փորձեք կրկին։',
+          signingIn: `Մուտք ենք գործում ${providerName}-ով...`,
+          cancelled: `${providerName}-ով մուտքը չեղարկվեց։`,
+          notConfigured: `${providerName} OAuth-ը դեռ կարգավորված չէ սերվերում։`,
+          noEmail: `${providerName} հաշիվը չի տրամադրել էլ․ փոստի հասցե։ Թույլատրեք էլ․ փոստի հասանելիությունը կամ մուտք գործեք էլ․ փոստով։`,
+          failed: `Չհաջողվեց ավարտել ${providerName}-ով մուտքը։ Փորձեք կրկին։`,
           backHome: 'Վերադառնալ գլխավոր էջ',
         };
       case 'ru':
         return {
-          signingIn: 'Выполняем вход через Google...',
-          cancelled: 'Вход через Google был отменён.',
-          notConfigured: 'Google OAuth ещё не настроен на сервере.',
-          failed: 'Не удалось завершить вход через Google. Попробуйте снова.',
+          signingIn: `Выполняем вход через ${providerName}...`,
+          cancelled: `Вход через ${providerName} был отменён.`,
+          notConfigured: `${providerName} OAuth ещё не настроен на сервере.`,
+          noEmail: `Аккаунт ${providerName} не предоставил email. Разрешите доступ к почте или войдите по эл. почте.`,
+          failed: `Не удалось завершить вход через ${providerName}. Попробуйте снова.`,
           backHome: 'Вернуться на главную',
         };
       default:
         return {
-          signingIn: 'Completing Google sign-in...',
-          cancelled: 'Google sign-in was cancelled.',
-          notConfigured: 'Google OAuth is not configured on the server yet.',
-          failed: 'Could not complete Google sign-in. Please try again.',
+          signingIn: `Completing ${providerName} sign-in...`,
+          cancelled: `${providerName} sign-in was cancelled.`,
+          notConfigured: `${providerName} OAuth is not configured on the server yet.`,
+          noEmail: `Your ${providerName} account did not share an email address. Please allow email access or sign in with email.`,
+          failed: `Could not complete ${providerName} sign-in. Please try again.`,
           backHome: 'Return to Store',
         };
     }
@@ -51,6 +57,7 @@ function OAuthCallbackContent() {
     if (errorParam) {
       if (errorParam === 'oauth_cancelled') setErrorMsg(copy.cancelled);
       else if (errorParam === 'oauth_not_configured') setErrorMsg(copy.notConfigured);
+      else if (errorParam === 'oauth_no_email') setErrorMsg(copy.noEmail);
       else setErrorMsg(copy.failed);
       return;
     }
@@ -80,7 +87,15 @@ function OAuthCallbackContent() {
       .catch(() => {
         setErrorMsg(copy.failed);
       });
-  }, [searchParams, refreshSession, router, copy.cancelled, copy.failed, copy.notConfigured]);
+  }, [
+    searchParams,
+    refreshSession,
+    router,
+    copy.cancelled,
+    copy.failed,
+    copy.noEmail,
+    copy.notConfigured,
+  ]);
 
   return (
     <div
@@ -112,8 +127,8 @@ function OAuthCallbackContent() {
                 width: '44px',
                 height: '44px',
                 borderRadius: '50%',
-                border: '3px solid rgba(232, 122, 106, 0.25)',
-                borderTopColor: '#e87a6a',
+                border: '3px solid rgba(var(--salmon-rgb), 0.25)',
+                borderTopColor: 'var(--salmon)',
                 animation: 'spin 0.9s linear infinite',
               }}
             />
@@ -130,7 +145,7 @@ function OAuthCallbackContent() {
               style={{
                 padding: '0.78rem 1.6rem',
                 borderRadius: '9999px',
-                background: 'linear-gradient(135deg, #e87a6a 0%, #d4655c 100%)',
+                background: 'linear-gradient(135deg, var(--salmon) 0%, var(--salmon-deep) 100%)',
                 color: '#ffffff',
                 fontWeight: 600,
                 fontSize: '0.92rem',

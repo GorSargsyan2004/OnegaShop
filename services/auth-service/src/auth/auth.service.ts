@@ -38,6 +38,17 @@ interface GoogleUserInfo {
   picture?: string;
 }
 
+interface FacebookUserInfo {
+  id?: string;
+  email?: string;
+  name?: string;
+  picture?: {
+    data?: {
+      url?: string;
+    };
+  };
+}
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -118,9 +129,18 @@ export class AuthService {
     );
   }
 
+  isFacebookOAuthConfigured(): boolean {
+    return Boolean(
+      process.env.FACEBOOK_APP_ID &&
+        process.env.FACEBOOK_APP_SECRET &&
+        process.env.FACEBOOK_CALLBACK_URL,
+    );
+  }
+
   getEnabledProviders() {
     return {
       google: this.isGoogleOAuthConfigured(),
+      facebook: this.isFacebookOAuthConfigured(),
     };
   }
 
@@ -139,6 +159,7 @@ export class AuthService {
         role: true,
         isVerified: true,
         googleId: true,
+        facebookId: true,
         password: true,
         createdAt: true,
         likedProducts: { select: { id: true } },
@@ -156,6 +177,7 @@ export class AuthService {
       isVerified: user.isVerified,
       hasPassword: Boolean(user.password),
       googleLinked: Boolean(user.googleId),
+      facebookLinked: Boolean(user.facebookId),
       likedProductIds: user.likedProducts.map((p) => p.id),
       createdAt: user.createdAt,
     };
@@ -450,6 +472,153 @@ export class AuthService {
     const accessToken = this.signUserToken(user);
 
     // Store single-use 60s exchange ticket in Redis so JWT is never exposed in URL history/logs
+    const ticket = crypto.randomBytes(32).toString('base64url');
+    await this.redisService.set(
+      `oauth_ticket:${ticket}`,
+      JSON.stringify({ accessToken, userId: user.id }),
+      OAUTH_TICKET_TTL_SECONDS,
+    );
+
+    return { ticket, returnTo: returnTo || '/' };
+  }
+
+  // --- Facebook OAuth 2.0 (Authorization Code + State + AppSecret Proof + Single-Use Ticket) ---
+
+  async buildFacebookAuthUrl(returnTo?: string): Promise<string> {
+    if (!this.isFacebookOAuthConfigured()) {
+      throw new ServiceUnavailableException(
+        'Facebook OAuth is not configured yet. Please set FACEBOOK_APP_ID, FACEBOOK_APP_SECRET, and FACEBOOK_CALLBACK_URL in .env.',
+      );
+    }
+
+    const state = crypto.randomBytes(32).toString('base64url');
+    const safeReturnTo =
+      returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/';
+
+    await this.redisService.set(
+      `oauth_fb_state:${state}`,
+      JSON.stringify({ returnTo: safeReturnTo }),
+      OAUTH_STATE_TTL_SECONDS,
+    );
+
+    const params = new URLSearchParams({
+      client_id: process.env.FACEBOOK_APP_ID!,
+      redirect_uri: process.env.FACEBOOK_CALLBACK_URL!,
+      response_type: 'code',
+      scope: 'email,public_profile',
+      state,
+    });
+
+    return `https://www.facebook.com/v21.0/dialog/oauth?${params.toString()}`;
+  }
+
+  async handleFacebookCallback(
+    code: string,
+    state: string,
+  ): Promise<{ ticket: string; returnTo: string }> {
+    if (!this.isFacebookOAuthConfigured()) {
+      throw new ServiceUnavailableException('Facebook OAuth is not configured');
+    }
+
+    const stateKey = `oauth_fb_state:${state}`;
+    const stateRaw = await this.redisService.get(stateKey);
+    // Immediately consume state to prevent replay
+    await this.redisService.del(stateKey);
+
+    if (!stateRaw) {
+      throw new UnauthorizedException('Invalid or expired OAuth state');
+    }
+
+    const { returnTo } = JSON.parse(stateRaw) as { returnTo: string };
+
+    // Exchange authorization code for access token via POST body (keeps secret out of URLs)
+    const tokenRes = await fetch('https://graph.facebook.com/v21.0/oauth/access_token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: process.env.FACEBOOK_APP_ID!,
+        client_secret: process.env.FACEBOOK_APP_SECRET!,
+        redirect_uri: process.env.FACEBOOK_CALLBACK_URL!,
+        code,
+      }).toString(),
+    });
+
+    if (!tokenRes.ok) {
+      const errBody = await tokenRes.text();
+      this.logger.error(`Facebook token exchange failed (${tokenRes.status}): ${errBody}`);
+      throw new UnauthorizedException('Facebook authentication failed');
+    }
+
+    const tokenData = (await tokenRes.json()) as { access_token?: string };
+    if (!tokenData.access_token) {
+      throw new UnauthorizedException('Missing Facebook access token');
+    }
+
+    // Attach HMAC-SHA256 appsecret_proof for hardened server-side Graph API verification
+    const appSecretProof = crypto
+      .createHmac('sha256', process.env.FACEBOOK_APP_SECRET!)
+      .update(tokenData.access_token)
+      .digest('hex');
+
+    const profileParams = new URLSearchParams({
+      fields: 'id,name,email,picture.type(large)',
+      appsecret_proof: appSecretProof,
+    });
+
+    const userInfoRes = await fetch(
+      `https://graph.facebook.com/v21.0/me?${profileParams.toString()}`,
+      {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` },
+      },
+    );
+
+    if (!userInfoRes.ok) {
+      const errBody = await userInfoRes.text();
+      this.logger.error(`Facebook profile request failed (${userInfoRes.status}): ${errBody}`);
+      throw new UnauthorizedException('Could not retrieve Facebook profile');
+    }
+
+    const profile = (await userInfoRes.json()) as FacebookUserInfo;
+    if (!profile.id) {
+      throw new UnauthorizedException('Invalid Facebook profile response');
+    }
+    if (!profile.email) {
+      throw new BadRequestException('OAUTH_NO_EMAIL');
+    }
+
+    const email = this.normalizeEmail(profile.email);
+    const avatarUrl = profile.picture?.data?.url || null;
+
+    // Find by facebookId first, then safely link by email
+    let user = await this.prisma.user.findUnique({ where: { facebookId: profile.id } });
+    if (!user) {
+      const existingByEmail = await this.prisma.user.findUnique({ where: { email } });
+      if (existingByEmail) {
+        user = await this.prisma.user.update({
+          where: { id: existingByEmail.id },
+          data: {
+            facebookId: profile.id,
+            isVerified: true,
+            name: existingByEmail.name || profile.name || null,
+            avatarUrl: existingByEmail.avatarUrl || avatarUrl,
+          },
+        });
+      } else {
+        user = await this.prisma.user.create({
+          data: {
+            email,
+            facebookId: profile.id,
+            name: profile.name || null,
+            avatarUrl,
+            password: null,
+            isVerified: true,
+          },
+        });
+      }
+    }
+
+    const accessToken = this.signUserToken(user);
+
     const ticket = crypto.randomBytes(32).toString('base64url');
     await this.redisService.set(
       `oauth_ticket:${ticket}`,

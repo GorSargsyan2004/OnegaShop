@@ -58,6 +58,15 @@ const GoogleIcon = () => (
   </svg>
 );
 
+const FacebookIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="#1877F2"
+      d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.971H15.83c-1.491 0-1.956.93-1.956 1.886v2.267h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"
+    />
+  </svg>
+);
+
 const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
   const pathname = usePathname();
   const { refreshSession } = useAuth();
@@ -75,6 +84,7 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [googleEnabled, setGoogleEnabled] = useState<boolean>(true);
+  const [facebookEnabled, setFacebookEnabled] = useState<boolean>(true);
 
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -88,6 +98,9 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
       .then((data) => {
         if (data && typeof data.google === 'boolean') {
           setGoogleEnabled(data.google);
+        }
+        if (data && typeof data.facebook === 'boolean') {
+          setFacebookEnabled(data.facebook);
         }
       })
       .catch(() => {});
@@ -154,8 +167,10 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         resend: 'Resend code',
         resendIn: 'Resend in',
         continueWithGoogle: 'Continue with Google',
+        continueWithFacebook: 'Continue with Facebook',
         orEmail: 'or continue with email',
         googleNotConfigured: 'Google sign-in needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.',
+        facebookNotConfigured: 'Facebook sign-in needs FACEBOOK_APP_ID and FACEBOOK_APP_SECRET in .env.',
         resetSuccess: 'Password updated! You can now sign in.',
         genericError: 'Something went wrong. Please try again.',
         strength_weak: 'Weak',
@@ -193,8 +208,10 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         resend: 'Отправить снова',
         resendIn: 'Повторно через',
         continueWithGoogle: 'Продолжить с Google',
+        continueWithFacebook: 'Продолжить с Facebook',
         orEmail: 'или по эл. почте',
         googleNotConfigured: 'Для входа через Google задайте GOOGLE_CLIENT_ID и GOOGLE_CLIENT_SECRET в .env.',
+        facebookNotConfigured: 'Для входа через Facebook задайте FACEBOOK_APP_ID и FACEBOOK_APP_SECRET в .env.',
         resetSuccess: 'Пароль обновлён! Теперь вы можете войти.',
         genericError: 'Произошла ошибка. Попробуйте ещё раз.',
         strength_weak: 'Слабый',
@@ -232,8 +249,10 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         resend: 'Ուղարկել կրկին',
         resendIn: 'Կրկին ուղարկել՝',
         continueWithGoogle: 'Շարունակել Google-ով',
+        continueWithFacebook: 'Շարունակել Facebook-ով',
         orEmail: 'կամ էլ․ փոստով',
         googleNotConfigured: 'Google-ով մուտքի համար ավելացրեք GOOGLE_CLIENT_ID և GOOGLE_CLIENT_SECRET .env ֆայլում։',
+        facebookNotConfigured: 'Facebook-ով մուտքի համար ավելացրեք FACEBOOK_APP_ID և FACEBOOK_APP_SECRET .env ֆայլում։',
         resetSuccess: 'Գաղտնաբառը թարմացվեց։ Այժմ կարող եք մուտք գործել։',
         genericError: 'Սխալ է տեղի ունեցել։ Խնդրում ենք փորձել կրկին։',
         strength_weak: 'Թույլ',
@@ -327,6 +346,16 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
     }
     const returnTo = encodeURIComponent(pathname || '/');
     window.location.href = `${apiUrl}/api/auth/google?returnTo=${returnTo}`;
+  };
+
+  const handleFacebookOAuth = () => {
+    setError(null);
+    if (!facebookEnabled) {
+      setError(getTranslation('facebookNotConfigured'));
+      return;
+    }
+    const returnTo = encodeURIComponent(pathname || '/');
+    window.location.href = `${apiUrl}/api/auth/facebook?returnTo=${returnTo}`;
   };
 
   const handleResendOtp = async () => {
@@ -577,15 +606,27 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
 
             {showPrimaryTabs && (
               <>
-                <button
-                  type="button"
-                  className={styles.googleBtn}
-                  onClick={handleGoogleOAuth}
-                  disabled={isLoading}
-                >
-                  <GoogleIcon />
-                  <span>{getTranslation('continueWithGoogle')}</span>
-                </button>
+                <div className={styles.socialButtons}>
+                  <button
+                    type="button"
+                    className={styles.googleBtn}
+                    onClick={handleGoogleOAuth}
+                    disabled={isLoading}
+                  >
+                    <GoogleIcon />
+                    <span>{getTranslation('continueWithGoogle')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.googleBtn}
+                    onClick={handleFacebookOAuth}
+                    disabled={isLoading}
+                  >
+                    <FacebookIcon />
+                    <span>{getTranslation('continueWithFacebook')}</span>
+                  </button>
+                </div>
 
                 <div className={styles.divider}>
                   <span>{getTranslation('orEmail')}</span>

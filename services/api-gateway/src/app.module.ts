@@ -159,6 +159,8 @@ export class AppModule implements NestModule {
         { path: '/api/auth/providers', method: RequestMethod.GET },
         { path: '/api/auth/google', method: RequestMethod.GET },
         { path: '/api/auth/google/callback', method: RequestMethod.GET },
+        { path: '/api/auth/facebook', method: RequestMethod.GET },
+        { path: '/api/auth/facebook/callback', method: RequestMethod.GET },
         { path: '/api/auth/oauth/exchange', method: RequestMethod.POST },
         { path: '/api/auth/logout', method: RequestMethod.POST },
         { path: '/api/auth/login', method: RequestMethod.POST },
