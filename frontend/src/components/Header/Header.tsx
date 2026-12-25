@@ -169,25 +169,27 @@ const Header = () => {
       <MegaMenu />
 
       <div className={styles.rightSection}>
-        <button
-          type="button"
-          className={styles.iconBtn}
-          onClick={handleFavoritesClick}
-          aria-label="Wishlist"
-        >
-          <Heart size={20} />
-        </button>
+        <div className={styles.actionIcons}>
+          <button
+            type="button"
+            className={styles.iconBtn}
+            onClick={handleFavoritesClick}
+            aria-label="Wishlist"
+          >
+            <Heart size={20} />
+          </button>
 
-        <button
-          type="button"
-          className={styles.iconBtn}
-          onClick={handleCartClick}
-          style={{ position: 'relative' }}
-          aria-label="Cart"
-        >
-          <ShoppingBag size={20} />
-          {totalItems > 0 && <span className={styles.cartBadge}>{totalItems}</span>}
-        </button>
+          <button
+            type="button"
+            className={styles.iconBtn}
+            onClick={handleCartClick}
+            style={{ position: 'relative' }}
+            aria-label="Cart"
+          >
+            <ShoppingBag size={20} />
+            {totalItems > 0 && <span className={styles.cartBadge}>{totalItems}</span>}
+          </button>
+        </div>
 
         {isAuthenticated ? (
           <div className={styles.profileMenuWrap} ref={profileRef}>

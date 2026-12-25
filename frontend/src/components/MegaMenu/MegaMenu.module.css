@@ -17,7 +17,7 @@
 .categoryColumn {
   display: flex;
   flex-direction: row;
-  gap: 1.5rem;
+  gap: clamp(0.85rem, 1.35vw, 1.45rem);
   align-items: center;
   height: 100%;
 }
@@ -37,6 +37,7 @@
   text-decoration: none;
   color: #2b211f;
   font-weight: 500;
+  white-space: nowrap;
   transition: color 0.25s ease, text-shadow 0.35s ease;
   position: relative;
   padding: 10px 0;

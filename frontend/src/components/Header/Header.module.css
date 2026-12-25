@@ -9,6 +9,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: clamp(1rem, 1.8vw, 2.2rem);
   padding: 0.52rem 1.4rem;
   overflow: visible;
   /* Tweak this line to change the padding */
@@ -69,7 +70,7 @@
 .headerScrolled {
   top: 0.9rem;
   padding: 0.32rem 1.2rem;
-  min-width: 82%;
+  min-width: 86%;
   background:
     radial-gradient(
       ellipse 160px 58px at 84px 50%,
@@ -103,7 +104,7 @@
 }
 
 .leftSection {
-  flex: 1;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   overflow: visible;
@@ -266,21 +267,30 @@
 .rightSection {
   display: flex;
   align-items: center;
-  gap: 1.2rem;
-  flex: 1;
+  gap: 0.75rem;
+  flex: 0 0 auto;
   justify-content: flex-end;
+}
+
+.actionIcons {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
 }
 
 .languagePicker {
   display: flex;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.28rem;
   font-size: 0.8rem;
+  white-space: nowrap;
 }
 
 .langBtn {
   cursor: pointer;
-  padding: 0.2rem 0.4rem;
+  padding: 0.2rem 0.35rem;
   border-radius: 4px;
+  white-space: nowrap;
   transition: all 0.3s ease;
 }
 
@@ -324,8 +334,8 @@
 
 .cartBadge {
   position: absolute;
-  top: -5px;
-  right: -5px;
+  top: -2px;
+  right: -2px;
   background-color: var(--salmon);
   color: white;
   border-radius: 50%;
@@ -343,7 +353,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  padding: 0.6rem;
+  padding: 0.45rem;
   border-radius: 50%;
   display: flex;
   align-items: center;
