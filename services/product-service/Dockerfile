@@ -1,7 +1,7 @@
 FROM node:20-slim
 
-# Install openssl for Prisma
-RUN apt-get update && apt-get install -y openssl python3 make g++ && rm -rf /var/lib/apt/lists/*
+# Install openssl for Prisma and postgresql-client for managed DB backups/restores
+RUN apt-get update && apt-get install -y openssl postgresql-client python3 make g++ && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 

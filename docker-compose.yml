@@ -131,6 +131,9 @@ services:
       ARMSOFT_STOCK_QTY_COLUMN: ${ARMSOFT_STOCK_QTY_COLUMN:-}
       ARMSOFT_STOCK_STORAGE_COLUMN: ${ARMSOFT_STOCK_STORAGE_COLUMN:-}
       ARMSOFT_SYNC_BATCH_SIZE: ${ARMSOFT_SYNC_BATCH_SIZE:-400}
+      # Managed PostgreSQL backups (shared with onegashop-backup container)
+      BACKUP_DIR: "/backup"
+      BACKUP_MAX_KEEP: ${BACKUP_MAX_KEEP:-100}
     depends_on:
       postgres:
         condition: service_healthy
@@ -140,6 +143,7 @@ services:
       - .:/app
       - /app/node_modules
       - uploads_data:/app/services/product-service/uploads
+      - ./backup:/backup
 
   frontend:
     build:

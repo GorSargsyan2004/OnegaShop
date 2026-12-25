@@ -129,6 +129,12 @@ export class AppModule implements NestModule {
         ) {
           bucket = 'admin_armsoft';
           limit = 15;
+        } else if (
+          method === 'POST' &&
+          (rawPath === '/api/admin/backups' || rawPath.startsWith('/api/admin/backups/'))
+        ) {
+          bucket = 'admin_backup';
+          limit = 10;
         } else if (MUTATION_METHODS.has(method)) {
           bucket = 'mut';
           limit = 60;

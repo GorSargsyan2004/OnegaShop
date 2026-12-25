@@ -10,6 +10,7 @@ import {
   Plus,
   FileSpreadsheet,
   RefreshCw,
+  HardDrive,
   X,
   TrendingUp,
   CheckCircle2,
@@ -22,6 +23,7 @@ import AdminProductForm from './AdminProductForm';
 import AdminProductList from './AdminProductList';
 import AdminImportModal from './AdminImportModal';
 import AdminArmsoftModal from './AdminArmsoftModal';
+import AdminBackupModal from './AdminBackupModal';
 import AdminOrdersTable from './AdminOrdersTable';
 import AdminCollectionsList from './AdminCollectionsList';
 import AdminBlogList from './AdminBlogList';
@@ -53,6 +55,7 @@ export default function AdminDashboard() {
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isArmsoftOpen, setIsArmsoftOpen] = useState(false);
+  const [isBackupOpen, setIsBackupOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [armsoftSummary, setArmsoftSummary] = useState<{
@@ -61,6 +64,11 @@ export default function AdminDashboard() {
     shopOffline: boolean;
     lastSyncedAt: string | null;
     nextScheduledSyncAt: string | null;
+  } | null>(null);
+  const [backupSummary, setBackupSummary] = useState<{
+    count: number;
+    maxKeep: number;
+    latestAt: string | null;
   } | null>(null);
 
   const [metrics, setMetrics] = useState<SummaryMetrics>({
@@ -98,12 +106,13 @@ export default function AdminDashboard() {
   const fetchMetrics = useCallback(async () => {
     if (!isAuthenticated) return;
     try {
-      const [productsRes, ordersRes, colsRes, blogsRes, armsoftRes] = await Promise.all([
+      const [productsRes, ordersRes, colsRes, blogsRes, armsoftRes, backupRes] = await Promise.all([
         fetch(`${API_URL}/api/admin/products`, { credentials: 'include' }),
         fetch(`${API_URL}/api/admin/orders`, { credentials: 'include' }),
         fetch(`${API_URL}/api/admin/collections`, { credentials: 'include' }),
         fetch(`${API_URL}/api/admin/blogs`, { credentials: 'include' }),
         fetch(`${API_URL}/api/admin/armsoft/status`, { credentials: 'include' }),
+        fetch(`${API_URL}/api/admin/backups`, { credentials: 'include' }),
       ]);
 
       const products = productsRes.ok ? await productsRes.json() : [];
@@ -121,6 +130,15 @@ export default function AdminDashboard() {
           nextScheduledSyncAt: asData?.nextScheduledSyncAt || null,
         });
         setNowMs(Date.now());
+      }
+
+      if (backupRes.ok) {
+        const bkData = await backupRes.json();
+        setBackupSummary({
+          count: Number(bkData?.count ?? 0),
+          maxKeep: Number(bkData?.maxKeep ?? 100),
+          latestAt: bkData?.latestBackup?.createdAt || null,
+        });
       }
 
       const safeProducts = Array.isArray(products) ? products : [];
@@ -186,47 +204,70 @@ export default function AdminDashboard() {
           <p>{t('subtitle')}</p>
         </div>
 
-        {armsoftSummary && (
+        <div className={styles.headerTools}>
+          {armsoftSummary && (
+            <button
+              type="button"
+              className={styles.armsoftHeaderPill}
+              onClick={() => setIsArmsoftOpen(true)}
+              title={
+                armsoftSummary.lastSyncedAt
+                  ? new Date(armsoftSummary.lastSyncedAt).toLocaleString()
+                  : t('armsoftNotSyncedYet')
+              }
+            >
+              <span
+                className={`${styles.armsoftDot} ${
+                  !armsoftSummary.configured || armsoftSummary.shopOffline
+                    ? styles.armsoftDotOffline
+                    : armsoftSummary.lastSyncedAt
+                      ? styles.armsoftDotOk
+                      : styles.armsoftDotIdle
+                }`}
+              />
+              <div className={styles.armsoftHeaderPillText}>
+                <span className={styles.armsoftHeaderPillPrimary}>
+                  {armsoftSummary.configured
+                    ? formatArmsoftSyncAgo(armsoftSummary.lastSyncedAt, lang, nowMs)
+                    : t('armsoftBtn')}
+                </span>
+                <span className={styles.armsoftHeaderPillSub}>
+                  {!armsoftSummary.configured
+                    ? t('armsoftNotConfigured')
+                    : armsoftSummary.shopOffline
+                      ? t('armsoftOfflineBadge')
+                      : armsoftSummary.nextScheduledSyncAt
+                        ? `${t('armsoftNextSync')}: ${new Date(
+                            armsoftSummary.nextScheduledSyncAt,
+                          ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                        : t('armsoftBtn')}
+                </span>
+              </div>
+              <RefreshCw size={15} className={styles.armsoftHeaderPillIcon} />
+            </button>
+          )}
+
           <button
             type="button"
             className={styles.armsoftHeaderPill}
-            onClick={() => setIsArmsoftOpen(true)}
+            onClick={() => setIsBackupOpen(true)}
             title={
-              armsoftSummary.lastSyncedAt
-                ? new Date(armsoftSummary.lastSyncedAt).toLocaleString()
-                : t('armsoftNotSyncedYet')
+              backupSummary?.latestAt
+                ? new Date(backupSummary.latestAt).toLocaleString()
+                : t('backupsTitle')
             }
           >
-            <span
-              className={`${styles.armsoftDot} ${
-                !armsoftSummary.configured || armsoftSummary.shopOffline
-                  ? styles.armsoftDotOffline
-                  : armsoftSummary.lastSyncedAt
-                    ? styles.armsoftDotOk
-                    : styles.armsoftDotIdle
-              }`}
-            />
+            <HardDrive size={16} className={styles.armsoftHeaderPillIcon} />
             <div className={styles.armsoftHeaderPillText}>
-              <span className={styles.armsoftHeaderPillPrimary}>
-                {armsoftSummary.configured
-                  ? formatArmsoftSyncAgo(armsoftSummary.lastSyncedAt, lang, nowMs)
-                  : t('armsoftBtn')}
-              </span>
+              <span className={styles.armsoftHeaderPillPrimary}>{t('backupsBtn')}</span>
               <span className={styles.armsoftHeaderPillSub}>
-                {!armsoftSummary.configured
-                  ? t('armsoftNotConfigured')
-                  : armsoftSummary.shopOffline
-                    ? t('armsoftOfflineBadge')
-                    : armsoftSummary.nextScheduledSyncAt
-                      ? `${t('armsoftNextSync')}: ${new Date(
-                          armsoftSummary.nextScheduledSyncAt,
-                        ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                      : t('armsoftBtn')}
+                {backupSummary
+                  ? `${backupSummary.count}/${backupSummary.maxKeep}`
+                  : '—'}
               </span>
             </div>
-            <RefreshCw size={15} className={styles.armsoftHeaderPillIcon} />
           </button>
-        )}
+        </div>
       </div>
 
       {/* 4-Card KPI Strip */}
@@ -517,6 +558,15 @@ export default function AdminDashboard() {
         isOpen={isArmsoftOpen}
         onClose={() => setIsArmsoftOpen(false)}
         onSynced={(msg) => {
+          notify(msg, 'success');
+          setRefreshKey((prev) => prev + 1);
+        }}
+      />
+
+      <AdminBackupModal
+        isOpen={isBackupOpen}
+        onClose={() => setIsBackupOpen(false)}
+        onChanged={(msg) => {
           notify(msg, 'success');
           setRefreshKey((prev) => prev + 1);
         }}

@@ -1650,6 +1650,45 @@
   border: 1px solid rgba(126, 135, 145, 0.3);
 }
 
+.headerTools {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.backupSafetyCallout {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: #1f6b43;
+  background: rgba(35, 134, 81, 0.1);
+  border: 1px solid rgba(35, 134, 81, 0.26);
+  border-radius: 13px;
+  padding: 0.68rem 0.92rem;
+  margin-bottom: 0.9rem;
+}
+
+.backupKindHourly {
+  background: rgba(var(--salmon-rgb), 0.12);
+  color: var(--salmon-ink);
+  border: 1px solid rgba(var(--salmon-rgb), 0.28);
+}
+
+.backupKindManual {
+  background: rgba(43, 158, 179, 0.12);
+  color: #1d6f80;
+  border: 1px solid rgba(43, 158, 179, 0.28);
+}
+
+.backupKindSafety {
+  background: rgba(217, 134, 42, 0.14);
+  color: #9b5b10;
+  border: 1px solid rgba(217, 134, 42, 0.32);
+}
+
 .modalCloseBtn {
   position: absolute;
   top: 1rem;
