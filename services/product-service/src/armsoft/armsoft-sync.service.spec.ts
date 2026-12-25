@@ -2,6 +2,8 @@ import { ConflictException } from '@nestjs/common';
 import {
   ArmsoftSyncService,
   computeProductSyncDiff,
+  isArmsoftOfflineError,
+  msUntilNextAlignedTick,
   LocalProductForSync,
 } from './armsoft-sync.service';
 import { ArmsoftProductSnapshot } from './armsoft-sql.client';
@@ -187,6 +189,48 @@ describe('ArmsoftSyncService & diff calculation', () => {
       await expect(
         service.runSync({ trigger: 'manual', dryRun: false }),
       ).rejects.toThrow(ConflictException);
+    });
+
+    it('returns OFFLINE cleanly without throwing when the shop PC is powered off', async () => {
+      const { prisma, redis, sqlClient } = makeMocks();
+      const offlineErr: any = new Error('Failed to connect to 100.89.178.119:1433 - connect ETIMEDOUT');
+      offlineErr.code = 'ESOCKET';
+      sqlClient.fetchStockAndPricesByCodes.mockRejectedValue(offlineErr);
+
+      const service = new ArmsoftSyncService(prisma, redis, sqlClient);
+      const result = await service.runSync({ trigger: 'scheduled', dryRun: false });
+
+      expect(result.status).toBe('OFFLINE');
+      expect(result.offline).toBe(true);
+      expect(prisma.armsoftSyncRun.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'OFFLINE' }),
+        }),
+      );
+      expect(redis.releaseLock).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('clock alignment & offline detection helpers', () => {
+    it('aligns 1-hour syncs cleanly to top of the hour (e.g. 20:14 -> 21:00)', () => {
+      const oneHour = 3600000;
+      const t2014 = Date.UTC(2026, 11, 25, 20, 14, 0, 0);
+      const delay = msUntilNextAlignedTick(t2014, oneHour);
+      expect(new Date(t2014 + delay).toISOString()).toBe('2026-12-25T21:00:00.000Z');
+    });
+
+    it('skips to the next full hour if within 1.5s of boundary to avoid double-firing', () => {
+      const oneHour = 3600000;
+      const justBefore = Date.UTC(2026, 11, 25, 20, 59, 59, 500);
+      const delay = msUntilNextAlignedTick(justBefore, oneHour);
+      expect(new Date(justBefore + delay).toISOString()).toBe('2026-12-25T22:00:00.000Z');
+    });
+
+    it('distinguishes offline network errors from SQL auth/logic errors', () => {
+      expect(isArmsoftOfflineError({ code: 'ESOCKET', message: 'connect EHOSTUNREACH' })).toBe(true);
+      expect(isArmsoftOfflineError({ code: 'ETIMEOUT', message: 'Timeout' })).toBe(true);
+      expect(isArmsoftOfflineError(new Error('Failed to connect to 100.89.178.119:1433'))).toBe(true);
+      expect(isArmsoftOfflineError({ code: 'ELOGIN', message: 'Login failed for user' })).toBe(false);
     });
   });
 });

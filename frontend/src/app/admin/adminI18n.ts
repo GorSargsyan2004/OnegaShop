@@ -165,6 +165,10 @@ const DICT: Record<AdminLang, Record<string, string>> = {
     armsoftDiscovering: 'Inspecting...',
     armsoftNoHistory: 'No ArmSoft sync runs recorded yet.',
     armsoftReservedTag: 'reserved',
+    armsoftOfflineBadge: 'Shop PC offline',
+    armsoftOfflineNotice: 'Shop PC is currently powered off (closed). Sync will resume automatically at the next hour.',
+    armsoftNextSync: 'Next sync',
+    armsoftNotSyncedYet: 'Not synced yet',
 
     // Collections
     collectionsHeading: 'Featured Collections',
@@ -362,6 +366,10 @@ const DICT: Record<AdminLang, Record<string, string>> = {
     armsoftDiscovering: 'Проверка...',
     armsoftNoHistory: 'Запусков синхронизации пока не было.',
     armsoftReservedTag: 'резерв',
+    armsoftOfflineBadge: 'ПК магазина выкл.',
+    armsoftOfflineNotice: 'ПК магазина сейчас выключен (закрыто). Синхронизация продолжится автоматически в следующий час.',
+    armsoftNextSync: 'След. синхр.',
+    armsoftNotSyncedYet: 'Ещё не синхронизировано',
 
     collectionsHeading: 'Популярные коллекции',
     newCollection: 'Новая коллекция',
@@ -557,6 +565,10 @@ const DICT: Record<AdminLang, Record<string, string>> = {
     armsoftDiscovering: 'Ստուգվում է...',
     armsoftNoHistory: 'Սինխրոնիզացիայի գրառումներ դեռ չկան։',
     armsoftReservedTag: 'ամրագրված',
+    armsoftOfflineBadge: 'Խանութի ՀԿ-ն անջատված է',
+    armsoftOfflineNotice: 'Խանութի համակարգիչը ներկայումս անջատված է։ Սինխրոնիզացիան ինքնաշխատ կշարունակվի հաջորդ ժամին։',
+    armsoftNextSync: 'Հաջորդ սինխր.',
+    armsoftNotSyncedYet: 'Դեռ չի սինխրոնիզացվել',
 
     collectionsHeading: 'Առաջարկվող հավաքածուներ',
     newCollection: 'Նոր հավաքածու',
@@ -611,4 +623,46 @@ export function extractApiError(data: any, fallback: string): string {
     return data.message;
   }
   return fallback;
+}
+
+export function formatArmsoftSyncAgo(
+  isoTimestamp: string | null | undefined,
+  lang: string,
+  nowMs: number = Date.now(),
+): string {
+  const safeLang: AdminLang = lang === 'ru' || lang === 'arm' ? lang : 'en';
+  if (!isoTimestamp) {
+    return DICT[safeLang].armsoftNotSyncedYet;
+  }
+
+  const syncedMs = new Date(isoTimestamp).getTime();
+  if (!Number.isFinite(syncedMs)) {
+    return DICT[safeLang].armsoftNotSyncedYet;
+  }
+
+  const diffMins = Math.max(0, Math.floor((nowMs - syncedMs) / 60000));
+  if (diffMins < 1) {
+    if (safeLang === 'ru') return 'Синхр. только что';
+    if (safeLang === 'arm') return 'Սինխր. հենց նոր';
+    return 'Synced just now';
+  }
+  if (diffMins < 60) {
+    if (safeLang === 'ru') return `Синхр. ${diffMins} мин. назад`;
+    if (safeLang === 'arm') return `Սինխր. ${diffMins} րոպե առաջ`;
+    return `Synced ${diffMins} min ago`;
+  }
+
+  const hours = Math.floor(diffMins / 60);
+  const mins = diffMins % 60;
+  if (safeLang === 'ru') {
+    return mins > 0
+      ? `Синхр. ${hours} ч ${mins} мин назад`
+      : `Синхр. ${hours} ч назад`;
+  }
+  if (safeLang === 'arm') {
+    return mins > 0
+      ? `Սինխր. ${hours} ժ ${mins} ր առաջ`
+      : `Սինխր. ${hours} ժ առաջ`;
+  }
+  return mins > 0 ? `Synced ${hours}h ${mins}m ago` : `Synced ${hours}h ago`;
 }

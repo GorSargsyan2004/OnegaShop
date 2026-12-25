@@ -15,7 +15,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
-import { useAdminText, extractApiError } from './adminI18n';
+import { useAdminText, extractApiError, formatArmsoftSyncAgo } from './adminI18n';
 import styles from './admin.module.css';
 
 interface AdminArmsoftModalProps {
@@ -28,6 +28,8 @@ interface ArmsoftStatus {
   configured: boolean;
   autoSyncEnabled: boolean;
   syncInProgress: boolean;
+  shopOffline?: boolean;
+  nextScheduledSyncAt?: string | null;
   config: {
     host: string | null;
     port: number;
@@ -43,6 +45,7 @@ interface ArmsoftStatus {
     totalProducts: number;
     armsoftLinkedProducts: number;
   };
+  lastSuccessfulRun?: ArmsoftSyncRunRecord | null;
   lastRun: ArmsoftSyncRunRecord | null;
   recentRuns: ArmsoftSyncRunRecord[];
 }
@@ -214,7 +217,7 @@ export default function AdminArmsoftModal({
       if (res.ok) {
         setSyncResult(data);
         await fetchStatus();
-        if (!dryRun) {
+        if (!dryRun && data.status !== 'OFFLINE') {
           onSynced(
             `${t('armsoftBtn')}: ${data.matchedCount}/${data.checkedCount} (${data.updatedCount} ${t('armsoftUpdated').toLowerCase()})`,
           );
@@ -354,13 +357,32 @@ export default function AdminArmsoftModal({
               </div>
               <div>
                 <span className={styles.armsoftMetaLabel}>{t('armsoftLastSync')}</span>
-                <strong>
-                  {status?.lastRun
-                    ? new Date(status.lastRun.createdAt).toLocaleString()
+                <strong
+                  title={
+                    status?.lastSuccessfulRun
+                      ? new Date(status.lastSuccessfulRun.createdAt).toLocaleString()
+                      : undefined
+                  }
+                >
+                  {status?.lastSuccessfulRun
+                    ? formatArmsoftSyncAgo(status.lastSuccessfulRun.createdAt, lang)
                     : t('armsoftNever')}
                 </strong>
+                {status?.nextScheduledSyncAt && (
+                  <div style={{ fontSize: '0.73rem', color: '#7c645c', marginTop: '0.15rem' }}>
+                    {t('armsoftNextSync')}:{' '}
+                    {new Date(status.nextScheduledSyncAt).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </div>
+                )}
               </div>
             </div>
+
+            {status?.shopOffline && (
+              <div className={styles.armsoftOfflineBanner}>{t('armsoftOfflineNotice')}</div>
+            )}
 
             {!loadingStatus && status && !isConfigured && (
               <div className={styles.armsoftNoticeBox}>{t('armsoftNotConfiguredHint')}</div>
@@ -475,7 +497,13 @@ export default function AdminArmsoftModal({
                   </div>
                 )}
 
-                {syncResult && (
+                {syncResult && syncResult.status === 'OFFLINE' && (
+                  <div className={styles.armsoftOfflineBanner} style={{ marginTop: '0.9rem' }}>
+                    {t('armsoftOfflineNotice')}
+                  </div>
+                )}
+
+                {syncResult && syncResult.status !== 'OFFLINE' && (
                   <div style={{ marginTop: '1rem' }}>
                     <div className={styles.armsoftStatsGrid}>
                       <div className={styles.armsoftStatBox}>
@@ -683,7 +711,9 @@ export default function AdminArmsoftModal({
                                     ? styles.badgeApplied
                                     : run.status === 'FAILED'
                                       ? styles.badgeCanceled
-                                      : styles.badgePending
+                                      : run.status === 'OFFLINE'
+                                        ? styles.badgeOffline
+                                        : styles.badgePending
                                 }`}
                               >
                                 {run.status}

@@ -9,6 +9,7 @@ export interface ArmsoftConfig {
   trustServerCertificate: boolean;
   timeoutMs: number;
   syncIntervalMs: number;
+  alignToClock: boolean;
   syncPrices: boolean;
   priceType: string | null;
   storageCode: string | null;
@@ -53,8 +54,9 @@ export function loadArmsoftConfig(env: NodeJS.ProcessEnv = process.env): Armsoft
     encrypt: parseBooleanEnv(env.ARMSOFT_DB_ENCRYPT, true),
     trustServerCertificate: parseBooleanEnv(env.ARMSOFT_DB_TRUST_CERT, true),
     timeoutMs: parseIntEnv(env.ARMSOFT_DB_TIMEOUT_MS, 10000, 2000, 60000),
-    // Clamp sync interval >= 30s to protect live POS SQL Server performance
-    syncIntervalMs: parseIntEnv(env.ARMSOFT_SYNC_INTERVAL_MS, 180000, 30000, 86400000),
+    // Default to every 1 hour (3600000ms), clamped >= 30s to protect live POS SQL Server
+    syncIntervalMs: parseIntEnv(env.ARMSOFT_SYNC_INTERVAL_MS, 3600000, 30000, 86400000),
+    alignToClock: parseBooleanEnv(env.ARMSOFT_SYNC_ALIGN_CLOCK, true),
     syncPrices: parseBooleanEnv(env.ARMSOFT_SYNC_PRICES, true),
     priceType: cleanOptionalEnv(env.ARMSOFT_PRICE_TYPE),
     storageCode: cleanOptionalEnv(env.ARMSOFT_STORAGE_CODE),

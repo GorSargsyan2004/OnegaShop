@@ -64,7 +64,8 @@ export interface ArmsoftSyncResult {
   runId: string | null;
   trigger: 'manual' | 'scheduled' | 'dry_run';
   dryRun: boolean;
-  status: 'SUCCESS' | 'PARTIAL' | 'FAILED' | 'SKIPPED';
+  status: 'SUCCESS' | 'PARTIAL' | 'OFFLINE' | 'FAILED' | 'SKIPPED';
+  offline?: boolean;
   checkedCount: number;
   matchedCount: number;
   updatedCount: number;
@@ -75,6 +76,54 @@ export interface ArmsoftSyncResult {
   changes: ProductSyncChange[];
   missingCodes: number[];
   errorMessage?: string;
+}
+
+const OFFLINE_ERROR_CODES = new Set([
+  'ESOCKET',
+  'ETIMEOUT',
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'ECONNCLOSED',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'ETIMEDOUT',
+  'ENOTFOUND',
+  'EPIPE',
+]);
+
+/**
+ * Returns true when an error indicates the shop PC / SQL Server is simply offline or powered off.
+ * These are treated as normal business-hours closures rather than server errors.
+ */
+export function isArmsoftOfflineError(err: any): boolean {
+  if (!err) return false;
+  const code = String(err.code || err.originalError?.code || '').toUpperCase();
+  if (OFFLINE_ERROR_CODES.has(code)) return true;
+
+  const msg = String(err.message || '').toLowerCase();
+  return (
+    msg.includes('failed to connect') ||
+    msg.includes('connection lost') ||
+    msg.includes('connection is closed') ||
+    msg.includes('could not connect') ||
+    msg.includes('timeout') ||
+    msg.includes('timed out') ||
+    msg.includes('econnrefused') ||
+    msg.includes('ehostunreach') ||
+    msg.includes('enetunreach') ||
+    msg.includes('socket hang up')
+  );
+}
+
+/**
+ * Computes milliseconds until the next clean wall-clock boundary (e.g. 01:00, 02:00, 03:00 for 1h).
+ * Adds a tiny 1s cushion when already within 1s of the boundary so timer jitter never double-fires.
+ */
+export function msUntilNextAlignedTick(nowMs: number, intervalMs: number): number {
+  const safeInterval = Math.max(30000, intervalMs);
+  const remainder = nowMs % safeInterval;
+  const delay = remainder === 0 ? safeInterval : safeInterval - remainder;
+  return delay < 1500 ? delay + safeInterval : delay;
 }
 
 function extractDisplayName(nameField: any, fallbackId: number): string {
@@ -164,6 +213,7 @@ export function computeProductSyncDiff(
 export class ArmsoftSyncService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(ArmsoftSyncService.name);
   private schedulerTimer: NodeJS.Timeout | null = null;
+  private nextScheduledSyncAt: Date | null = null;
   private isSyncInProgress = false;
 
   constructor(
@@ -187,10 +237,15 @@ export class ArmsoftSyncService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
+    const delayMs = cfg.alignToClock
+      ? msUntilNextAlignedTick(Date.now(), cfg.syncIntervalMs)
+      : cfg.syncIntervalMs;
+    const nextAt = new Date(Date.now() + delayMs);
+
     this.logger.log(
-      `Starting ArmSoft read-only background sync scheduler (interval: ${Math.round(cfg.syncIntervalMs / 1000)}s, db: ${cfg.database}).`,
+      `Starting ArmSoft read-only background sync scheduler (interval: ${Math.round(cfg.syncIntervalMs / 1000)}s, next run: ${nextAt.toISOString()}, db: ${cfg.database}).`,
     );
-    this.scheduleNextTick(cfg.syncIntervalMs);
+    this.scheduleNextTick(delayMs);
   }
 
   onModuleDestroy() {
@@ -198,21 +253,32 @@ export class ArmsoftSyncService implements OnModuleInit, OnModuleDestroy {
       clearTimeout(this.schedulerTimer);
       this.schedulerTimer = null;
     }
+    this.nextScheduledSyncAt = null;
   }
 
   private scheduleNextTick(delayMs: number) {
     if (this.schedulerTimer) {
       clearTimeout(this.schedulerTimer);
     }
+    this.nextScheduledSyncAt = new Date(Date.now() + delayMs);
     this.schedulerTimer = setTimeout(async () => {
       try {
         await this.runSync({ trigger: 'scheduled', dryRun: false });
       } catch (err: any) {
-        this.logger.error(`Scheduled ArmSoft sync failed: ${err?.message || err}`);
+        if (isArmsoftOfflineError(err)) {
+          this.logger.log('Scheduled ArmSoft sync skipped: shop PC is currently offline.');
+        } else {
+          this.logger.warn(`Scheduled ArmSoft sync encountered an issue: ${err?.message || err}`);
+        }
       } finally {
         const cfg = this.sqlClient.getConfig();
         if (cfg.enabled && this.sqlClient.isConfigured()) {
-          this.scheduleNextTick(cfg.syncIntervalMs);
+          const nextDelay = cfg.alignToClock
+            ? msUntilNextAlignedTick(Date.now(), cfg.syncIntervalMs)
+            : cfg.syncIntervalMs;
+          this.scheduleNextTick(nextDelay);
+        } else {
+          this.nextScheduledSyncAt = null;
         }
       }
     }, delayMs);
@@ -223,24 +289,39 @@ export class ArmsoftSyncService implements OnModuleInit, OnModuleDestroy {
     const cfg = this.sqlClient.getConfig();
     const configured = this.sqlClient.isConfigured();
 
-    const [recentRuns, syncedProductCount, totalProductCount] = await Promise.all([
-      this.prisma.armsoftSyncRun.findMany({
-        orderBy: { createdAt: 'desc' },
-        take: 10,
-      }),
-      this.prisma.product.count({ where: { armsoftSyncedAt: { not: null } } }),
-      this.prisma.product.count(),
-    ]);
+    const [recentRuns, lastSuccessfulRun, syncedProductCount, totalProductCount] =
+      await Promise.all([
+        this.prisma.armsoftSyncRun.findMany({
+          orderBy: { createdAt: 'desc' },
+          take: 10,
+        }),
+        this.prisma.armsoftSyncRun.findFirst({
+          where: {
+            status: { in: ['SUCCESS', 'PARTIAL'] },
+            trigger: { not: 'dry_run' },
+          },
+          orderBy: { createdAt: 'desc' },
+        }),
+        this.prisma.product.count({ where: { armsoftSyncedAt: { not: null } } }),
+        this.prisma.product.count(),
+      ]);
+
+    const lastRun = recentRuns[0] || null;
 
     return {
       configured,
       autoSyncEnabled: cfg.enabled,
       syncInProgress: this.isSyncInProgress,
+      shopOffline: lastRun?.status === 'OFFLINE',
+      nextScheduledSyncAt: this.nextScheduledSyncAt
+        ? this.nextScheduledSyncAt.toISOString()
+        : null,
       config: {
         host: cfg.host || null,
         port: cfg.port,
         database: cfg.database,
         syncIntervalSeconds: Math.round(cfg.syncIntervalMs / 1000),
+        alignToClock: cfg.alignToClock,
         syncPrices: cfg.syncPrices,
         priceType: cfg.priceType,
         storageCode: cfg.storageCode,
@@ -251,7 +332,8 @@ export class ArmsoftSyncService implements OnModuleInit, OnModuleDestroy {
         totalProducts: totalProductCount,
         armsoftLinkedProducts: syncedProductCount,
       },
-      lastRun: recentRuns[0] || null,
+      lastSuccessfulRun: lastSuccessfulRun || null,
+      lastRun,
       recentRuns,
     };
   }
@@ -465,6 +547,42 @@ export class ArmsoftSyncService implements OnModuleInit, OnModuleDestroy {
       };
     } catch (err: any) {
       const durationMs = Date.now() - startedAt;
+
+      // Shop PC shuts down after business hours — treat offline/unreachable cleanly with no error
+      if (isArmsoftOfflineError(err)) {
+        const offlineMsg =
+          'ArmSoft server is currently offline (shop PC is shut down). Sync will resume automatically when it comes back online.';
+        this.logger.log(`ArmSoft ${trigger} sync skipped (shop PC offline, ${durationMs}ms).`);
+
+        const offlineRecord = await this.recordSyncRun({
+          trigger,
+          status: 'OFFLINE',
+          checkedCount: 0,
+          matchedCount: 0,
+          updatedCount: 0,
+          missingCount: 0,
+          durationMs,
+          errorMessage: offlineMsg,
+          details: { dryRun, syncPrices, offline: true },
+        });
+
+        return {
+          runId: offlineRecord?.id ?? null,
+          trigger,
+          dryRun,
+          status: 'OFFLINE',
+          offline: true,
+          checkedCount: 0,
+          matchedCount: 0,
+          updatedCount: 0,
+          missingCount: 0,
+          durationMs,
+          changes: [],
+          missingCodes: [],
+          errorMessage: offlineMsg,
+        };
+      }
+
       const message = err?.message || 'Unexpected ArmSoft sync error';
       this.logger.error(`ArmSoft ${trigger} sync FAILED (${durationMs}ms): ${message}`);
 

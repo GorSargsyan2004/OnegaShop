@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
-import { useAdminText } from './adminI18n';
+import { useAdminText, formatArmsoftSyncAgo } from './adminI18n';
 import AdminProductForm from './AdminProductForm';
 import AdminProductList from './AdminProductList';
 import AdminImportModal from './AdminImportModal';
@@ -54,6 +54,14 @@ export default function AdminDashboard() {
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isArmsoftOpen, setIsArmsoftOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [armsoftSummary, setArmsoftSummary] = useState<{
+    configured: boolean;
+    autoSyncEnabled: boolean;
+    shopOffline: boolean;
+    lastSyncedAt: string | null;
+    nextScheduledSyncAt: string | null;
+  } | null>(null);
 
   const [metrics, setMetrics] = useState<SummaryMetrics>({
     totalProducts: 0,
@@ -80,7 +88,9 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => {
+    const ticker = setInterval(() => setNowMs(Date.now()), 30000);
     return () => {
+      clearInterval(ticker);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
   }, []);
@@ -88,17 +98,30 @@ export default function AdminDashboard() {
   const fetchMetrics = useCallback(async () => {
     if (!isAuthenticated) return;
     try {
-      const [productsRes, ordersRes, colsRes, blogsRes] = await Promise.all([
+      const [productsRes, ordersRes, colsRes, blogsRes, armsoftRes] = await Promise.all([
         fetch(`${API_URL}/api/admin/products`, { credentials: 'include' }),
         fetch(`${API_URL}/api/admin/orders`, { credentials: 'include' }),
         fetch(`${API_URL}/api/admin/collections`, { credentials: 'include' }),
         fetch(`${API_URL}/api/admin/blogs`, { credentials: 'include' }),
+        fetch(`${API_URL}/api/admin/armsoft/status`, { credentials: 'include' }),
       ]);
 
       const products = productsRes.ok ? await productsRes.json() : [];
       const orders = ordersRes.ok ? await ordersRes.json() : [];
       const collections = colsRes.ok ? await colsRes.json() : [];
       const blogs = blogsRes.ok ? await blogsRes.json() : [];
+
+      if (armsoftRes.ok) {
+        const asData = await armsoftRes.json();
+        setArmsoftSummary({
+          configured: Boolean(asData?.configured),
+          autoSyncEnabled: Boolean(asData?.autoSyncEnabled),
+          shopOffline: Boolean(asData?.shopOffline),
+          lastSyncedAt: asData?.lastSuccessfulRun?.createdAt || null,
+          nextScheduledSyncAt: asData?.nextScheduledSyncAt || null,
+        });
+        setNowMs(Date.now());
+      }
 
       const safeProducts = Array.isArray(products) ? products : [];
       const safeOrders = Array.isArray(orders) ? orders : [];
@@ -162,6 +185,44 @@ export default function AdminDashboard() {
           <h1>{t('title')}</h1>
           <p>{t('subtitle')}</p>
         </div>
+
+        {armsoftSummary?.configured && (
+          <button
+            type="button"
+            className={styles.armsoftHeaderPill}
+            onClick={() => setIsArmsoftOpen(true)}
+            title={
+              armsoftSummary.lastSyncedAt
+                ? new Date(armsoftSummary.lastSyncedAt).toLocaleString()
+                : t('armsoftNotSyncedYet')
+            }
+          >
+            <span
+              className={`${styles.armsoftDot} ${
+                armsoftSummary.shopOffline
+                  ? styles.armsoftDotOffline
+                  : armsoftSummary.lastSyncedAt
+                    ? styles.armsoftDotOk
+                    : styles.armsoftDotIdle
+              }`}
+            />
+            <div className={styles.armsoftHeaderPillText}>
+              <span className={styles.armsoftHeaderPillPrimary}>
+                {formatArmsoftSyncAgo(armsoftSummary.lastSyncedAt, lang, nowMs)}
+              </span>
+              <span className={styles.armsoftHeaderPillSub}>
+                {armsoftSummary.shopOffline
+                  ? t('armsoftOfflineBadge')
+                  : armsoftSummary.nextScheduledSyncAt
+                    ? `${t('armsoftNextSync')}: ${new Date(
+                        armsoftSummary.nextScheduledSyncAt,
+                      ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                    : t('armsoftBtn')}
+              </span>
+            </div>
+            <RefreshCw size={15} className={styles.armsoftHeaderPillIcon} />
+          </button>
+        )}
       </div>
 
       {/* 4-Card KPI Strip */}
