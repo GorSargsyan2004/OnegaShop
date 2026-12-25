@@ -186,7 +186,7 @@ export default function AdminDashboard() {
           <p>{t('subtitle')}</p>
         </div>
 
-        {armsoftSummary?.configured && (
+        {armsoftSummary && (
           <button
             type="button"
             className={styles.armsoftHeaderPill}
@@ -199,7 +199,7 @@ export default function AdminDashboard() {
           >
             <span
               className={`${styles.armsoftDot} ${
-                armsoftSummary.shopOffline
+                !armsoftSummary.configured || armsoftSummary.shopOffline
                   ? styles.armsoftDotOffline
                   : armsoftSummary.lastSyncedAt
                     ? styles.armsoftDotOk
@@ -208,16 +208,20 @@ export default function AdminDashboard() {
             />
             <div className={styles.armsoftHeaderPillText}>
               <span className={styles.armsoftHeaderPillPrimary}>
-                {formatArmsoftSyncAgo(armsoftSummary.lastSyncedAt, lang, nowMs)}
+                {armsoftSummary.configured
+                  ? formatArmsoftSyncAgo(armsoftSummary.lastSyncedAt, lang, nowMs)
+                  : t('armsoftBtn')}
               </span>
               <span className={styles.armsoftHeaderPillSub}>
-                {armsoftSummary.shopOffline
-                  ? t('armsoftOfflineBadge')
-                  : armsoftSummary.nextScheduledSyncAt
-                    ? `${t('armsoftNextSync')}: ${new Date(
-                        armsoftSummary.nextScheduledSyncAt,
-                      ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                    : t('armsoftBtn')}
+                {!armsoftSummary.configured
+                  ? t('armsoftNotConfigured')
+                  : armsoftSummary.shopOffline
+                    ? t('armsoftOfflineBadge')
+                    : armsoftSummary.nextScheduledSyncAt
+                      ? `${t('armsoftNextSync')}: ${new Date(
+                          armsoftSummary.nextScheduledSyncAt,
+                        ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                      : t('armsoftBtn')}
               </span>
             </div>
             <RefreshCw size={15} className={styles.armsoftHeaderPillIcon} />
@@ -379,14 +383,6 @@ export default function AdminDashboard() {
               <div className={styles.sectionToolbar}>
                 <h2 className={styles.sectionHeading}>{t('productsHeading')}</h2>
                 <div className={styles.toolbarActions}>
-                  <button
-                    type="button"
-                    className={styles.secondaryBtn}
-                    onClick={() => setIsArmsoftOpen(true)}
-                  >
-                    <RefreshCw size={16} />
-                    {t('armsoftBtn')}
-                  </button>
                   <button
                     type="button"
                     className={styles.secondaryBtn}
