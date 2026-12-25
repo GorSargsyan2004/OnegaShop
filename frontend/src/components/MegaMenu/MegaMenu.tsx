@@ -54,18 +54,31 @@ const SubSubcategoryPanel = ({
   subcategoryParam: string;
   onNavigate: () => void;
 }) => {
+  const gridClass =
+    subcategories.length > 16
+      ? styles.panelContentGrid3
+      : subcategories.length > 8
+        ? styles.panelContentGrid2
+        : '';
+
   return (
     <motion.div
       initial={{ opacity: 0, x: -8, scale: 0.98 }}
       animate={{ opacity: 1, x: 0, scale: 1 }}
       exit={{ opacity: 0, x: -6, scale: 0.98 }}
       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      className={styles.subSubcategoryPanel}
+      className={`${styles.subSubcategoryPanel} ${
+        subcategories.length > 16
+          ? styles.panelWide3
+          : subcategories.length > 8
+            ? styles.panelWide2
+            : ''
+      }`}
     >
       <div className={styles.panelHeader}>
         <span className={styles.panelEyebrow}>{parentName}</span>
       </div>
-      <div className={styles.panelContent}>
+      <div className={`${styles.panelContent} ${gridClass}`}>
         {subcategories.map((sub) => (
           <Link
             key={sub.id}
@@ -103,6 +116,16 @@ const SubcategoryPanel = ({
   const viewAllLabel =
     lang === 'arm' ? 'Տեսնել բոլորը' : lang === 'ru' ? 'Смотреть все' : 'View all';
 
+  const items = category.subcategories || [];
+  const hasAnyNested = items.some((s) => Boolean(s.subcategories && s.subcategories.length > 0));
+  const useGrid3 = !hasAnyNested && items.length > 16;
+  const useGrid2 = !hasAnyNested && items.length > 8 && items.length <= 16;
+  const gridClass = useGrid3
+    ? styles.panelContentGrid3
+    : useGrid2
+      ? styles.panelContentGrid2
+      : '';
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 8, scale: 0.98 }}
@@ -111,7 +134,11 @@ const SubcategoryPanel = ({
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       className={styles.subcategoryPanelWrapper}
     >
-      <div className={styles.subcategoryPanel}>
+      <div
+        className={`${styles.subcategoryPanel} ${
+          useGrid3 ? styles.panelWide3 : useGrid2 ? styles.panelWide2 : ''
+        }`}
+      >
         <div className={styles.panelHeader}>
           <span className={styles.panelEyebrow}>
             {category.name[lang as keyof CategoryTranslation] || category.name.en}
@@ -126,8 +153,8 @@ const SubcategoryPanel = ({
           </Link>
         </div>
 
-        <div className={styles.panelContent}>
-          {category.subcategories?.map((sub) => {
+        <div className={`${styles.panelContent} ${gridClass}`}>
+          {items.map((sub) => {
             const hasChildren = Boolean(sub.subcategories && sub.subcategories.length > 0);
             const isActive = activeSubcategory === sub.id;
             const subLabel = sub.name[lang as keyof CategoryTranslation] || sub.name.en;
@@ -495,72 +522,98 @@ export default function MegaMenu() {
                               <ArrowUpRight size={14} />
                             </Link>
 
-                            {category.subcategories.map((sub) => {
-                              const hasSubSubs = Boolean(
-                                sub.subcategories && sub.subcategories.length > 0,
-                              );
-                              const isSubOpen = mobileExpandedSub === sub.id;
-
-                              return (
-                                <div key={sub.id} className={styles.mobileSubAccordionItem}>
-                                  <div className={styles.mobileSubAccordionHeader}>
-                                    <Link
-                                      href={
-                                        sub.href ||
-                                        `/products?category=${category.id}&subcategory=${sub.id}`
-                                      }
-                                      onClick={() => setIsMobileMenuOpen(false)}
-                                      className={styles.mobileSubLink}
-                                    >
-                                      {sub.name[lang as keyof CategoryTranslation] || sub.name.en}
-                                    </Link>
-                                    {hasSubSubs && (
-                                      <button
-                                        type="button"
-                                        className={`${styles.expandBtn} ${styles.expandBtnSm} ${
-                                          isSubOpen ? styles.expandBtnOpen : ''
-                                        }`}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          toggleMobileSub(sub.id);
-                                        }}
-                                        aria-expanded={isSubOpen}
-                                        aria-label="Toggle nested subcategories"
+                            {(() => {
+                              const flatLeaves =
+                                category.subcategories.length > 8 &&
+                                !category.subcategories.some(
+                                  (s) => s.subcategories && s.subcategories.length > 0,
+                                );
+                              if (flatLeaves) {
+                                return (
+                                  <div className={styles.mobileLeafGrid}>
+                                    {category.subcategories.map((sub) => (
+                                      <Link
+                                        key={sub.id}
+                                        href={
+                                          sub.href ||
+                                          `/products?category=${category.id}&subcategory=${sub.id}`
+                                        }
+                                        onClick={() => setIsMobileMenuOpen(false)}
+                                        className={styles.mobileLeafChip}
                                       >
-                                        <ChevronDown size={15} />
-                                      </button>
-                                    )}
+                                        {sub.name[lang as keyof CategoryTranslation] || sub.name.en}
+                                      </Link>
+                                    ))}
                                   </div>
+                                );
+                              }
+                              return category.subcategories.map((sub) => {
+                                const hasSubSubs = Boolean(
+                                  sub.subcategories && sub.subcategories.length > 0,
+                                );
+                                const isSubOpen = mobileExpandedSub === sub.id;
 
-                                  <AnimatePresence initial={false}>
-                                    {isSubOpen && sub.subcategories && (
-                                      <motion.div
-                                        className={styles.mobileSubSubcategories}
-                                        initial={{ height: 0, opacity: 0 }}
-                                        animate={{ height: 'auto', opacity: 1 }}
-                                        exit={{ height: 0, opacity: 0 }}
-                                        transition={{ duration: 0.18, ease: 'easeOut' }}
+                                return (
+                                  <div key={sub.id} className={styles.mobileSubAccordionItem}>
+                                    <div className={styles.mobileSubAccordionHeader}>
+                                      <Link
+                                        href={
+                                          sub.href ||
+                                          `/products?category=${category.id}&subcategory=${sub.id}`
+                                        }
+                                        onClick={() => setIsMobileMenuOpen(false)}
+                                        className={styles.mobileSubLink}
                                       >
-                                        {sub.subcategories.map((subsub) => (
-                                          <Link
-                                            key={subsub.id}
-                                            href={
-                                              subsub.href ||
-                                              `/products?category=${category.id}&subcategory=${sub.id}&subsubcategory=${subsub.id}`
-                                            }
-                                            onClick={() => setIsMobileMenuOpen(false)}
-                                            className={styles.mobileSubSubLink}
-                                          >
-                                            {subsub.name[lang as keyof CategoryTranslation] ||
-                                              subsub.name.en}
-                                          </Link>
-                                        ))}
-                                      </motion.div>
-                                    )}
-                                  </AnimatePresence>
-                                </div>
-                              );
-                            })}
+                                        {sub.name[lang as keyof CategoryTranslation] || sub.name.en}
+                                      </Link>
+                                      {hasSubSubs && (
+                                        <button
+                                          type="button"
+                                          className={`${styles.expandBtn} ${styles.expandBtnSm} ${
+                                            isSubOpen ? styles.expandBtnOpen : ''
+                                          }`}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            toggleMobileSub(sub.id);
+                                          }}
+                                          aria-expanded={isSubOpen}
+                                          aria-label="Toggle nested subcategories"
+                                        >
+                                          <ChevronDown size={15} />
+                                        </button>
+                                      )}
+                                    </div>
+
+                                    <AnimatePresence initial={false}>
+                                      {isSubOpen && sub.subcategories && (
+                                        <motion.div
+                                          className={styles.mobileSubSubcategories}
+                                          initial={{ height: 0, opacity: 0 }}
+                                          animate={{ height: 'auto', opacity: 1 }}
+                                          exit={{ height: 0, opacity: 0 }}
+                                          transition={{ duration: 0.18, ease: 'easeOut' }}
+                                        >
+                                          {sub.subcategories.map((subsub) => (
+                                            <Link
+                                              key={subsub.id}
+                                              href={
+                                                subsub.href ||
+                                                `/products?category=${category.id}&subcategory=${sub.id}&subsubcategory=${subsub.id}`
+                                              }
+                                              onClick={() => setIsMobileMenuOpen(false)}
+                                              className={styles.mobileSubSubLink}
+                                            >
+                                              {subsub.name[lang as keyof CategoryTranslation] ||
+                                                subsub.name.en}
+                                            </Link>
+                                          ))}
+                                        </motion.div>
+                                      )}
+                                    </AnimatePresence>
+                                  </div>
+                                );
+                              });
+                            })()}
                           </motion.div>
                         )}
                       </AnimatePresence>
