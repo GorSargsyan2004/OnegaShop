@@ -20,7 +20,7 @@ ADMIN_MAIL := $(strip $(subst ",,$(ADMIN_EMAIL)))
 ADMIN_PASS := $(strip $(subst ",,$(ADMIN_PASSWORD)))
 
 .PHONY: help all init start start-nobuild up run stop down restart \
-	logs logs-gateway logs-auth logs-product logs-frontend logs-db \
+	logs logs-gateway logs-auth logs-product logs-frontend logs-db logs-tunnel \
 	ps status build migrate seed-admin autostart enable-boot update \
 	db-shell redis-cli backup restore clean
 
@@ -44,6 +44,7 @@ help:
 	@echo "  make logs-product      Stream logs for product-service only"
 	@echo "  make logs-frontend     Stream logs for frontend only"
 	@echo "  make logs-db           Stream logs for PostgreSQL only"
+	@echo "  make logs-tunnel       Stream logs for Cloudflare Tunnel only"
 	@echo "  make build             Compile shared lib, all backend services, and frontend"
 	@echo "  make migrate           Generate Prisma client and apply pending DB migrations"
 	@echo "  make seed-admin        Create initial ADMIN account from .env credentials"
@@ -149,6 +150,9 @@ logs-frontend:
 
 logs-db:
 	$(COMPOSE) logs -f postgres
+
+logs-tunnel:
+	$(COMPOSE) logs -f cloudflare-tunnel
 
 # Status
 status:

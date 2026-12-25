@@ -42,6 +42,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env}
       INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?INTERNAL_API_SECRET must be set in .env}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3005}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
       AUTH_SERVICE_URL: "http://auth-service:3001"
       PRODUCT_SERVICE_URL: "http://product-service:3002"
       REDIS_HOST: "redis"
@@ -75,6 +76,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env}
       INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?INTERNAL_API_SECRET must be set in .env}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3005}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL:-http://localhost:3000/api/auth/google/callback}
@@ -150,6 +152,17 @@ services:
       - ./frontend:/app
       - /app/node_modules
       - /app/.next
+
+  cloudflare-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: onegashop-cloudflare-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - api-gateway
+      - frontend
 
 volumes:
   postgres_data:
