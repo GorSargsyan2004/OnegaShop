@@ -6,6 +6,7 @@ import {
   Package,
   ShoppingBag,
   FolderTree,
+  BarChart3,
   Layers,
   BookOpen,
   Plus,
@@ -27,6 +28,7 @@ import AdminArmsoftModal from './AdminArmsoftModal';
 import AdminBackupModal from './AdminBackupModal';
 import AdminOrdersTable from './AdminOrdersTable';
 import AdminCategoryManager from './AdminCategoryManager';
+import AdminAnalyticsDashboard from './AdminAnalyticsDashboard';
 import AdminCollectionsList from './AdminCollectionsList';
 import AdminBlogList from './AdminBlogList';
 import styles from './admin.module.css';
@@ -51,7 +53,7 @@ export default function AdminDashboard() {
   const t = useAdminText(lang);
 
   const [activeTab, setActiveTab] = useState<
-    'products' | 'orders' | 'categories' | 'collections' | 'blog'
+    'products' | 'orders' | 'categories' | 'analytics' | 'collections' | 'blog'
   >('products');
   const [editingProduct, setEditingProduct] = useState<any | null>(null);
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
@@ -402,6 +404,15 @@ export default function AdminDashboard() {
 
         <button
           type="button"
+          className={`${styles.tab} ${activeTab === 'analytics' ? styles.activeTab : ''}`}
+          onClick={() => setActiveTab('analytics')}
+        >
+          <BarChart3 size={16} />
+          {t('tabAnalytics')}
+        </button>
+
+        <button
+          type="button"
           className={`${styles.tab} ${activeTab === 'collections' ? styles.activeTab : ''}`}
           onClick={() => setActiveTab('collections')}
         >
@@ -539,6 +550,18 @@ export default function AdminDashboard() {
               transition={{ duration: 0.22 }}
             >
               <AdminCategoryManager onNotify={notify} />
+            </motion.div>
+          )}
+
+          {activeTab === 'analytics' && (
+            <motion.div
+              key="analytics"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.22 }}
+            >
+              <AdminAnalyticsDashboard />
             </motion.div>
           )}
 

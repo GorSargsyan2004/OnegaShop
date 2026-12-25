@@ -135,6 +135,12 @@ export class AppModule implements NestModule {
         ) {
           bucket = 'admin_backup';
           limit = 10;
+        } else if (
+          method === 'POST' &&
+          rawPath === '/api/products/analytics/track'
+        ) {
+          bucket = 'analytics';
+          limit = 120;
         } else if (MUTATION_METHODS.has(method)) {
           bucket = 'mut';
           limit = 60;
@@ -176,6 +182,7 @@ export class AppModule implements NestModule {
         { path: '/api/auth/reset-password', method: RequestMethod.POST },
         { path: '/api/products', method: RequestMethod.GET },
         { path: '/api/products/*path', method: RequestMethod.GET },
+        { path: '/api/products/analytics/track', method: RequestMethod.POST },
         { path: '/uploads/*path', method: RequestMethod.GET },
         { path: '/', method: RequestMethod.GET },
       )

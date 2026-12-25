@@ -4,6 +4,7 @@ import React from 'react';
 import styles from './Footer.module.css';
 import { useLanguage } from '@/context/LanguageContext';
 import { Instagram, Facebook } from 'lucide-react';
+import { trackStoreEvent } from '@/utils/analytics';
 
 const Footer = () => {
   const { lang } = useLanguage();
@@ -62,13 +63,21 @@ const Footer = () => {
           <h3 className={styles.contactTitle}>{getTranslation('contact')}</h3>
           <div className={styles.contactItem}>
             <strong>{getTranslation('phoneLabel')}</strong>
-            <a href="tel:+37493099236" className={styles.contactLink}>
+            <a
+              href="tel:+37493099236"
+              className={styles.contactLink}
+              onClick={() => trackStoreEvent({ type: 'social_click', target: 'phone' })}
+            >
               {getTranslation('phone')}
             </a>
           </div>
           <div className={styles.contactItem}>
             <strong>{getTranslation('emailLabel')}</strong>
-            <a href="mailto:onegacosmetics@gmail.com" className={styles.contactLink}>
+            <a
+              href="mailto:onegacosmetics@gmail.com"
+              className={styles.contactLink}
+              onClick={() => trackStoreEvent({ type: 'social_click', target: 'email' })}
+            >
               {getTranslation('email')}
             </a>
           </div>
@@ -100,6 +109,7 @@ const Footer = () => {
             rel="noopener noreferrer"
             className={styles.socialIcon}
             aria-label="Instagram"
+            onClick={() => trackStoreEvent({ type: 'social_click', target: 'instagram' })}
           >
             <Instagram size={19} />
           </a>
@@ -109,6 +119,7 @@ const Footer = () => {
             rel="noopener noreferrer"
             className={styles.socialIcon}
             aria-label="Facebook"
+            onClick={() => trackStoreEvent({ type: 'social_click', target: 'facebook' })}
           >
             <Facebook size={19} />
           </a>

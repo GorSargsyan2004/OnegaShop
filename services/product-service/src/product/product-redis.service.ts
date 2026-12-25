@@ -42,4 +42,20 @@ export class ProductRedisService implements OnModuleInit, OnModuleDestroy {
       'if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end';
     await this.client.eval(script, 1, key, token);
   }
+
+  async pfAddAndCount(key: string, element: string, ttlSeconds?: number): Promise<number> {
+    await this.client.pfadd(key, element);
+    if (ttlSeconds && ttlSeconds > 0) {
+      const currentTtl = await this.client.ttl(key);
+      if (currentTtl < 0) {
+        await this.client.expire(key, ttlSeconds);
+      }
+    }
+    return this.client.pfcount(key);
+  }
+
+  async pfCountUnion(keys: string[]): Promise<number> {
+    if (!keys.length) return 0;
+    return this.client.pfcount(...keys);
+  }
 }

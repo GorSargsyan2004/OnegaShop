@@ -14,6 +14,7 @@ import { CartProvider } from "@/context/CartContext";
 import { LoginModalWrapper, FavoritesDrawerWrapper } from "./ClientWrappers";
 import CartDrawer from "@/components/CartDrawer/CartDrawer";
 import Footer from "@/components/Footer/Footer";
+import AnalyticsTracker from "@/components/AnalyticsTracker";
 
 const displaySerif = Cormorant_Garamond({
   subsets: ["latin", "cyrillic"],
@@ -76,6 +77,7 @@ export default function RootLayout({
         </div>
 
         <LanguageProvider>
+          <AnalyticsTracker />
           <CategoriesProvider>
             <AuthProvider>
               <CartProvider>

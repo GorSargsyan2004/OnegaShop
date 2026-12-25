@@ -23,6 +23,7 @@ import CategorySidebar, {
 } from '@/components/CategorySidebar/CategorySidebar';
 import { translateCategory } from '@/utils/categoryTranslations';
 import { useCategories } from '@/context/CategoriesContext';
+import { trackStoreEvent } from '@/utils/analytics';
 import {
   HERO_THEMES,
   HERO_ROTATION_INTERVAL_MS,
@@ -102,6 +103,7 @@ function ProductsPageContent() {
 
   const isSelfUrlSyncRef = useRef(false);
   const urlSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTrackedSearchRef = useRef<string>('');
   const filtersRef = useRef(filters);
   const searchQueryRef = useRef(searchQuery);
   filtersRef.current = filters;
@@ -506,6 +508,25 @@ function ProductsPageContent() {
 
     return result;
   }, [products, filters, searchQuery, lang]);
+
+  // Log finished catalog searches (debounced 950ms so we only record real queries, not keystrokes)
+  useEffect(() => {
+    if (isLoading) return;
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) return;
+    const key = `${trimmed.toLowerCase()}:${filteredAndSortedProducts.length}`;
+    if (lastTrackedSearchRef.current === key) return;
+
+    const timer = setTimeout(() => {
+      lastTrackedSearchRef.current = key;
+      trackStoreEvent({
+        type: 'search',
+        query: trimmed,
+        resultCount: filteredAndSortedProducts.length,
+      });
+    }, 950);
+    return () => clearTimeout(timer);
+  }, [searchQuery, filteredAndSortedProducts.length, isLoading]);
 
   // Handlers
   const handleToggleCategory = (categoryId: string) => {

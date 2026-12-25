@@ -22,6 +22,7 @@ import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { translateCategory } from '@/utils/categoryTranslations';
 import { isMediaUrl, resolveMediaUrl } from '@/utils/mediaUrl';
+import { trackStoreEvent } from '@/utils/analytics';
 
 const getDiscountInfo = (priceRaw: unknown, discountRaw: unknown) => {
   const orig = Number(priceRaw ?? 0);
@@ -228,6 +229,7 @@ const CartDrawer = () => {
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
+    trackStoreEvent({ type: 'checkout_start' });
 
     if (!isAuthenticated) {
       closeCartDrawer();

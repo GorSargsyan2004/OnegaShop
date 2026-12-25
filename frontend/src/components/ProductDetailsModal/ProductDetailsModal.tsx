@@ -8,6 +8,7 @@ import { useCart } from '@/context/CartContext';
 import { Product } from '@/data/mockProducts';
 import { translateCategory } from '@/utils/categoryTranslations';
 import { isMediaUrl, resolveMediaUrl } from '@/utils/mediaUrl';
+import { trackStoreEvent } from '@/utils/analytics';
 import {
   Heart,
   X,
@@ -81,6 +82,9 @@ const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
     setQuantity(1);
     setImgFailed(false);
     setLimitHint(false);
+    if (isOpen && product?.id) {
+      trackStoreEvent({ type: 'product_view', productId: product.id });
+    }
   }, [product, isOpen]);
 
   useEffect(() => {

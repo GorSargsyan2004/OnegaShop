@@ -48,8 +48,9 @@ model Product {
   armsoftSyncedAt DateTime?
   orderItems      OrderItem[]
   cartItems     CartItem[]
-  likedBy       User[]      @relation("UserLikedProducts")
-  collections   FeaturedCollection[] @relation("CollectionProducts")
+  likedBy         User[]      @relation("UserLikedProducts")
+  collections     FeaturedCollection[] @relation("CollectionProducts")
+  analytics       ProductAnalytics?
 
   @@index([category])
   @@index([subcategory1])
@@ -154,4 +155,48 @@ model BrandMenuEntry {
   updatedAt DateTime        @updatedAt
 
   @@index([groupId, sortOrder])
+}
+
+model AnalyticsDaily {
+  date            String   @id // YYYY-MM-DD (UTC)
+  pageViews       Int      @default(0)
+  uniqueVisitors  Int      @default(0)
+  totalClicks     Int      @default(0)
+  productViews    Int      @default(0)
+  addToCartClicks Int      @default(0)
+  checkoutClicks  Int      @default(0)
+  socialClicks    Int      @default(0)
+  searchCount     Int      @default(0)
+  mobileViews     Int      @default(0)
+  desktopViews    Int      @default(0)
+  langArm         Int      @default(0)
+  langRu          Int      @default(0)
+  langEn          Int      @default(0)
+  refInstagram    Int      @default(0)
+  refFacebook     Int      @default(0)
+  refGoogle       Int      @default(0)
+  refDirect       Int      @default(0)
+  refOther        Int      @default(0)
+  updatedAt       DateTime @updatedAt
+}
+
+model ProductAnalytics {
+  productId    Int       @id
+  product      Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  viewsCount   Int       @default(0)
+  cartAdds     Int       @default(0)
+  lastViewedAt DateTime?
+  updatedAt    DateTime  @updatedAt
+
+  @@index([viewsCount])
+}
+
+model SearchQueryLog {
+  query           String   @id
+  displayQuery    String
+  count           Int      @default(1)
+  zeroResultCount Int      @default(0)
+  lastSearchedAt  DateTime @default(now())
+
+  @@index([count])
 }

@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { Product } from '@/data/mockProducts';
+import { trackStoreEvent } from '@/utils/analytics';
 
 export interface CartItem {
   product: Product;
@@ -107,6 +108,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     });
     setDrawerInitialTab('cart');
     setIsCartDrawerOpen(true);
+    trackStoreEvent({ type: 'add_to_cart', productId: product.id });
   }, []);
 
   const removeFromCart = useCallback((productId: number) => {
