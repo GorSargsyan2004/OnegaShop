@@ -80,14 +80,21 @@ describe('ArmSoft SQL read-only guardrails & schema resolvers', () => {
       expect(plan.storageColumn).toBe('fSTORAGE');
     });
 
-    it('falls back to MTHI ledger_dbcr when snapshot tables are absent', () => {
+    it('prefers MTRETAILHI over MTHI when both signed ledgers exist', () => {
       const plan = resolveStockQueryPlan(
         {
+          MTRETAILHI: [
+            { name: 'fMTID', dataType: 'int' },
+            { name: 'fSTORAGE', dataType: 'nvarchar' },
+            { name: 'fDBCR', dataType: 'bit' },
+            { name: 'fQTY', dataType: 'money' },
+            { name: 'fPRICE', dataType: 'money' },
+          ],
           MTHI: [
             { name: 'fMTID', dataType: 'int' },
             { name: 'fSTORAGE', dataType: 'nvarchar' },
-            { name: 'fDBCR', dataType: 'char' },
-            { name: 'fQTY', dataType: 'float' },
+            { name: 'fDBCR', dataType: 'bit' },
+            { name: 'fQTY', dataType: 'money' },
           ],
         },
         {
@@ -97,7 +104,28 @@ describe('ArmSoft SQL read-only guardrails & schema resolvers', () => {
         },
       );
 
-      expect(plan.strategy).toBe('ledger_dbcr');
+      expect(plan.strategy).toBe('signed_ledger_sum');
+      expect(plan.tableName).toBe('MTRETAILHI');
+    });
+
+    it('falls back to MTHI signed_ledger_sum when snapshot tables are absent', () => {
+      const plan = resolveStockQueryPlan(
+        {
+          MTHI: [
+            { name: 'fMTID', dataType: 'int' },
+            { name: 'fSTORAGE', dataType: 'nvarchar' },
+            { name: 'fDBCR', dataType: 'bit' },
+            { name: 'fQTY', dataType: 'money' },
+          ],
+        },
+        {
+          stockTableOverride: null,
+          stockQtyColumnOverride: null,
+          stockStorageColumnOverride: null,
+        },
+      );
+
+      expect(plan.strategy).toBe('signed_ledger_sum');
       expect(plan.tableName).toBe('MTHI');
       expect(plan.dbcrColumn).toBe('fDBCR');
     });

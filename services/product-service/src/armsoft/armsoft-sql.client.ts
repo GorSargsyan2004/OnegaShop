@@ -10,6 +10,7 @@ const FORBIDDEN_SQL_KEYWORDS_RE =
 const FORBIDDEN_STORED_PROC_RE = /\b(xp_|sp_)/i;
 
 const PREFERRED_SNAPSHOT_TABLES = ['PARTREMLIST', 'MTREMS', 'ACCREST'];
+const PREFERRED_LEDGER_TABLES = ['MTRETAILHI', 'MTHI'];
 const QTY_COLUMN_CANDIDATES = [
   'fQTY',
   'fREM',
@@ -31,7 +32,7 @@ export interface DiscoveredColumn {
 }
 
 export interface StockQueryPlan {
-  strategy: 'snapshot_sum' | 'ledger_dbcr' | 'unavailable';
+  strategy: 'snapshot_sum' | 'signed_ledger_sum' | 'unavailable';
   tableName: string | null;
   mtIdColumn: string | null;
   qtyColumn: string | null;
@@ -47,6 +48,7 @@ export interface ArmsoftSchemaDiscovery {
   priceTypes: Array<Record<string, any>>;
   storages: Array<Record<string, any>>;
   resolvedPriceType: string | null;
+  hasRetailPriceHistory: boolean;
   stockPlan: StockQueryPlan;
 }
 
@@ -153,15 +155,16 @@ export function resolveStockQueryPlan(
 
     const dbcrCol = findMatchingColumn(entry.cols, DBCR_COLUMN_CANDIDATES);
 
-    if (entry.name.toUpperCase() === 'MTHI' && dbcrCol) {
+    const upperTable = entry.name.toUpperCase();
+    if (upperTable === 'MTRETAILHI' || upperTable === 'MTHI') {
       return {
-        strategy: 'ledger_dbcr',
+        strategy: 'signed_ledger_sum',
         tableName: entry.name,
         mtIdColumn: mtIdCol,
         qtyColumn: qtyCol,
         storageColumn: storageCol,
         dbcrColumn: dbcrCol,
-        note: `Using movement ledger [dbo].[${entry.name}] (${qtyCol} with ${dbcrCol}).`,
+        note: `Using signed movement ledger [dbo].[${entry.name}] (SUM(${qtyCol})).`,
       };
     }
 
@@ -210,11 +213,12 @@ export function resolveStockQueryPlan(
     if (plan) return plan;
   }
 
-  // 3. Fallback to MTHI movement ledger
-  const mthi = tableByUpper.get('MTHI');
-  if (mthi) {
+  // 3. Fallback to signed movement ledgers (prefer MTRETAILHI, then MTHI)
+  for (const ledger of PREFERRED_LEDGER_TABLES) {
+    const entry = tableByUpper.get(ledger);
+    if (!entry) continue;
     const plan = buildPlanForTable(
-      mthi,
+      entry,
       config.stockQtyColumnOverride,
       config.stockStorageColumnOverride,
     );
@@ -474,7 +478,7 @@ export class ArmsoftSqlClient implements OnModuleDestroy {
           UPPER(o.name) IN (
             'MATERIALS', 'MTBARCODES', 'PRICES', 'PRICETYPES',
             'STORAGE', 'QNTUNIT', 'MTGROUP', 'PARTREMLIST',
-            'MTREMS', 'ACCREST', 'MTHI'
+            'MTREMS', 'ACCREST', 'MTRETAILHI', 'MTHI'
           )
           OR UPPER(o.name) LIKE '%REM%'
           OR UPPER(o.name) LIKE '%REST%'
@@ -525,6 +529,15 @@ export class ArmsoftSqlClient implements OnModuleDestroy {
 
     const stockPlan = resolveStockQueryPlan(tables, cfg);
     const resolvedPriceType = resolveRetailPriceType(priceTypes, cfg.priceType);
+    const retailHiKey = Object.keys(tables).find((k) => k.toUpperCase() === 'MTRETAILHI');
+    const retailHiCols = retailHiKey ? tables[retailHiKey] : [];
+    const hasRetailPriceHistory = Boolean(
+      retailHiKey &&
+        findMatchingColumn(retailHiCols, ['fMTID']) &&
+        findMatchingColumn(retailHiCols, ['fPRICE']) &&
+        findMatchingColumn(retailHiCols, ['fQTY']) &&
+        findMatchingColumn(retailHiCols, ['fDATE']),
+    );
 
     const discovery: ArmsoftSchemaDiscovery = {
       database: cfg.database,
@@ -533,6 +546,7 @@ export class ArmsoftSqlClient implements OnModuleDestroy {
       priceTypes,
       storages,
       resolvedPriceType,
+      hasRetailPriceHistory,
       stockPlan,
     };
 
@@ -540,7 +554,11 @@ export class ArmsoftSqlClient implements OnModuleDestroy {
     return discovery;
   }
 
-  private buildStockCteSql(plan: StockQueryPlan, storageCode: string | null): string {
+  private buildStockCteSql(
+    plan: StockQueryPlan,
+    storageCode: string | null,
+    targetCteName: string,
+  ): string {
     if (
       plan.strategy === 'unavailable' ||
       !plan.tableName ||
@@ -558,6 +576,7 @@ export class ArmsoftSqlClient implements OnModuleDestroy {
     const safeTable = assertSafeSqlIdentifier(plan.tableName);
     const safeMtId = assertSafeSqlIdentifier(plan.mtIdColumn);
     const safeQty = assertSafeSqlIdentifier(plan.qtyColumn);
+    const safeTarget = assertSafeSqlIdentifier(targetCteName);
     const safeStorage = plan.storageColumn
       ? assertSafeSqlIdentifier(plan.storageColumn)
       : null;
@@ -567,34 +586,68 @@ export class ArmsoftSqlClient implements OnModuleDestroy {
         ? `WHERE LTRIM(RTRIM(CAST(st.[${safeStorage}] AS NVARCHAR(64)))) = @storageCode`
         : '';
 
-    if (plan.strategy === 'ledger_dbcr' && plan.dbcrColumn) {
-      const safeDbcr = assertSafeSqlIdentifier(plan.dbcrColumn);
-      return `
-        StockTotals AS (
-          SELECT
-            st.[${safeMtId}] AS [fMTID],
-            SUM(
-              CASE
-                WHEN UPPER(LTRIM(RTRIM(CAST(st.[${safeDbcr}] AS NVARCHAR(16))))) IN ('0', 'D', 'DB', 'DEBIT', 'IN')
-                  THEN CAST(st.[${safeQty}] AS FLOAT)
-                ELSE -CAST(st.[${safeQty}] AS FLOAT)
-              END
-            ) AS [StockQty]
-          FROM [dbo].[${safeTable}] st WITH (NOLOCK)
-          ${storageFilter}
-          GROUP BY st.[${safeMtId}]
-        )
-      `;
-    }
-
     return `
       StockTotals AS (
         SELECT
           st.[${safeMtId}] AS [fMTID],
           SUM(CAST(st.[${safeQty}] AS FLOAT)) AS [StockQty]
         FROM [dbo].[${safeTable}] st WITH (NOLOCK)
+        INNER JOIN [${safeTarget}] tm ON st.[${safeMtId}] = tm.[fMTID]
         ${storageFilter}
         GROUP BY st.[${safeMtId}]
+      )
+    `;
+  }
+
+  private buildRetailPriceCtesSql(
+    discovery: ArmsoftSchemaDiscovery,
+    storageCode: string | null,
+    targetCteName: string,
+  ): string {
+    const safeTarget = assertSafeSqlIdentifier(targetCteName);
+    if (!discovery.hasRetailPriceHistory) {
+      return `
+        ActiveRetailLotPrice AS (
+          SELECT CAST(NULL AS INT) AS [fMTID], CAST(NULL AS FLOAT) AS [fPRICE]
+          WHERE 1 = 0
+        ),
+        LatestRetailHiPrice AS (
+          SELECT CAST(NULL AS INT) AS [fMTID], CAST(NULL AS FLOAT) AS [fPRICE]
+          WHERE 1 = 0
+        )
+      `;
+    }
+
+    const storagePredicate = storageCode
+      ? `AND LTRIM(RTRIM(CAST(r.fSTORAGE AS NVARCHAR(64)))) = @storageCode`
+      : '';
+
+    return `
+      ActiveRetailLotPrice AS (
+        SELECT
+          r.fMTID,
+          r.fPRICE,
+          ROW_NUMBER() OVER (
+            PARTITION BY r.fMTID
+            ORDER BY MAX(r.fDATE) DESC, MAX(r.fTRANS) DESC
+          ) AS rn
+        FROM [dbo].[MTRETAILHI] r WITH (NOLOCK)
+        INNER JOIN [${safeTarget}] tm ON r.fMTID = tm.fMTID
+        WHERE r.fPRICE > 0 ${storagePredicate}
+        GROUP BY r.fMTID, r.fPRICE
+        HAVING SUM(CAST(r.fQTY AS FLOAT)) > 0
+      ),
+      LatestRetailHiPrice AS (
+        SELECT
+          r.fMTID,
+          r.fPRICE,
+          ROW_NUMBER() OVER (
+            PARTITION BY r.fMTID
+            ORDER BY r.fDATE DESC, r.fTRANS DESC, r.fROWID DESC
+          ) AS rn
+        FROM [dbo].[MTRETAILHI] r WITH (NOLOCK)
+        INNER JOIN [${safeTarget}] tm ON r.fMTID = tm.fMTID
+        WHERE r.fPRICE > 0 ${storagePredicate}
       )
     `;
   }
@@ -624,9 +677,14 @@ export class ArmsoftSqlClient implements OnModuleDestroy {
       };
     }
 
-    const stockCte = this.buildStockCteSql(discovery.stockPlan, cfg.storageCode);
+    const stockCte = this.buildStockCteSql(discovery.stockPlan, cfg.storageCode, 'TargetMaterials');
+    const retailPriceCtes = this.buildRetailPriceCtesSql(
+      discovery,
+      cfg.storageCode,
+      'TargetMaterials',
+    );
     const priceTypeFilter = discovery.resolvedPriceType
-      ? `WHERE LTRIM(RTRIM(CAST(fPRICETYPE AS NVARCHAR(64)))) = @priceType`
+      ? `WHERE LTRIM(RTRIM(CAST(p.fPRICETYPE AS NVARCHAR(64)))) = @priceType`
       : '';
 
     for (let offset = 0; offset < normalizedCodes.length; offset += cfg.batchSize) {
@@ -634,44 +692,59 @@ export class ArmsoftSqlClient implements OnModuleDestroy {
       const paramNames = chunk.map((_, idx) => `@c${idx}`).join(', ');
 
       const query = `
-        WITH LatestPrices AS (
+        WITH TargetMaterials AS (
           SELECT
-            fMTID,
-            fPRICE,
-            fPRICETYPE,
-            fCUR,
-            ROW_NUMBER() OVER (PARTITION BY fMTID ORDER BY fDATE DESC) AS rn
-          FROM [dbo].[PRICES] WITH (NOLOCK)
+            m.fMTID,
+            LTRIM(RTRIM(m.fMTCODE)) AS [code],
+            m.fCAPTION,
+            m.fCAPTIONEN,
+            m.fCAPTIONRU,
+            m.fUNIT,
+            m.fSHOW
+          FROM [dbo].[MATERIALS] m WITH (NOLOCK)
+          WHERE LTRIM(RTRIM(m.fMTCODE)) IN (${paramNames})
+        ),
+        LatestPrices AS (
+          SELECT
+            p.fMTID,
+            p.fPRICE,
+            p.fPRICETYPE,
+            p.fCUR,
+            ROW_NUMBER() OVER (PARTITION BY p.fMTID ORDER BY p.fDATE DESC) AS rn
+          FROM [dbo].[PRICES] p WITH (NOLOCK)
+          INNER JOIN TargetMaterials tm ON p.fMTID = tm.fMTID
           ${priceTypeFilter}
         ),
+        ${retailPriceCtes},
         ${stockCte}
         SELECT
           m.fMTID AS [mtId],
-          LTRIM(RTRIM(m.fMTCODE)) AS [code],
+          m.[code] AS [code],
           m.fCAPTION AS [caption],
           m.fCAPTIONEN AS [captionEn],
           m.fCAPTIONRU AS [captionRu],
           m.fUNIT AS [unit],
           m.fSHOW AS [isShown],
-          p.fPRICE AS [price],
-          p.fCUR AS [currency],
-          p.fPRICETYPE AS [priceType],
+          COALESCE(alp.fPRICE, lrp.fPRICE, p.fPRICE) AS [price],
+          COALESCE(p.fCUR, N'AMD') AS [currency],
+          COALESCE(p.fPRICETYPE, N'MTRETAILHI') AS [priceType],
           CASE
             WHEN ${discovery.stockPlan.strategy === 'unavailable' ? '1 = 1' : '1 = 0'}
               THEN NULL
             ELSE ISNULL(s.StockQty, 0)
           END AS [quantity]
-        FROM [dbo].[MATERIALS] m WITH (NOLOCK)
+        FROM TargetMaterials m
         LEFT JOIN LatestPrices p ON m.fMTID = p.fMTID AND p.rn = 1
+        LEFT JOIN ActiveRetailLotPrice alp ON m.fMTID = alp.fMTID AND alp.rn = 1
+        LEFT JOIN LatestRetailHiPrice lrp ON m.fMTID = lrp.fMTID AND lrp.rn = 1
         LEFT JOIN StockTotals s ON m.fMTID = s.fMTID
-        WHERE LTRIM(RTRIM(m.fMTCODE)) IN (${paramNames})
       `;
 
       const result = await this.executeReadOnlyQuery<any>(query, (req) => {
         if (discovery.resolvedPriceType) {
           req.input('priceType', sql.NVarChar(64), discovery.resolvedPriceType);
         }
-        if (cfg.storageCode && discovery.stockPlan.storageColumn) {
+        if (cfg.storageCode && (discovery.stockPlan.storageColumn || discovery.hasRetailPriceHistory)) {
           req.input('storageCode', sql.NVarChar(64), cfg.storageCode);
         }
         chunk.forEach((code, idx) => {
@@ -724,9 +797,10 @@ export class ArmsoftSqlClient implements OnModuleDestroy {
     const limit = Math.min(50, Math.max(1, Math.floor(rawLimit)));
     const cfg = this.getConfig();
     const discovery = await this.discoverSchema();
-    const stockCte = this.buildStockCteSql(discovery.stockPlan, cfg.storageCode);
+    const stockCte = this.buildStockCteSql(discovery.stockPlan, cfg.storageCode, 'Matched');
+    const retailPriceCtes = this.buildRetailPriceCtesSql(discovery, cfg.storageCode, 'Matched');
     const priceTypeFilter = discovery.resolvedPriceType
-      ? `WHERE LTRIM(RTRIM(CAST(fPRICETYPE AS NVARCHAR(64)))) = @priceType`
+      ? `WHERE LTRIM(RTRIM(CAST(p.fPRICETYPE AS NVARCHAR(64)))) = @priceType`
       : '';
 
     const query = `
@@ -743,14 +817,16 @@ export class ArmsoftSqlClient implements OnModuleDestroy {
       ),
       LatestPrices AS (
         SELECT
-          fMTID,
-          fPRICE,
-          fPRICETYPE,
-          fCUR,
-          ROW_NUMBER() OVER (PARTITION BY fMTID ORDER BY fDATE DESC) AS rn
-        FROM [dbo].[PRICES] WITH (NOLOCK)
+          p.fMTID,
+          p.fPRICE,
+          p.fPRICETYPE,
+          p.fCUR,
+          ROW_NUMBER() OVER (PARTITION BY p.fMTID ORDER BY p.fDATE DESC) AS rn
+        FROM [dbo].[PRICES] p WITH (NOLOCK)
+        INNER JOIN Matched mt ON p.fMTID = mt.fMTID
         ${priceTypeFilter}
       ),
+      ${retailPriceCtes},
       BarcodesAgg AS (
         SELECT
           b.fMTID,
@@ -768,9 +844,9 @@ export class ArmsoftSqlClient implements OnModuleDestroy {
         m.fCAPTIONRU AS [captionRu],
         m.fUNIT AS [unit],
         m.fSHOW AS [isShown],
-        p.fPRICE AS [price],
-        p.fCUR AS [currency],
-        p.fPRICETYPE AS [priceType],
+        COALESCE(alp.fPRICE, lrp.fPRICE, p.fPRICE) AS [price],
+        COALESCE(p.fCUR, N'AMD') AS [currency],
+        COALESCE(p.fPRICETYPE, N'MTRETAILHI') AS [priceType],
         ba.Barcodes AS [barcodes],
         CASE
           WHEN ${discovery.stockPlan.strategy === 'unavailable' ? '1 = 1' : '1 = 0'}
@@ -780,6 +856,8 @@ export class ArmsoftSqlClient implements OnModuleDestroy {
       FROM Matched mt
       INNER JOIN [dbo].[MATERIALS] m WITH (NOLOCK) ON m.fMTID = mt.fMTID
       LEFT JOIN LatestPrices p ON m.fMTID = p.fMTID AND p.rn = 1
+      LEFT JOIN ActiveRetailLotPrice alp ON m.fMTID = alp.fMTID AND alp.rn = 1
+      LEFT JOIN LatestRetailHiPrice lrp ON m.fMTID = lrp.fMTID AND lrp.rn = 1
       LEFT JOIN BarcodesAgg ba ON m.fMTID = ba.fMTID
       LEFT JOIN StockTotals s ON m.fMTID = s.fMTID
       ORDER BY CASE WHEN LTRIM(RTRIM(m.fMTCODE)) = @exact THEN 0 ELSE 1 END, m.fMTCODE
@@ -792,7 +870,7 @@ export class ArmsoftSqlClient implements OnModuleDestroy {
       if (discovery.resolvedPriceType) {
         req.input('priceType', sql.NVarChar(64), discovery.resolvedPriceType);
       }
-      if (cfg.storageCode && discovery.stockPlan.storageColumn) {
+      if (cfg.storageCode && (discovery.stockPlan.storageColumn || discovery.hasRetailPriceHistory)) {
         req.input('storageCode', sql.NVarChar(64), cfg.storageCode);
       }
     });
