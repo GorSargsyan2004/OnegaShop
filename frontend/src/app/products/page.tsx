@@ -22,6 +22,7 @@ import CategorySidebar, {
   FilterCounts,
 } from '@/components/CategorySidebar/CategorySidebar';
 import { translateCategory } from '@/utils/categoryTranslations';
+import { useCategories } from '@/context/CategoriesContext';
 import {
   HERO_THEMES,
   HERO_ROTATION_INTERVAL_MS,
@@ -61,7 +62,22 @@ function ProductsPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { lang } = useLanguage();
+  const { categories: liveCategories } = useCategories();
   const langKey = (lang === 'arm' || lang === 'ru' ? lang : 'en') as 'en' | 'ru' | 'arm';
+
+  const mobileQuickCategories = useMemo(() => {
+    const allPill = {
+      id: 'all',
+      label: { en: 'All', ru: 'Все', arm: 'Բոլորը' },
+    };
+    if (!liveCategories.length) return MOBILE_QUICK_CATEGORIES;
+    return [
+      allPill,
+      ...liveCategories
+        .filter((c) => c.id !== 'brands')
+        .map((c) => ({ id: c.id, label: c.name })),
+    ];
+  }, [liveCategories]);
 
   const [filters, setFilters] = useState<CatalogFilterState>({
     categories: [],
@@ -756,7 +772,7 @@ function ProductsPageContent() {
 
           {/* Mobile Quick-Category Swipe Rail (hidden on desktop where left sidebar is visible) */}
           <nav className={styles.mobileCategoryRail} aria-label="Quick categories">
-            {MOBILE_QUICK_CATEGORIES.map((item) => {
+            {mobileQuickCategories.map((item) => {
               const isActive =
                 item.id === 'all'
                   ? filters.categories.length === 0 &&

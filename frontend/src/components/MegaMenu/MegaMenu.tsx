@@ -5,8 +5,8 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import styles from './MegaMenu.module.css';
-import categoriesData from '@/constants/categories.json';
 import { useLanguage } from '@/context/LanguageContext';
+import { useCategories, StoreCategoryNode } from '@/context/CategoriesContext';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import {
@@ -29,24 +29,9 @@ interface CategoryTranslation {
   arm: string;
 }
 
-interface SubSubcategory {
-  id: string;
-  name: CategoryTranslation;
-}
-
-interface Subcategory {
-  id: string;
-  name: CategoryTranslation;
-  subcategories?: SubSubcategory[];
-}
-
-interface Category {
-  id: string;
-  name: CategoryTranslation;
-  subcategories?: Subcategory[];
-}
-
-const CATEGORIES = categoriesData as Category[];
+type Category = StoreCategoryNode;
+type Subcategory = StoreCategoryNode;
+type SubSubcategory = StoreCategoryNode;
 
 const LANGUAGES = [
   { code: 'arm', flag: '🇦🇲', label: 'Հայ' },
@@ -84,7 +69,10 @@ const SubSubcategoryPanel = ({
         {subcategories.map((sub) => (
           <Link
             key={sub.id}
-            href={`/products?category=${categoryParam}&subcategory=${subcategoryParam}&subsubcategory=${sub.id}`}
+            href={
+              sub.href ||
+              `/products?category=${categoryParam}&subcategory=${subcategoryParam}&subsubcategory=${sub.id}`
+            }
             className={styles.menuLink}
             onClick={onNavigate}
           >
@@ -129,7 +117,7 @@ const SubcategoryPanel = ({
             {category.name[lang as keyof CategoryTranslation] || category.name.en}
           </span>
           <Link
-            href={`/products?category=${category.id}`}
+            href={category.href || `/products?category=${category.id}`}
             className={styles.viewAllLink}
             onClick={onNavigate}
           >
@@ -151,7 +139,7 @@ const SubcategoryPanel = ({
                 onMouseEnter={() => onHoverEntry(sub.id, true)}
               >
                 <Link
-                  href={`/products?category=${category.id}&subcategory=${sub.id}`}
+                  href={sub.href || `/products?category=${category.id}&subcategory=${sub.id}`}
                   className={styles.menuLinkWithIcon}
                   onClick={onNavigate}
                 >
@@ -186,6 +174,7 @@ const SubcategoryPanel = ({
 
 export default function MegaMenu() {
   const { lang, setLang } = useLanguage();
+  const { menuCategories } = useCategories();
   const {
     isAuthenticated,
     openLoginModal,
@@ -454,7 +443,7 @@ export default function MegaMenu() {
               <div className={styles.drawerSectionEyebrow}>{drawerLabels.categories}</div>
 
               <div className={styles.drawerContent}>
-                {CATEGORIES.map((category) => {
+                {menuCategories.map((category) => {
                   const hasSubs = Boolean(category.subcategories && category.subcategories.length > 0);
                   const isCatOpen = mobileExpandedCat === category.id;
                   const catTitle =
@@ -464,7 +453,7 @@ export default function MegaMenu() {
                     <div key={category.id} className={styles.mobileAccordionItem}>
                       <div className={styles.mobileAccordionHeader}>
                         <Link
-                          href={`/products?category=${category.id}`}
+                          href={category.href || `/products?category=${category.id}`}
                           onClick={() => setIsMobileMenuOpen(false)}
                           className={styles.mobileLink}
                         >
@@ -496,7 +485,7 @@ export default function MegaMenu() {
                             transition={{ duration: 0.22, ease: 'easeOut' }}
                           >
                             <Link
-                              href={`/products?category=${category.id}`}
+                              href={category.href || `/products?category=${category.id}`}
                               onClick={() => setIsMobileMenuOpen(false)}
                               className={styles.mobileViewAllRow}
                             >
@@ -516,7 +505,10 @@ export default function MegaMenu() {
                                 <div key={sub.id} className={styles.mobileSubAccordionItem}>
                                   <div className={styles.mobileSubAccordionHeader}>
                                     <Link
-                                      href={`/products?category=${category.id}&subcategory=${sub.id}`}
+                                      href={
+                                        sub.href ||
+                                        `/products?category=${category.id}&subcategory=${sub.id}`
+                                      }
                                       onClick={() => setIsMobileMenuOpen(false)}
                                       className={styles.mobileSubLink}
                                     >
@@ -552,7 +544,10 @@ export default function MegaMenu() {
                                         {sub.subcategories.map((subsub) => (
                                           <Link
                                             key={subsub.id}
-                                            href={`/products?category=${category.id}&subcategory=${sub.id}&subsubcategory=${subsub.id}`}
+                                            href={
+                                              subsub.href ||
+                                              `/products?category=${category.id}&subcategory=${sub.id}&subsubcategory=${subsub.id}`
+                                            }
                                             onClick={() => setIsMobileMenuOpen(false)}
                                             className={styles.mobileSubSubLink}
                                           >
@@ -589,14 +584,14 @@ export default function MegaMenu() {
         onMouseEnter={handleMouseEnterContainer}
       >
         <div className={styles.categoryColumn}>
-          {CATEGORIES.map((category) => (
+          {menuCategories.map((category) => (
             <div
               key={category.id}
               className={`${styles.categoryItem} ${activeCategory === category.id ? styles.active : ''}`}
               onMouseEnter={() => handleHoverEntry(category.id, false)}
             >
               <Link
-                href={`/products?category=${category.id}`}
+                href={category.href || `/products?category=${category.id}`}
                 className={styles.catLinkWithIcon}
                 onClick={closeDesktopMenu}
               >

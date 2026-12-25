@@ -2,8 +2,8 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { UploadCloud, Smile, Trash2, Loader2 } from 'lucide-react';
-import categoriesData from '@/constants/categories.json';
 import { useLanguage } from '@/context/LanguageContext';
+import { useCategories } from '@/context/CategoriesContext';
 import { normalizeLang } from '@/utils/categoryTranslations';
 import { isMediaUrl, resolveMediaUrl } from '@/utils/mediaUrl';
 import { useAdminText, extractApiError } from './adminI18n';
@@ -38,6 +38,7 @@ export default function AdminProductForm({
   onNotify?: (message: string, type: 'success' | 'error') => void;
 }) {
   const { lang } = useLanguage();
+  const { categories } = useCategories();
   const safeLang = normalizeLang(lang);
   const t = useAdminText(lang);
 
@@ -239,7 +240,7 @@ export default function AdminProductForm({
     }
   };
 
-  const selectedCatObj = categoriesData.find((c) => c.id === category);
+  const selectedCatObj = categories.find((c) => c.id === category);
   const selectedSub1Obj = selectedCatObj?.subcategories?.find((s) => s.id === subcategory1);
 
   return (
@@ -398,7 +399,7 @@ export default function AdminProductForm({
           }}
         >
           <option value="">{t('selectCategory')}</option>
-          {categoriesData.map((c) => (
+          {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name[safeLang] || c.name.en}
             </option>

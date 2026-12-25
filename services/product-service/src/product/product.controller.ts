@@ -1,10 +1,14 @@
 import { Controller, Get, Param, Query, Post, ParseIntPipe, UseGuards, Req } from '@nestjs/common';
 import { DownstreamAuthGuard } from '@onegashop/shared';
 import { ProductService } from './product.service';
+import { CategoryService } from '../category/category.service';
 
 @Controller('products')
 export class ProductController {
-  constructor(private readonly productService: ProductService) {}
+  constructor(
+    private readonly productService: ProductService,
+    private readonly categoryService: CategoryService,
+  ) {}
 
   @Get()
   async getProducts(@Query('categoryId') categoryId?: string) {
@@ -22,6 +26,11 @@ export class ProductController {
   @Get('collections')
   async getCollections() {
     return this.productService.getCollections();
+  }
+
+  @Get('categories')
+  async getCategories() {
+    return this.categoryService.getPublicCatalogTaxonomy();
   }
 
   @Get(':id')

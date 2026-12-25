@@ -16,6 +16,7 @@ import {
 } from './dto/admin.dto';
 import { normalizeCategoryId, normalizeSubcategoryId } from './category-normalizer';
 import { detectImageType, mirrorExternalImagesBatch } from './image-mirror.util';
+import { CategoryService } from '../category/category.service';
 
 const MAX_IMPORT_ROWS = 1000;
 
@@ -141,7 +142,10 @@ const ALLOWED_IMAGE_MIMES: Record<string, string> = {
 
 @Injectable()
 export class AdminService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private categoryService: CategoryService,
+  ) {}
 
   async getProducts() {
     const products = await this.prisma.product.findMany({
@@ -314,8 +318,11 @@ export class AdminService {
         );
       }
 
-      // Pre-fetch existing IDs in a single query to avoid N+1 DB lookups
-      const existingProducts = await this.prisma.product.findMany({ select: { id: true } });
+      // Pre-fetch existing IDs + live DB category aliases in parallel
+      const [existingProducts, liveNormalizer] = await Promise.all([
+        this.prisma.product.findMany({ select: { id: true } }),
+        this.categoryService.buildLiveCategoryNormalizer(),
+      ]);
       const existingIds = new Set<number>(existingProducts.map((p) => p.id));
       const usedIds = new Set<number>(existingIds);
       const seenFileIds = new Set<number>();
@@ -431,10 +438,15 @@ export class AdminService {
           row['description arm'],
         );
 
-        const normalizedCategory = normalizeCategoryId(String(rawCategory));
-        const normalizedSub1 = normalizeSubcategoryId(normalizedCategory, String(rawSub1));
+        const normalizedCategory =
+          liveNormalizer?.normalizeCategory(String(rawCategory)) ||
+          normalizeCategoryId(String(rawCategory));
+        const normalizedSub1 =
+          liveNormalizer?.normalizeSubcategory(normalizedCategory, String(rawSub1)) ||
+          normalizeSubcategoryId(normalizedCategory, String(rawSub1));
         const normalizedSub2 = rawSub2
-          ? normalizeSubcategoryId(normalizedSub1, String(rawSub2))
+          ? liveNormalizer?.normalizeSubcategory(normalizedSub1, String(rawSub2)) ||
+            normalizeSubcategoryId(normalizedSub1, String(rawSub2))
           : null;
 
         const cleanedImage = rawImg !== undefined ? String(rawImg).trim() : null;

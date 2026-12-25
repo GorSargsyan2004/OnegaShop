@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import { Edit2, Trash2, Search, Minus, Plus, ImageOff, Check, X } from 'lucide-react';
-import categoriesData from '@/constants/categories.json';
 import { useLanguage } from '@/context/LanguageContext';
+import { useCategories } from '@/context/CategoriesContext';
 import { normalizeLang, translateCategory } from '@/utils/categoryTranslations';
 import { isMediaUrl, resolveMediaUrl } from '@/utils/mediaUrl';
 import { useAdminText, extractApiError } from './adminI18n';
@@ -38,6 +38,7 @@ export default function AdminProductList({
   onNotify?: (message: string, type: 'success' | 'error') => void;
 }) {
   const { lang } = useLanguage();
+  const { categories } = useCategories();
   const safeLang = normalizeLang(lang);
   const t = useAdminText(lang);
 
@@ -256,7 +257,7 @@ export default function AdminProductList({
           onChange={(e) => setCategoryFilter(e.target.value)}
         >
           <option value="all">{t('allCategories')}</option>
-          {categoriesData.map((c) => (
+          {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name[safeLang] || c.name.en}
             </option>

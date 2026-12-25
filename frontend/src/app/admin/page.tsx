@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Package,
   ShoppingBag,
+  FolderTree,
   Layers,
   BookOpen,
   Plus,
@@ -25,6 +26,7 @@ import AdminImportModal from './AdminImportModal';
 import AdminArmsoftModal from './AdminArmsoftModal';
 import AdminBackupModal from './AdminBackupModal';
 import AdminOrdersTable from './AdminOrdersTable';
+import AdminCategoryManager from './AdminCategoryManager';
 import AdminCollectionsList from './AdminCollectionsList';
 import AdminBlogList from './AdminBlogList';
 import styles from './admin.module.css';
@@ -48,9 +50,9 @@ export default function AdminDashboard() {
   const { isAuthenticated } = useAuth();
   const t = useAdminText(lang);
 
-  const [activeTab, setActiveTab] = useState<'products' | 'orders' | 'collections' | 'blog'>(
-    'products',
-  );
+  const [activeTab, setActiveTab] = useState<
+    'products' | 'orders' | 'categories' | 'collections' | 'blog'
+  >('products');
   const [editingProduct, setEditingProduct] = useState<any | null>(null);
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -391,6 +393,15 @@ export default function AdminDashboard() {
 
         <button
           type="button"
+          className={`${styles.tab} ${activeTab === 'categories' ? styles.activeTab : ''}`}
+          onClick={() => setActiveTab('categories')}
+        >
+          <FolderTree size={16} />
+          {t('tabCategories')}
+        </button>
+
+        <button
+          type="button"
           className={`${styles.tab} ${activeTab === 'collections' ? styles.activeTab : ''}`}
           onClick={() => setActiveTab('collections')}
         >
@@ -516,6 +527,18 @@ export default function AdminDashboard() {
               transition={{ duration: 0.22 }}
             >
               <AdminOrdersTable onDataChange={fetchMetrics} onNotify={notify} />
+            </motion.div>
+          )}
+
+          {activeTab === 'categories' && (
+            <motion.div
+              key="categories"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.22 }}
+            >
+              <AdminCategoryManager onNotify={notify} />
             </motion.div>
           )}
 

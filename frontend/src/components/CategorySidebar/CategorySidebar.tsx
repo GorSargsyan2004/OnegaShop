@@ -15,8 +15,8 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import categoriesData from '@/constants/categories.json';
 import { useLanguage } from '@/context/LanguageContext';
+import { useCategories } from '@/context/CategoriesContext';
 import { translateCategory } from '@/utils/categoryTranslations';
 import styles from './CategorySidebar.module.css';
 
@@ -84,9 +84,6 @@ const CARE_NODE: CategoryTreeNode = {
   ],
 };
 
-const RAW_TREE = (categoriesData as CategoryTreeNode[]).filter((c) => c.id !== 'brands');
-const CATEGORY_TREE: CategoryTreeNode[] = [RAW_TREE[0], CARE_NODE, ...RAW_TREE.slice(1)];
-
 const PRICE_PRESETS = [
   { id: 'under3k', min: '', max: '3000', label: { en: '≤ 3,000', ru: '≤ 3 000', arm: '≤ 3,000' } },
   { id: '3kTo10k', min: '3000', max: '10000', label: { en: '3k – 10k', ru: '3k – 10k', arm: '3k – 10k' } },
@@ -111,7 +108,19 @@ const CategorySidebar: React.FC<CategorySidebarProps> = ({
   onClose,
 }) => {
   const { lang } = useLanguage();
+  const { categories: liveCategories } = useCategories();
   const langKey = (lang === 'arm' || lang === 'ru' ? lang : 'en') as 'en' | 'ru' | 'arm';
+
+  const categoryTree = useMemo<CategoryTreeNode[]>(() => {
+    const base = liveCategories.filter((c) => c.id !== 'brands');
+    const hasCare = base.some((c) => c.id.toLowerCase() === 'care');
+    if (hasCare || base.length === 0) return base;
+    // Include legacy Care node only if catalog has items tagged under 'care'
+    if ((counts.byCategory['care'] || 0) > 0) {
+      return [base[0], CARE_NODE, ...base.slice(1)];
+    }
+    return base;
+  }, [liveCategories, counts.byCategory]);
 
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
   const [expandedSubs, setExpandedSubs] = useState<Record<string, boolean>>({});
@@ -274,7 +283,7 @@ const CategorySidebar: React.FC<CategorySidebarProps> = ({
 
         {openSections.categories && (
           <div className={styles.treeList}>
-            {CATEGORY_TREE.map((cat) => {
+            {categoryTree.map((cat) => {
               const catId = cat.id.toLowerCase();
               const isChecked = normalizedSelectedCats.includes(catId);
               const isExpanded = Boolean(expandedCats[catId]);

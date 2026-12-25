@@ -9,6 +9,7 @@ import "./globals.css";
 import Header from "@/components/Header/Header";
 import { AuthProvider } from "@/context/AuthContext";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { CategoriesProvider } from "@/context/CategoriesContext";
 import { CartProvider } from "@/context/CartContext";
 import { LoginModalWrapper, FavoritesDrawerWrapper } from "./ClientWrappers";
 import CartDrawer from "@/components/CartDrawer/CartDrawer";
@@ -75,16 +76,18 @@ export default function RootLayout({
         </div>
 
         <LanguageProvider>
-          <AuthProvider>
-            <CartProvider>
-              <Header />
-              <main>{children}</main>
-              <Footer />
-              <LoginModalWrapper />
-              <FavoritesDrawerWrapper />
-              <CartDrawer />
-            </CartProvider>
-          </AuthProvider>
+          <CategoriesProvider>
+            <AuthProvider>
+              <CartProvider>
+                <Header />
+                <main>{children}</main>
+                <Footer />
+                <LoginModalWrapper />
+                <FavoritesDrawerWrapper />
+                <CartDrawer />
+              </CartProvider>
+            </AuthProvider>
+          </CategoriesProvider>
         </LanguageProvider>
       </body>
     </html>

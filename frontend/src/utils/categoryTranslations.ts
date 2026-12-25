@@ -56,6 +56,24 @@ for (const [key, map] of Object.entries(EXTRA_TRANSLATIONS)) {
   }
 }
 
+export function registerDynamicCategoryTranslations(
+  entries: Record<string, TranslationMap> | undefined | null,
+) {
+  if (!entries || typeof entries !== 'object') return;
+  for (const [key, map] of Object.entries(entries)) {
+    if (!map || !map.en) continue;
+    const normalized: TranslationMap = {
+      en: map.en,
+      ru: map.ru || map.en,
+      arm: map.arm || map.en,
+    };
+    lookup.set(key.toLowerCase(), normalized);
+    lookup.set(normalized.en.toLowerCase(), normalized);
+    lookup.set(normalized.ru.toLowerCase(), normalized);
+    lookup.set(normalized.arm.toLowerCase(), normalized);
+  }
+}
+
 export function normalizeLang(lang: string): SupportedLang {
   if (lang === 'arm' || lang === 'ru') return lang;
   return 'en';
