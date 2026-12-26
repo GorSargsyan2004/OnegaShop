@@ -574,15 +574,16 @@
   }
 
   .glowOrb {
-    filter: blur(56px);
-    opacity: 0.36;
+    filter: none;
+    animation: none;
+    opacity: 0.34;
   }
 
   .glowOrbPrimary,
   .glowOrbSoft,
   .glowOrbCenter {
-    width: 310px;
-    height: 310px;
+    width: 340px;
+    height: 340px;
   }
 
   .bottomOverlay {
@@ -593,6 +594,8 @@
     padding: 0.95rem 1.15rem 1.05rem;
     border-radius: 22px;
     gap: 0.32rem;
+    backdrop-filter: blur(14px) saturate(145%);
+    -webkit-backdrop-filter: blur(14px) saturate(145%);
   }
 
   .eyebrow {

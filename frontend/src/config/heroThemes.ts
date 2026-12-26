@@ -222,6 +222,14 @@ function writeRgbStateToRoot(state: ThemeRgbState): void {
   currentRgbState = state;
 }
 
+function isMobileViewport(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.innerWidth <= 900 ||
+    (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches)
+  );
+}
+
 function transitionToThemeColors(theme: HeroTheme, durationMs: number): void {
   cancelThemeTransition();
   const target = themeToRgbState(theme);
@@ -236,6 +244,13 @@ function transitionToThemeColors(theme: HeroTheme, durationMs: number): void {
     return;
   }
 
+  const mobile = isMobileViewport();
+  // On mobile, mutating root CSS custom properties at 60fps causes full-document
+  // style recalculation & blur repaints on every frame. Cap duration and throttle
+  // updates (~18fps mobile / ~30fps desktop) so color transitions stay silky without lag.
+  const effectiveDuration = mobile ? Math.min(durationMs, 550) : Math.min(durationMs, 2200);
+  const minFrameIntervalMs = mobile ? 55 : 32;
+
   const startState: ThemeRgbState = {
     salmon: [...currentRgbState.salmon] as RgbTuple,
     salmonDeep: [...currentRgbState.salmonDeep] as RgbTuple,
@@ -243,24 +258,29 @@ function transitionToThemeColors(theme: HeroTheme, durationMs: number): void {
     salmonInk: [...currentRgbState.salmonInk] as RgbTuple,
   };
   const startTime = performance.now();
+  let lastWriteTime = startTime;
 
   const step = (now: number) => {
-    const rawT = Math.min(1, Math.max(0, (now - startTime) / durationMs));
-    const eased = easeInOutSine(rawT);
+    const rawT = Math.min(1, Math.max(0, (now - startTime) / effectiveDuration));
 
-    writeRgbStateToRoot({
-      salmon: lerpRgbPerceptual(startState.salmon, target.salmon, eased),
-      salmonDeep: lerpRgbPerceptual(startState.salmonDeep, target.salmonDeep, eased),
-      salmonSoft: lerpRgbPerceptual(startState.salmonSoft, target.salmonSoft, eased),
-      salmonInk: lerpRgbPerceptual(startState.salmonInk, target.salmonInk, eased),
-    });
-
-    if (rawT < 1) {
-      activeThemeRaf = requestAnimationFrame(step);
-    } else {
+    if (rawT >= 1) {
       activeThemeRaf = null;
       writeRgbStateToRoot(target);
+      return;
     }
+
+    if (now - lastWriteTime >= minFrameIntervalMs) {
+      lastWriteTime = now;
+      const eased = easeInOutSine(rawT);
+      writeRgbStateToRoot({
+        salmon: lerpRgbPerceptual(startState.salmon, target.salmon, eased),
+        salmonDeep: lerpRgbPerceptual(startState.salmonDeep, target.salmonDeep, eased),
+        salmonSoft: lerpRgbPerceptual(startState.salmonSoft, target.salmonSoft, eased),
+        salmonInk: lerpRgbPerceptual(startState.salmonInk, target.salmonInk, eased),
+      });
+    }
+
+    activeThemeRaf = requestAnimationFrame(step);
   };
 
   activeThemeRaf = requestAnimationFrame(step);

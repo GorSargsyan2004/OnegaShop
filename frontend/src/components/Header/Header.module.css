@@ -39,7 +39,7 @@
     0 10px 28px -10px rgba(108, 66, 54, 0.08),
     inset 0 0 14px rgba(var(--salmon-soft-rgb), 0.18),
     inset 0 1px 1px rgba(255, 255, 255, 0.6);
-  transition: all 0.55s ease;
+  transition: top 0.35s ease, padding 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
 }
 
 .header:hover {
@@ -773,6 +773,8 @@
     max-width: calc(100vw - 2rem);
     padding: 0.46rem 1.05rem;
     gap: 0.45rem;
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
   }
 
   .headerScrolled {
@@ -840,6 +842,10 @@
 
   .rightSection {
     gap: 0.2rem;
+  }
+
+  .actionIcons {
+    gap: 0.08rem;
   }
 
   .iconBtn {

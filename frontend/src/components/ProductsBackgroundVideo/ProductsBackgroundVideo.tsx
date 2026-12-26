@@ -8,8 +8,13 @@ export default function ProductsBackgroundVideo() {
 
   const [isLoopActive, setIsLoopActive] = useState(false);
   const [loopAvailable, setLoopAvailable] = useState(true);
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
+    const mobile =
+      window.innerWidth <= 768 || window.matchMedia('(pointer: coarse)').matches;
+    setIsMobile(mobile);
+
     const intro = introRef.current;
     if (!intro) return;
 
@@ -29,8 +34,10 @@ export default function ProductsBackgroundVideo() {
     const p = intro.play();
     if (p && typeof p.then === 'function') {
       p.then(() => {
-        // Warm up loop video in background once intro playback begins
-        loopRef.current?.load();
+        // Only warm up the continuous loop video on desktop; on mobile hold cleanly on final logo frame
+        if (!mobile) {
+          loopRef.current?.load();
+        }
       }).catch(() => {
         // iOS Low Power Mode or strict autoplay blocker: jump cleanly to the final logo frame
         seekIntroToEndFrame();
@@ -39,7 +46,7 @@ export default function ProductsBackgroundVideo() {
   }, []);
 
   const handleIntroEnded = () => {
-    if (!loopAvailable || !loopRef.current) {
+    if (isMobile || !loopAvailable || !loopRef.current) {
       return;
     }
 
@@ -60,7 +67,7 @@ export default function ProductsBackgroundVideo() {
 
   return (
     <>
-      {loopAvailable && (
+      {!isMobile && loopAvailable && (
         <video
           ref={loopRef}
           loop

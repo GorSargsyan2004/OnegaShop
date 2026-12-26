@@ -150,8 +150,11 @@ export default function CosmeticsPhysicsHero() {
     if (!ctx) return;
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const sprites = createCosmeticSpriteMap(2);
+    const isMobileDevice =
+      window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches;
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobileDevice ? 1.5 : 2);
+    const sprites = createCosmeticSpriteMap(isMobileDevice ? 1.5 : 2);
+    const maxBodies = isMobileDevice ? 14 : MAX_BODIES;
 
     const getSize = () => ({
       width: section.clientWidth,
@@ -203,11 +206,11 @@ export default function CosmeticsPhysicsHero() {
       return () => ro.disconnect();
     }
 
-    // Create Matter.js physics engine
+    // Create Matter.js physics engine (lighter solver on mobile for steady 60fps)
     const engine = Matter.Engine.create({
       gravity: { x: 0, y: 1.08, scale: 0.001 },
-      positionIterations: 8,
-      velocityIterations: 6,
+      positionIterations: isMobileDevice ? 4 : 8,
+      velocityIterations: isMobileDevice ? 4 : 6,
     });
     engineRef.current = engine;
     const world = engine.world;
@@ -302,7 +305,7 @@ export default function CosmeticsPhysicsHero() {
       Matter.Composite.add(world, body);
       cosmeticBodiesRef.current.push(body);
 
-      while (cosmeticBodiesRef.current.length > MAX_BODIES) {
+      while (cosmeticBodiesRef.current.length > maxBodies) {
         const oldest = cosmeticBodiesRef.current.shift();
         if (oldest) {
           Matter.Composite.remove(world, oldest);
@@ -445,6 +448,11 @@ export default function CosmeticsPhysicsHero() {
     canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
 
     const resizeObserver = new ResizeObserver(() => {
+      const next = getSize();
+      // Ignore iOS/Android dynamic browser toolbar height jitters during scroll
+      if (isMobileDevice && next.width === width && Math.abs(next.height - height) < 100) {
+        return;
+      }
       resizeCanvas();
       for (const b of boundaries) {
         Matter.Composite.remove(world, b);
@@ -459,14 +467,6 @@ export default function CosmeticsPhysicsHero() {
     }
 
     let isVisible = true;
-    const io = new IntersectionObserver(
-      (entries) => {
-        isVisible = entries[0]?.isIntersecting ?? true;
-      },
-      { threshold: 0.02 },
-    );
-    io.observe(section);
-
     const sparkles: SparkleParticle[] = [];
     let rafId = 0;
     let lastTime = performance.now();
@@ -494,15 +494,19 @@ export default function CosmeticsPhysicsHero() {
     };
 
     const render = (now: number) => {
+      if (!isVisible || document.hidden) {
+        rafId = 0;
+        return;
+      }
+
       rafId = requestAnimationFrame(render);
       const delta = Math.min(now - lastTime, 32);
       lastTime = now;
 
-      if (!isVisible) return;
-
       Matter.Engine.update(engine, delta);
 
       const palette = sparkleColorsRef.current;
+      const maxSparkles = isMobileDevice ? 22 : 64;
 
       for (const body of cosmeticBodiesRef.current) {
         if (body.position.y > height + 180 || body.position.x < -160 || body.position.x > width + 160) {
@@ -514,7 +518,7 @@ export default function CosmeticsPhysicsHero() {
         }
 
         const speed = Math.hypot(body.velocity.x, body.velocity.y);
-        if (speed > 8.5 && sparkles.length < 64 && Math.random() < 0.45) {
+        if (speed > 8.5 && sparkles.length < maxSparkles && Math.random() < 0.45) {
           sparkles.push({
             x: body.position.x + (Math.random() - 0.5) * 26,
             y: body.position.y + (Math.random() - 0.5) * 26,
@@ -546,8 +550,10 @@ export default function CosmeticsPhysicsHero() {
         ctx.save();
         ctx.globalAlpha = sp.alpha;
         ctx.fillStyle = sp.color;
-        ctx.shadowColor = sp.color;
-        ctx.shadowBlur = 8;
+        if (!isMobileDevice) {
+          ctx.shadowColor = sp.color;
+          ctx.shadowBlur = 8;
+        }
         drawFourPointStar(ctx, sp.x, sp.y, sp.size * sp.alpha + 1.2, sp.rotation);
         ctx.restore();
       }
@@ -568,10 +574,12 @@ export default function CosmeticsPhysicsHero() {
         ctx.save();
         ctx.translate(body.position.x, body.position.y);
         ctx.rotate(body.angle);
-        ctx.shadowColor = isHeld ? 'rgba(30, 18, 16, 0.36)' : 'rgba(24, 14, 12, 0.24)';
-        ctx.shadowBlur = isHeld ? 26 : 16;
-        ctx.shadowOffsetX = isHeld ? 4 : 2;
-        ctx.shadowOffsetY = isHeld ? 14 : 8;
+        if (!isMobileDevice) {
+          ctx.shadowColor = isHeld ? 'rgba(30, 18, 16, 0.36)' : 'rgba(24, 14, 12, 0.24)';
+          ctx.shadowBlur = isHeld ? 26 : 16;
+          ctx.shadowOffsetX = isHeld ? 4 : 2;
+          ctx.shadowOffsetY = isHeld ? 14 : 8;
+        }
 
         ctx.drawImage(sprite, -drawW / 2, -drawH / 2, drawW, drawH);
         ctx.restore();
@@ -580,10 +588,42 @@ export default function CosmeticsPhysicsHero() {
       ctx.restore();
     };
 
-    rafId = requestAnimationFrame(render);
+    const ensureLoopRunning = () => {
+      if (isVisible && !document.hidden && rafId === 0) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(render);
+      }
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0]?.isIntersecting ?? true;
+        if (isVisible) {
+          ensureLoopRunning();
+        } else if (rafId !== 0) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      },
+      { threshold: 0.02 },
+    );
+    io.observe(section);
+
+    const handleVisibilityChange = () => {
+      if (document.hidden && rafId !== 0) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      } else {
+        ensureLoopRunning();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    ensureLoopRunning();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId !== 0) cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       clearTimeout(colliderSettleTimer);
       spawnTimers.forEach(clearTimeout);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);

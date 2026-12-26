@@ -406,21 +406,27 @@
 }
 
 @media (max-width: 768px) {
+  .stageTopSeam {
+    filter: none;
+  }
+
   .stageOrb {
-    filter: blur(68px);
+    filter: none;
+    animation: none;
+    will-change: auto;
   }
 
   .stageOrbTopLeft,
   .stageOrbMidRight,
   .stageOrbBottomLeft {
-    width: 340px;
-    height: 340px;
+    width: 360px;
+    height: 360px;
   }
 
   .stageOrbCenterBeam {
-    width: 380px;
-    height: 220px;
-    filter: blur(62px);
+    width: 400px;
+    height: 240px;
+    filter: none;
   }
 
   .main {
